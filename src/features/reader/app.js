@@ -133,7 +133,7 @@ function renderContent() {
     if (needle && !matchesQuery(l.speaker + ' ' + text)) continue;
     count++;
     const row = createStoryLine(l, {
-      text: l.kind === 'choice' && mode === 'read' && !highlightQuery ? l.text || null : text,
+      text: l.kind === 'choice' && !l.text && mode === 'read' && !highlightQuery ? null : text,
       keyword: highlightQuery,
       playerName,
       openSpeaker: (label) =>
@@ -209,8 +209,7 @@ function jump(index, selectionOptions) {
   $('find').value = '';
   if ($('mode').value === 'raw') $('mode').value = 'all';
   const target = current.lines[index];
-  if (target && !target.text && !['choice', 'branch'].includes(target.kind))
-    $('mode').value = 'all';
+  if (target && !hasStoryContent(target)) $('mode').value = 'all';
   renderContent();
   selectLine(index, selectionOptions);
   $('line-' + index)?.scrollIntoView({ block: 'center', behavior: 'instant' });

@@ -1,3 +1,5 @@
+import { hasStoryContent, plainStoryText } from '../reader/story-prose.js';
+
 export function queryRecords(records, catalog, params) {
   const query = (params.q || '').trim();
   if (!query || query.length > 100) throw Error('请输入 1–100 个字符');
@@ -36,9 +38,7 @@ export function queryRecords(records, catalog, params) {
   };
 }
 export function contextLines(doc, index, radius) {
-  const readable = doc.lines.filter(
-    (l) => l.text.trim() || ['choice', 'branch'].includes(l.kind) || l.index === index,
-  );
+  const readable = doc.lines.filter((l) => hasStoryContent(l) || l.index === index);
   const center = readable.findIndex((l) => l.index === index);
   if (center < 0) throw Error('段落编号无效');
   const start = Math.max(0, center - radius),
@@ -50,11 +50,12 @@ export function contextLines(doc, index, radius) {
     hasLater: end < readable.length,
     lines: readable.slice(start, end).map((l) => ({
       ...l,
-      text:
+      text: plainStoryText(
         l.text ||
-        (l.kind === 'branch'
-          ? '分支引用：' + (l.raw.attributes?.references ?? '未提供')
-          : String(l.raw.attributes?.options ?? '')),
+          (l.kind === 'branch'
+            ? '分支引用：' + (l.raw.attributes?.references ?? '未提供')
+            : l.raw.attributes?.options),
+      ),
     })),
   };
 }

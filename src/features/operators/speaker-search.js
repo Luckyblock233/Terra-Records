@@ -1,5 +1,6 @@
 import { readData } from '../../lib/static-data.js';
 import { createIcon, decorateControl, decorateDisclosure } from '../../lib/ui-controls.js';
+import { plainStoryText } from '../reader/story-prose.js';
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -47,7 +48,9 @@ export function renderSpeakerResults(results, catalog, speaker, navigate) {
         try {
           const doc = await readData(`data/chapters/${encodeURIComponent(chapter.id)}.json`);
           if (!results.contains(details)) return;
-          const lines = doc.lines.filter((line) => line.speaker === speaker && line.text.trim());
+          const lines = doc.lines.filter(
+            (line) => line.speaker === speaker && plainStoryText(line.text).trim(),
+          );
           status.textContent = lines.length ? `${lines.length} 条台词` : '本篇没有非空台词。';
           for (const line of lines) {
             const button = element('button', undefined, 'speakerLine');
@@ -58,7 +61,7 @@ export function renderSpeakerResults(results, catalog, speaker, navigate) {
               'speakerLineMeta uiLink',
             );
             meta.append(createIcon('arrow-up-right'));
-            button.append(element('span', line.text.replace(/<[^>]*>/g, ''), 'speakerQuote'), meta);
+            button.append(element('span', plainStoryText(line.text), 'speakerQuote'), meta);
             button.onclick = () => navigate(chapter.id, line.index, speaker, button);
             body.append(button);
           }

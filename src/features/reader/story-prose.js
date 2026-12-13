@@ -19,20 +19,30 @@ function speakerColor(name) {
   return `light-dark(hsl(${hue} ${s}% ${24 + ((h >>> 16) % 4)}%), hsl(${hue} ${s}% ${74 + ((h >>> 16) % 7)}%))`;
 }
 
-export const plainStoryText = (text) => String(text ?? '').replace(/<[^>]*>/g, '');
+export function plainStoryText(text) {
+  // Each script record already has its own paragraph. Keep layout breaks inside it.
+  return String(text ?? '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\\r\\n|\\[rn]|\r\n?/g, '\n')
+    .replace(/\\t/g, '\t')
+    .replace(/^[\n\t]+|[\n\t]+$/g, '');
+}
+
 export const nicknameTag = '{@nickname}';
 
 export function hasStoryContent(line) {
-  return Boolean(line.text || line.kind === 'choice' || line.kind === 'branch');
+  if (line.kind === 'choice' || line.kind === 'branch') return true;
+  return Boolean(line.text && plainStoryText(line.text).trim());
 }
 
 export function isReadingText(line) {
-  return Boolean(['dialogue', 'narration', 'text'].includes(line.kind) && line.text.trim());
+  return ['dialogue', 'narration', 'text'].includes(line.kind) && hasStoryContent(line);
 }
 
 export function storyLineText(line) {
+  if (line.text) return plainStoryText(line.text);
   const attrs = line.raw.attributes || {};
-  return line.text || (line.kind === 'choice' ? attrs.options : JSON.stringify(attrs));
+  return line.kind === 'choice' ? plainStoryText(attrs.options) : JSON.stringify(attrs);
 }
 
 function bindCharacterButton(button, name, open) {
@@ -120,7 +130,7 @@ export function createStoryLine(
   }
   if (text !== null) {
     const paragraph = document.createElement('p');
-    appendStoryText(paragraph, plainStoryText(text), {
+    appendStoryText(paragraph, text, {
       keyword,
       playerName,
       findMentions: openMention && isReadingText(line) ? findMentions : undefined,

@@ -3,11 +3,24 @@ import test from 'node:test';
 import {
   appendStoryText,
   hasStoryContent,
+  isReadingText,
   plainStoryText,
   storyChoiceDestination,
   storyChoices,
   storyLineText,
 } from '../../src/features/reader/story-prose.js';
+
+test('story records decode layout escapes without changing source text or ordinary backslashes', () => {
+  const text = '<i>\\n\\n第一行。\\r\\n\\r\\n第二行。\\r查询\\t结果\\n</i>';
+  const line = { kind: 'text', text, raw: { prop: 'Sticker', attributes: { text } } };
+  assert.equal(storyLineText(line), '第一行。\n\n第二行。\n查询\t结果');
+  assert.equal(line.raw.attributes.text, text);
+  assert.equal(plainStoryText('晴 \\ 能见度 14 公里'), '晴 \\ 能见度 14 公里');
+  assert.equal(plainStoryText('甲\r\n乙\t丙'), '甲\n乙\t丙');
+  const empty = { kind: 'text', text: '\\n\\t\\r\\n' };
+  assert.equal(hasStoryContent(empty), false);
+  assert.equal(isReadingText(empty), false);
+});
 
 test('nickname slots preserve the prefix, literal characters, highlights and character links', (t) => {
   function createElement(tag) {

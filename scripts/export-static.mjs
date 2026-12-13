@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { pinyin } from 'pinyin-pro';
 import { parseCharacterNames } from '../src/lib/character-names.js';
+import { plainStoryText } from '../src/features/reader/story-prose.js';
 import { createStoryArtworkResolver } from '../src/features/scenes/story-art.js';
 import { createStoryCoverResolver } from '../src/features/scenes/story-covers.js';
 import { readStoryCatalog } from '../src/lib/story-catalog.js';
@@ -43,8 +44,9 @@ catalog.operatorTagInitials = Object.fromEntries(
 );
 const records = await read(`${source}/search.json`);
 const speakersWithLines = new Set();
-for (const { speaker, text } of records) {
-  if (speaker && text.trim()) speakersWithLines.add(speaker);
+for (const record of records) {
+  record.text = plainStoryText(record.text);
+  if (record.speaker && record.text.trim()) speakersWithLines.add(record.speaker);
 }
 catalog.speakersWithLines = [...speakersWithLines].sort();
 catalog.characterNames = [

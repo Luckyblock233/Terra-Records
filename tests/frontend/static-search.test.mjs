@@ -42,3 +42,17 @@ test('context retains branch markers and original source indices', () => {
   assert.equal(result.hasEarlier, true);
   assert.equal(result.hasLater, false);
 });
+
+test('search context uses the same line breaks as the reader and skips layout-only rows', () => {
+  const lines = [
+    { index: 0, kind: 'text', text: '\\n\\n前文', raw: {} },
+    { index: 1, kind: 'text', text: '\\n', raw: {} },
+    { index: 2, kind: 'text', text: '<i>命中\\r\\n下一行</i>', raw: {} },
+    { index: 3, kind: 'choice', text: '', raw: { attributes: { options: '\\n继续' } } },
+  ];
+  const result = contextLines({ lines }, 2, 1);
+  assert.deepEqual(
+    result.lines.map((line) => line.text),
+    ['前文', '命中\n下一行', '继续'],
+  );
+});
