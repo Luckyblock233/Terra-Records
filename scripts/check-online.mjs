@@ -14,8 +14,8 @@ const pages = {
 };
 const app = await read('src/features/reader/app.js');
 const config = await read('astro.config.mjs');
-const fontStylesheet = new URL('https://example.org/PRTS-Reader-online/assets/fonts/fonts.css');
-assert.match(config, /base:\s*['"]\/PRTS-Reader-online['"]/);
+const fontStylesheet = new URL('https://example.org/Terra-Records/assets/fonts/fonts.css');
+assert.match(config, /base:\s*['"]\/Terra-Records['"]/);
 assert.match(config, /output:\s*['"]static['"]/);
 assert.match(page, /import.*reader\/app\.js/);
 const [readmeHeading] = (await read('README.md')).split(/\r?\n/, 1);
@@ -24,7 +24,7 @@ if (banner) {
   const [, alt, image, link] = banner;
   assert.ok(alt.startsWith(siteName), 'README banner must include the site name');
   assert.equal(image, '.github/assets/homepage.gif');
-  assert.equal(link, 'https://Luckyblock233.github.io/PRTS-Reader-online/');
+  assert.equal(link, 'https://Luckyblock233.github.io/Terra-Records/');
   assert.match((await readFile(image)).toString('ascii', 0, 6), /^GIF8[79]a$/);
 } else {
   assert.equal(readmeHeading, '# ' + siteName);
@@ -61,28 +61,28 @@ for (const [name, html] of Object.entries(pages)) {
   const header = html.match(/<header\b[^>]*\bappHeader\b[^>]*>([\s\S]*?)<\/header>/)?.[1] ?? '';
   assert.match(
     header,
-    /<a\b[^>]*\bid="operatorNav"[^>]*\bhref="\/PRTS-Reader-online\/operators\/"/,
+    /<a\b[^>]*\bid="operatorNav"[^>]*\bhref="\/Terra-Records\/operators\/"/,
   );
   const searchLinks =
-    header.match(/<a\b[^>]*\bhref="\/PRTS-Reader-online\/reader\/#search"[^>]*>/g) ?? [];
+    header.match(/<a\b[^>]*\bhref="\/Terra-Records\/reader\/#search"[^>]*>/g) ?? [];
   assert.equal(searchLinks.length, 1, `${name}: expected one header search link`);
   assert.match(searchLinks[0], /\bid="openGlobalSearch"/);
   assert.match(searchLinks[0], /\baria-label="全文检索"/);
   const githubLinks =
     header.match(
-      /<a\b[^>]*\bhref="https:\/\/github\.com\/Luckyblock233\/PRTS-Reader-online"[^>]*>/g,
+      /<a\b[^>]*\bhref="https:\/\/github\.com\/Luckyblock233\/Terra-Records"[^>]*>/g,
     ) ?? [];
   assert.equal(githubLinks.length, 1, `${name}: expected one GitHub repository link in the header`);
   assert.match(githubLinks[0], /\baria-label="[^"]*GitHub[^"]*"/);
   assert.doesNotMatch(header, /<(?:form|input)\b/, `${name}: unexpected header search form`);
-  assert.match(html, /src="\/PRTS-Reader-online\/preferences\.js\?v=archive-14"/);
+  assert.match(html, /src="\/Terra-Records\/preferences\.js\?v=archive-14"/);
   assert.ok(html.includes(`href="${fontStylesheet.pathname}"`), `${name}: missing font stylesheet`);
-  assert.match(html, /href="\/PRTS-Reader-online\/acknowledgements\/"/);
+  assert.match(html, /href="\/Terra-Records\/acknowledgements\/"/);
 }
 for (const [scene, pattern] of [
-  ['home-reading', /id="homeRead"[^>]*href="\/PRTS-Reader-online\/reader\/"/],
-  ['home-explore', /<form\b[^>]*action="\/PRTS-Reader-online\/reader\/"[\s\S]*id="homeQuery"/],
-  ['home-versions', /id="homeThanks"[^>]*href="\/PRTS-Reader-online\/acknowledgements\/"/],
+  ['home-reading', /id="homeRead"[^>]*href="\/Terra-Records\/reader\/"/],
+  ['home-explore', /<form\b[^>]*action="\/Terra-Records\/reader\/"[\s\S]*id="homeQuery"/],
+  ['home-versions', /id="homeThanks"[^>]*href="\/Terra-Records\/acknowledgements\/"/],
 ]) {
   const section = pages.home.match(
     new RegExp(`<section\\b[^>]*id="${scene}"[^>]*>([\\s\\S]*?)</section>`),
@@ -106,7 +106,7 @@ for (const html of [pages.reader, pages.record]) {
   assert.deepEqual(
     links.map(([, href]) => href),
     ['reader/#search', 'operators/', 'acknowledgements/'].map(
-      (path) => '/PRTS-Reader-online/' + path,
+      (path) => '/Terra-Records/' + path,
     ),
   );
   for (const [, , content] of links) {
@@ -263,7 +263,7 @@ for (const html of [pages.home, pages.reader]) {
     html.match(/id="startupCrystal"[^>]*>\s*(<svg\b[\s\S]*?<\/svg>)/)?.[1] ?? '';
   assert.match(startupCrystal, /class="originiumLoadingForm"/);
   assert.match(html, /id="startupProgress"/);
-  assert.match(html, /src="\/PRTS-Reader-online\/startup\.js\?v=2"/);
+  assert.match(html, /src="\/Terra-Records\/startup\.js\?v=2"/);
 }
 const homeIntro = pages.home.split('id="home-intro"')[1]?.split('id="home-reading"')[0] ?? '';
 assert.equal(
@@ -351,7 +351,7 @@ for (const file of [
 ])
   await access(file);
 const built = await read('dist/index.html');
-assert.match(built, /\/PRTS-Reader-online\/_astro\//);
+assert.match(built, /\/Terra-Records\/_astro\//);
 const catalog = JSON.parse(await read('dist/data/catalog.json'));
 const homeOperatorCount = pages.home.match(
   /<dd\b[^>]*\bid="homeOperatorCount"[^>]*>([^<]*)<\/dd>/,
@@ -381,7 +381,7 @@ const recentStoriesSection =
   )?.[1] ?? '';
 const storyCards = [
   ...recentStoriesSection.matchAll(
-    /<a\b[^>]*href="\/PRTS-Reader-online\/reader\/#([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
+    /<a\b[^>]*href="\/Terra-Records\/reader\/#([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
   ),
 ];
 const readerEventIds = new Set(readerChapters.map(({ eventId }) => eventId));
@@ -418,7 +418,7 @@ const recentOperatorsSection =
   pages.home.match(/<section\b[^>]*\bid="home-operators"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
 const operatorCards = [
   ...recentOperatorsSection.matchAll(
-    /<a\b[^>]*href="\/PRTS-Reader-online\/operators\/#([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
+    /<a\b[^>]*href="\/Terra-Records\/operators\/#([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
   ),
 ];
 assert.deepEqual(

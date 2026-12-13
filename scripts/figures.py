@@ -29,7 +29,7 @@ def dump(path, value):
 
 
 def fetch(url, limit=8_000_000):
-    with urlopen(Request(url, headers={"User-Agent": "PRTS-Reader/0.1.0"}), timeout=20) as r:
+    with urlopen(Request(url, headers={"User-Agent": "Terra-Records/0.1.0"}), timeout=20) as r:
         data = r.read(limit + 1)
     if len(data) > limit:
         raise ValueError("图片或索引超过大小限制")

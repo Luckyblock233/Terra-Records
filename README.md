@@ -1,14 +1,14 @@
-[![泰拉纪事首页动画，Terra Records 字样穿过源石](.github/assets/homepage.gif)](https://Luckyblock233.github.io/PRTS-Reader-online/)
+[![泰拉纪事首页动画，Terra Records 字样穿过源石](.github/assets/homepage.gif)](https://Luckyblock233.github.io/Terra-Records/)
 
 《明日方舟》国服剧情的非官方在线阅读器，支持图文阅读、全文检索和干员资料查询。
 
-**[在线阅读](https://Luckyblock233.github.io/PRTS-Reader-online/)** · [阅读指南](docs/reader-guide.md) · [反馈问题](https://github.com/Luckyblock233/PRTS-Reader-online/issues) · [致谢与权利说明](THIRD_PARTY_NOTICES.md)
+**[在线阅读](https://Luckyblock233.github.io/Terra-Records/)** · [阅读指南](docs/reader-guide.md) · [反馈问题](https://github.com/Luckyblock233/Terra-Records/issues) · [致谢与权利说明](THIRD_PARTY_NOTICES.md)
 
 ## 在线使用
 
-- **[阅读剧情](https://Luckyblock233.github.io/PRTS-Reader-online/reader/)**　按活动名、篇名或关卡代号查找章节，也可以按国服开放时间、泰拉纪年或曲谱浏览。图文模式会随段落切换立绘、背景和插图。
-- **[全文检索](https://Luckyblock233.github.io/PRTS-Reader-online/reader/#search)**　搜索正文、选项或发言标签。例如，搜索[「切尔诺伯格」](https://Luckyblock233.github.io/PRTS-Reader-online/reader/?q=切尔诺伯格#search)后，可以展开前后文，也可以点击结果跳到原文。首次检索需要下载索引。
-- **[干员资料](https://Luckyblock233.github.io/PRTS-Reader-online/operators/)**　按名称或 ID 查找干员，按职业、出身地、种族和参与剧情筛选。打开[能天使的资料页](https://Luckyblock233.github.io/PRTS-Reader-online/operators/#char_103_angel)可查看档案、模组、秘录和历史台词。
+- **[阅读剧情](https://Luckyblock233.github.io/Terra-Records/reader/)**　按活动名、篇名或关卡代号查找章节，也可以按国服开放时间、泰拉纪年或曲谱浏览。图文模式会随段落切换立绘、背景和插图。
+- **[全文检索](https://Luckyblock233.github.io/Terra-Records/reader/#search)**　搜索正文、选项或发言标签。例如，搜索[「切尔诺伯格」](https://Luckyblock233.github.io/Terra-Records/reader/?q=切尔诺伯格#search)后，可以展开前后文，也可以点击结果跳到原文。首次检索需要下载索引。
+- **[干员资料](https://Luckyblock233.github.io/Terra-Records/operators/)**　按名称或 ID 查找干员，按职业、出身地、种族和参与剧情筛选。打开[能天使的资料页](https://Luckyblock233.github.io/Terra-Records/operators/#char_103_angel)可查看档案、模组、秘录和历史台词。
 
 阅读时可以按说话人筛选，对照正文、脚本指令和源 JSON，也可以调整字体、行距和明暗主题。点击正文段落后复制地址栏链接，即可分享这一段。
 
@@ -19,14 +19,14 @@
 本站由 Astro 生成静态页面，无需后端服务。推荐使用 Node.js 24、npm 和 Python 3.12。数据脚本支持 Python 3.10 及以上版本。
 
 ```sh
-git clone https://github.com/Luckyblock233/PRTS-Reader-online.git
-cd PRTS-Reader-online
+git clone https://github.com/Luckyblock233/Terra-Records.git
+cd Terra-Records
 npm ci
 npm run data:bootstrap
 npm run dev
 ```
 
-打开终端显示的 `/PRTS-Reader-online/` 地址。
+打开终端显示的 `/Terra-Records/` 地址。
 
 首次运行 `npm run data:bootstrap` 会从 GitHub 下载 [config/data-source.json](config/data-source.json) 指定的剧情包，校验 SHA-256 后生成本地数据。若系统只有 `python3` 命令，可用 `python3 scripts/bootstrap.py` 代替这一步。
 
@@ -68,7 +68,7 @@ npm run preview
 
 两项定时任务在数据变化且验证通过后才提交并触发部署。手动运行 `Update story data` 时，即使没有新数据也会重新验证并发布。
 
-自行部署时，在仓库的 **Settings → Pages** 中将来源设为 **GitHub Actions**。按部署地址设置 [astro.config.mjs](astro.config.mjs) 的 `site` 和 `base`。若更改 `/PRTS-Reader-online/` 子路径，还需同步调整[构建检查](scripts/check-online.mjs)中的路径。
+自行部署时，在仓库的 **Settings → Pages** 中将来源设为 **GitHub Actions**。按部署地址设置 [astro.config.mjs](astro.config.mjs) 的 `site` 和 `base`。若更改 `/Terra-Records/` 子路径，还需同步调整[构建检查](scripts/check-online.mjs)中的路径。
 
 ## 参与开发
 

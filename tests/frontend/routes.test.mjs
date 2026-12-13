@@ -9,9 +9,9 @@ import {
 } from '../../src/lib/routes.js';
 
 test('page links respect GitHub Pages base with or without a trailing slash', () => {
-  for (const base of ['/PRTS-Reader-online', '/PRTS-Reader-online/']) {
-    assert.equal(sitePath('reader/', base), '/PRTS-Reader-online/reader/');
-    assert.equal(sitePath('', base), '/PRTS-Reader-online/');
+  for (const base of ['/Terra-Records', '/Terra-Records/']) {
+    assert.equal(sitePath('reader/', base), '/Terra-Records/reader/');
+    assert.equal(sitePath('', base), '/Terra-Records/');
   }
   assert.equal(sitePath('reader/', '/'), '/reader/');
 });

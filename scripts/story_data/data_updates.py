@@ -62,7 +62,7 @@ def _retry_delay(error, attempt):
 
 def fetch_json(url):
     request = Request(
-        url, headers={"User-Agent": "PRTS-Reader/0.1.0", "Accept": "application/json"}
+        url, headers={"User-Agent": "Terra-Records/0.1.0", "Accept": "application/json"}
     )
     token = os.environ.get("GITHUB_TOKEN")
     if token and url.startswith("https://api.github.com/"):
@@ -101,7 +101,7 @@ def download_asset(asset, path, progress):
     expected = asset["size"]
     received = 0
     digest = hashlib.sha256()
-    request = Request(asset["browser_download_url"], headers={"User-Agent": "PRTS-Reader/0.1.0"})
+    request = Request(asset["browser_download_url"], headers={"User-Agent": "Terra-Records/0.1.0"})
     with urlopen(request, timeout=90) as response, path.open("wb") as file:
         while True:
             chunk = response.read(1024 * 1024)
