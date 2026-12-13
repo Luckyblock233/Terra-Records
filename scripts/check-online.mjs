@@ -18,7 +18,17 @@ const fontStylesheet = new URL('https://example.org/PRTS-Reader-online/assets/fo
 assert.match(config, /base:\s*['"]\/PRTS-Reader-online['"]/);
 assert.match(config, /output:\s*['"]static['"]/);
 assert.match(page, /import.*reader\/app\.js/);
-assert.equal((await read('README.md')).split(/\r?\n/, 1)[0], '# ' + siteName);
+const [readmeHeading] = (await read('README.md')).split(/\r?\n/, 1);
+const banner = readmeHeading.match(/^\[!\[([^\]]+)\]\(([^)]+)\)\]\(([^)]+)\)$/);
+if (banner) {
+  const [, alt, image, link] = banner;
+  assert.ok(alt.startsWith(siteName), 'README banner must include the site name');
+  assert.equal(image, '.github/assets/homepage.gif');
+  assert.equal(link, 'https://Luckyblock233.github.io/PRTS-Reader-online/');
+  assert.match((await readFile(image)).toString('ascii', 0, 6), /^GIF8[79]a$/);
+} else {
+  assert.equal(readmeHeading, '# ' + siteName);
+}
 for (const [name, html] of Object.entries(pages)) {
   const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
   if (name === 'home') assert.equal(title, siteName);
@@ -58,6 +68,12 @@ for (const [name, html] of Object.entries(pages)) {
   assert.equal(searchLinks.length, 1, `${name}: expected one header search link`);
   assert.match(searchLinks[0], /\bid="openGlobalSearch"/);
   assert.match(searchLinks[0], /\baria-label="全文检索"/);
+  const githubLinks =
+    header.match(
+      /<a\b[^>]*\bhref="https:\/\/github\.com\/Luckyblock233\/PRTS-Reader-online"[^>]*>/g,
+    ) ?? [];
+  assert.equal(githubLinks.length, 1, `${name}: expected one GitHub repository link in the header`);
+  assert.match(githubLinks[0], /\baria-label="[^"]*GitHub[^"]*"/);
   assert.doesNotMatch(header, /<(?:form|input)\b/, `${name}: unexpected header search form`);
   assert.match(html, /src="\/PRTS-Reader-online\/preferences\.js\?v=archive-14"/);
   assert.ok(html.includes(`href="${fontStylesheet.pathname}"`), `${name}: missing font stylesheet`);

@@ -3,6 +3,7 @@ import { sitePath } from '../lib/routes.js';
 import { homeLabel, siteName } from '../lib/site.js';
 import { Search, Sun, Moon } from '@lucide/astro';
 import BrandMark from './ui/BrandMark.astro';
+import GitHubMark from './ui/mark-github.svg';
 interface Props {
   currentPage: 'home' | 'reader' | 'operators' | 'acknowledgements';
   record?: boolean;
@@ -33,26 +34,38 @@ const links = [
       </a>
     ))}
   </nav>
-  <a
-    id="openGlobalSearch"
-    class="headerAction iconButton"
-    href={sitePath('reader/#search')}
-    target={target}
-    aria-label="全文检索"
-    title="全文检索"
-  >
-    <Search class="uiIcon" />
-  </a>
-  <button
-    id="themeToggle"
-    class="headerAction iconButton"
-    type="button"
-    aria-label="切换到白天模式"
-    title="切换到白天模式"
-  >
-    <Sun class="uiIcon themeSun" />
-    <Moon class="uiIcon themeMoon" />
-  </button>
+  <div class="headerActions">
+    <a
+      id="openGlobalSearch"
+      class="headerAction iconButton"
+      href={sitePath('reader/#search')}
+      target={target}
+      aria-label="全文检索"
+      title="全文检索"
+    >
+      <Search class="uiIcon" />
+    </a>
+    <button
+      id="themeToggle"
+      class="headerAction iconButton"
+      type="button"
+      aria-label="切换到白天模式"
+      title="切换到白天模式"
+    >
+      <Sun class="uiIcon themeSun" />
+      <Moon class="uiIcon themeMoon" />
+    </button>
+    <a
+      class="headerAction iconButton"
+      href="https://github.com/Luckyblock233/PRTS-Reader-online"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="GitHub 项目仓库（在新标签页打开）"
+      title="GitHub 项目仓库"
+    >
+      <GitHubMark class="uiIcon" fill="currentColor" aria-hidden="true" />
+    </a>
+  </div>
 </header>
 <style>
   .appHeader {
@@ -63,7 +76,7 @@ const links = [
     z-index: 15;
     height: var(--app-header-height);
     display: grid;
-    grid-template-columns: 1fr auto repeat(2, 44px);
+    grid-template-columns: 1fr auto auto;
     align-items: center;
     gap: 24px;
     padding: 0 max(24px, calc((100vw - 1160px) / 2));
@@ -117,8 +130,12 @@ const links = [
     background: var(--accent);
     content: '';
   }
+  .headerActions {
+    display: flex;
+    gap: 6px;
+  }
   .headerAction {
-    width: 100%;
+    width: 44px;
     height: 44px;
     padding: 0;
     border: 1px solid transparent;
@@ -161,13 +178,14 @@ const links = [
       gap: 4px;
       padding-inline: 8px;
     }
-    .appNav {
+    .appNav,
+    .headerActions {
       gap: 0;
     }
   }
-  @media (max-width: 380px) {
-    #thanksNav {
-      display: none;
+  @media (max-width: 420px) {
+    .appHeader {
+      gap: 0;
     }
     .brand {
       font-size: 18px;
@@ -177,6 +195,22 @@ const links = [
     }
     .appNav a[aria-current]::after {
       inset-inline: 5px;
+    }
+  }
+  @media (max-width: 380px) {
+    #thanksNav {
+      display: none;
+    }
+  }
+  @media (max-width: 340px) {
+    .appHeader {
+      padding-inline: 6px;
+    }
+    .brand {
+      font-size: 16px;
+    }
+    .appNav a {
+      padding-inline: 3px;
     }
   }
 </style>

@@ -1,4 +1,4 @@
-# 泰拉纪事
+[![泰拉纪事首页动画，Terra Records 字样穿过源石](.github/assets/homepage.gif)](https://Luckyblock233.github.io/PRTS-Reader-online/)
 
 《明日方舟》国服剧情的非官方在线阅读器，支持图文阅读、全文检索和干员资料查询。
 
