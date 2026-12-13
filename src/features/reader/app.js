@@ -206,6 +206,25 @@ function jump(index, selectionOptions) {
   selectLine(index, selectionOptions);
   $('line-' + index)?.scrollIntoView({ block: 'center', behavior: 'instant' });
 }
+function renderChapterNotes({ meta, brief, summary }) {
+  const intro = plain(brief).trim();
+  $('brief').hidden = !intro;
+  $('briefText').textContent = intro;
+
+  const synopsis =
+    typeof summary === 'string' ? summary.trim() : summary && JSON.stringify(summary);
+  $('storySummary').hidden = !synopsis;
+  $('storySummary').open = false;
+  $('summaryText').textContent = synopsis ?? '';
+
+  const unreliable = meta.optionTrace === false;
+  $('notice').hidden = !meta.hasChoices && !unreliable;
+  $('notice').open = false;
+  $('noticeTitle').textContent = unreliable ? '分支跳转不可靠' : '分支说明';
+  $('noticeDetail').textContent = unreliable
+    ? '上游标记 OPTIONTRACE=false，已停用分支跳转。请在源 JSON 中核对。'
+    : '全部分支按原文件顺序展示，点击选项可跳转。';
+}
 function renderChapterContext(meta) {
   const siblings = recordRequest ? recordParts : chaptersByEvent.get(meta.eventId);
   const position = siblings.findIndex(({ id }) => id === meta.id);
@@ -292,8 +311,6 @@ async function navigate(
     selectedByScroll = false;
     resumePosition = { chapterId: id, index: null };
     searchHighlight = typeof keyword === 'string' ? keyword.trim() : '';
-    $('brief').open = false;
-    if (recordRequest) $('brief').hidden = !c.brief && !c.summary;
     $('speaker').replaceChildren(make('option', '', '全部说话人'));
     $('speaker').firstChild.value = '';
     for (const s of c.meta.speakers) {
@@ -303,16 +320,7 @@ async function navigate(
     }
     $('find').value = '';
     renderChapterContext(c.meta);
-    $('briefText').textContent = plain(c.brief) || '未提供';
-    $('summaryText').textContent =
-      typeof c.summary === 'string' ? c.summary : JSON.stringify(c.summary ?? '未提供');
-    $('notice').hidden = !c.meta.hasChoices && c.meta.optionTrace !== false;
-    $('noticeTitle').textContent =
-      c.meta.optionTrace === false ? '分支跳转不可靠' : '含分支，按原文件顺序阅读';
-    $('noticeDetail').textContent =
-      c.meta.optionTrace === false
-        ? '上游标记 OPTIONTRACE=false。分支追踪不可靠，请在源 JSON 中人工核对。'
-        : '本篇含选项：正文按文件顺序展示全部分支，点击选项可跳转对应记录。';
+    renderChapterNotes(c);
     renderContent();
     if (Number.isInteger(index) && index >= 0 && index < c.lines.length)
       jump(index, { preserveLocation, fromScroll });
@@ -335,6 +343,8 @@ async function navigate(
 }
 for (const id of ['mode', 'speaker', 'find'])
   $(id).addEventListener(id === 'find' ? 'input' : 'change', renderContent);
+for (const id of ['notice', 'storySummary'])
+  $(id).addEventListener('toggle', () => window.dispatchEvent(new Event('reader:layoutchange')));
 function clearFilters() {
   const index = resumePosition?.anchorIndex ?? selected?.index ?? null;
   $('mode').value = 'read';

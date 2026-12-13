@@ -85,24 +85,28 @@ const { record = false } = Astro.props;
       <h1 id="title">选择章节</h1>
       <p id="chapterEvent">剧情阅读</p>
     </div>
+    <p id="brief" hidden>
+      <span class="briefLabel">官方简介</span>
+      <span id="briefText"></span>
+    </p>
+    <div class="chapterNotes">
+      <details id="notice" hidden>
+        <summary class="uiDisclosure">
+          <span id="noticeTitle"></span>
+          <ChevronDown class="uiIcon" />
+        </summary>
+        <p id="noticeDetail"></p>
+      </details>
+      <details id="storySummary" hidden>
+        <summary class="uiDisclosure">
+          <span>LLM 摘要（可能剧透）</span>
+          <ChevronDown class="uiIcon" />
+        </summary>
+        <p id="summaryText"></p>
+        <small>摘要由上游 LLM 生成，剧情以原文为准。</small>
+      </details>
+    </div>
   </header>
-  <details id="notice" class="notice" hidden>
-    <summary class="uiDisclosure">
-      <span id="noticeTitle"></span>
-      <ChevronDown class="uiIcon" />
-    </summary>
-    <p id="noticeDetail"></p>
-  </details>
-  <details id="brief">
-    <summary class="uiDisclosure">
-      <span>简介与 LLM 生成摘要（可能剧透）</span>
-      <ChevronDown class="uiIcon" />
-    </summary>
-    <h4>游戏简介 · storyInfo</h4>
-    <p id="briefText"></p>
-    <h4>数据来源上游 LLM 生成摘要 · 不作为原文事实</h4>
-    <p id="summaryText"></p>
-  </details>
   <div id="searchHighlightBar" class="searchHighlightBar" hidden>
     <span id="searchHighlightLabel"></span>
     <button id="clearSearchHighlight" class="uiButton" type="button">

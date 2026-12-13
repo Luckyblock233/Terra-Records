@@ -48,7 +48,7 @@
   display: grid;
   align-content: end;
   margin-block: 24px 0;
-  padding-block: 8px 24px;
+  padding-block: 8px;
   border-bottom: 1px solid var(--line-accent);
   color: var(--text);
 }
@@ -64,15 +64,66 @@
   overflow-wrap: anywhere;
   letter-spacing: 0.04em;
 }
-#readerView #brief {
-  margin-block: 0 10px;
-  padding: 12px 0;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  background: transparent;
+#brief,
+.chapterNotes {
+  display: flex;
+  color: var(--narration);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
-#readerView :is(#brief, #notice) > summary {
+#brief {
+  margin: 10px 0 2px;
+}
+.briefLabel {
+  flex: none;
+  margin-inline-end: 0.8em;
+  color: var(--muted);
+}
+#briefText,
+.chapterNotes p {
+  white-space: pre-line;
+}
+.chapterNotes {
+  flex-wrap: wrap;
+  column-gap: 1.5em;
+}
+.chapterNotes details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+}
+/* Keep both toggles on one line with full-width notes below them. */
+@supports selector(details::details-content) {
+  .chapterNotes details {
+    display: contents;
+  }
+  .chapterNotes details::details-content {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+#readerView .chapterNotes summary {
+  width: fit-content;
+  gap: 4px;
   white-space: normal;
+}
+#readerView .chapterNotes .uiIcon {
+  width: 15px;
+  height: 15px;
+  color: inherit;
+}
+.chapterNotes summary:is(:hover, :focus-visible),
+.chapterNotes details[open] summary {
+  color: var(--accent);
+}
+.chapterNotes p {
+  margin: 0 0 6px;
+  font-size: var(--text-sm);
+}
+.chapterNotes small {
+  font-size: inherit;
 }
 #readingProgress {
   grid-area: 2 / 2;
@@ -126,17 +177,8 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-#readerView .notice {
-  padding: 8px 10px;
-  background: transparent;
-  border: 0;
-  border-left: 2px solid var(--border);
-}
-#readerView .notice p {
-  margin-bottom: 0;
-}
 #readerView #content {
-  padding-block: 18px;
+  padding-block: 12px 18px;
 }
 #readerView .line p {
   max-width: 65ch;
@@ -170,6 +212,12 @@
   }
   #readerView #title {
     font-size: clamp(26px, 8vw, 42px);
+  }
+  #brief {
+    display: block;
+  }
+  #briefText {
+    white-space: normal;
   }
 }
 /* Quiet scroll areas retain wheel, touch and keyboard scrolling. */

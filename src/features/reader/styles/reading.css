@@ -21,10 +21,6 @@ article.line:hover {
 .choice button {
   border-color: var(--choice-border);
 }
-.notice {
-  background: var(--notice-bg);
-  color: var(--notice-text);
-}
 pre {
   color: var(--code);
 }

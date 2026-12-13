@@ -3,13 +3,6 @@ aside {
   overflow-y: auto;
   background: var(--panel);
 }
-.notice {
-  border-left: 3px solid var(--gold);
-  background: #29281f;
-  padding: 12px 15px;
-  color: #d1c49f;
-  font-size: var(--text-sm);
-}
 details {
   margin: 14px 0;
   border: 1px solid var(--border);
