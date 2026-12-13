@@ -1,31 +1,34 @@
 import { activityReleaseDate } from '../catalog/activity-calendar.js';
 import { chapterTypeLabels } from '../catalog/catalog-groups.js';
-import { createIcon } from '../../lib/ui-controls.js';
+import { operatorMaterials } from './operator-directory.js';
+import { createIcon, setSortDirection } from '../../lib/ui-controls.js';
+import { directoryMatcher } from '../../lib/directory-search.js';
 
 const collator = new Intl.Collator('zh-CN', { numeric: true });
-const modeLabels = {
-  category: '按类别匹配',
-  intersection: '取交',
-  union: '取并',
-  difference: '取差',
-};
 const modeRules = {
   category: '同类满足任一项，不同类别同时满足。',
   intersection: '同时满足每一个已选标签。',
   union: '满足任意一个已选标签。',
-  difference: '匹配差集基准，并排除匹配其余任一标签的干员。',
+  difference: '保留指定标签，排除命中其他标签的干员。',
 };
 const sortOptions = [
   ['initial', '拼音首字母'],
-  ['opening', '剧情开放日期'],
-  ['operatorRelease', '关联干员最新实装日期'],
-  ['count', '关联干员人数'],
+  ['opening', '剧情开放时间'],
+  ['operatorRelease', '干员实装日期'],
+  ['count', '关联人数'],
 ];
+
+const materialInitials = { 档案: 'D', 模组: 'M', 秘录: 'M' };
+
+function facetValues(operator, facet) {
+  return facet === 'materials' ? operatorMaterials(operator) : (operator[facet] ?? []);
+}
 
 export function matchesOperatorTags(operator, selected, mode = 'category', base) {
   if (mode === 'category') {
     for (const [facet, values] of selected) {
-      if (values.size && !operator[facet]?.some((value) => values.has(value))) return false;
+      if (values.size && !facetValues(operator, facet).some((value) => values.has(value)))
+        return false;
     }
     return true;
   }
@@ -34,7 +37,7 @@ export function matchesOperatorTags(operator, selected, mode = 'category', base)
     [...values].map((value) => ({ facet, value })),
   );
   if (!tags.length) return true;
-  const matches = ({ facet, value }) => Boolean(operator[facet]?.includes(value));
+  const matches = ({ facet, value }) => facetValues(operator, facet).includes(value);
   if (mode === 'intersection') return tags.every(matches);
   if (mode === 'union') return tags.some(matches);
   const included =
@@ -42,10 +45,19 @@ export function matchesOperatorTags(operator, selected, mode = 'category', base)
   return matches(included) && tags.every((tag) => tag === included || !matches(tag));
 }
 
+function yearOptions(byYear) {
+  const years = [...byYear].sort(([a], [b]) => collator.compare(b, a)).map(([, year]) => year);
+  return [
+    { id: 'all', label: '所有年份', choices: years.flatMap(({ choices }) => choices) },
+    ...years,
+  ];
+}
+
 export function buildOperatorFacet(facet, operators, events, initials = {}) {
+  if (facet === 'materials') initials = materialInitials;
   const associations = new Map();
   for (const operator of operators) {
-    for (const value of new Set(operator[facet] ?? [])) {
+    for (const value of new Set(facetValues(operator, facet))) {
       if (!associations.has(value)) associations.set(value, { operatorCount: 0 });
       const entry = associations.get(value);
       entry.operatorCount++;
@@ -66,10 +78,15 @@ export function buildOperatorFacet(facet, operators, events, initials = {}) {
     initial: Object.hasOwn(initials, label) ? initials[label] : '',
   });
   if (facet !== 'storyEvents') {
-    return { choices: [...associations.keys()].map((value) => tag(value, value)), types: [] };
+    return {
+      choices: [...associations.keys()].map((value) => tag(value, value)),
+      types: [],
+      years: [],
+    };
   }
 
   const byType = new Map();
+  const allYears = new Map();
   const choices = [];
   for (const event of events) {
     if (!associations.has(event.id) || !event.name) continue;
@@ -85,28 +102,39 @@ export function buildOperatorFacet(facet, operators, events, initials = {}) {
       detail: `${typeLabel} · ${yearLabel}`,
     };
     if (!byType.has(type)) byType.set(type, new Map());
-    const years = byType.get(type);
-    if (!years.has(year)) years.set(year, { id: year || 'undated', label: yearLabel, choices: [] });
-    years.get(year).choices.push(choice);
+    for (const years of [allYears, byType.get(type)]) {
+      if (!years.has(year))
+        years.set(year, { id: year || 'undated', label: yearLabel, choices: [] });
+      years.get(year).choices.push(choice);
+    }
     choices.push(choice);
   }
-  const types = [...byType].map(([id, byYear]) => {
-    const years = [...byYear].sort(([a], [b]) => collator.compare(b, a)).map(([, year]) => year);
-    return {
-      id,
-      label: chapterTypeLabels[id] ?? '其他',
-      years: [
-        { id: 'all', label: '所有年份', choices: years.flatMap(({ choices }) => choices) },
-        ...years,
-      ],
-    };
-  });
+  const types = [...byType].map(([id, byYear]) => ({
+    id,
+    label: chapterTypeLabels[id] ?? '其他',
+    years: yearOptions(byYear),
+  }));
   const typeOrder = Object.keys(chapterTypeLabels);
   types.sort((a, b) => {
     const order = (id) => (typeOrder.includes(id) ? typeOrder.indexOf(id) : typeOrder.length);
     return order(a.id) - order(b.id) || collator.compare(a.label, b.label);
   });
-  return { choices, types };
+  return { choices, types, years: yearOptions(allYears) };
+}
+
+export function operatorFacetYears(model, type) {
+  if (!type) return model.years;
+  return model.types.find(({ id }) => id === type)?.years ?? [];
+}
+
+export function filterOperatorFacetChoices(model, { type, year, query = '' } = {}) {
+  let choices = model.choices;
+  if (model.types.length) {
+    const years = operatorFacetYears(model, type);
+    choices = years.find(({ id }) => id === (year || 'all'))?.choices ?? [];
+  }
+  const matches = directoryMatcher(query);
+  return choices.filter((tag) => matches(tag.label, tag.detail, tag.openingDetail, tag.initial));
 }
 
 export function sortOperatorFacetChoices(choices, orderBy, direction) {
@@ -123,11 +151,10 @@ export function sortOperatorFacetChoices(choices, orderBy, direction) {
     if (left === '' && right !== '') return 1;
     if (right === '' && left !== '') return -1;
     if (left !== right) return left < right ? -sign : sign;
-    return (
-      b.operatorCount - a.operatorCount ||
-      collator.compare(a.label, b.label) ||
-      collator.compare(a.value, b.value)
-    );
+    if (orderBy !== 'initial' && a.operatorCount !== b.operatorCount)
+      return b.operatorCount - a.operatorCount;
+    const byName = collator.compare(a.label, b.label) || collator.compare(a.value, b.value);
+    return orderBy === 'initial' ? sign * byName : byName;
   });
 }
 
@@ -161,7 +188,15 @@ export function operatorFacetPages(rowHeights, availableHeight) {
 
 const choiceKey = ({ facet, value }) => `${facet}:${value}`;
 
-export function initOperatorFilters({ panel, toggle, tags, clear, summary, onChange }) {
+export function initOperatorFilters({
+  panel,
+  toggle,
+  tags,
+  clear,
+  summary,
+  rosterQuery,
+  onChange,
+}) {
   const inside = (id) => panel.querySelector(`#${id}`);
   const heading = inside('operatorFacetTitle');
   const nav = [...panel.querySelectorAll('[data-operator-facet]')];
@@ -171,11 +206,10 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
   const mode = inside('operatorFilterMode');
   const base = inside('operatorDifferenceBase');
   const selectedList = inside('operatorFilterSelection');
+  const keyword = inside('operatorFilterKeyword');
   const query = inside('operatorFacetQuery');
   const type = inside('operatorFacetType');
   const year = inside('operatorFacetYear');
-  const sorting = inside('operatorFacetSorting');
-  const sortToggle = sorting.querySelector('summary');
   const orderBy = inside('operatorFacetOrderBy');
   const direction = inside('operatorFacetDirection');
   const releaseNote = inside('operatorFacetReleaseNote');
@@ -186,13 +220,11 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
   const pageStatus = inside('operatorFacetPage');
   const previous = inside('operatorFacetPrevious');
   const next = inside('operatorFacetNext');
-  const back = inside('operatorFacetBack');
   const closeButton = inside('operatorFiltersClose');
-  const narrow = matchMedia('(max-width: 760px)');
   const selected = new Map();
   const models = new Map();
   const choiceButtons = new Map();
-  const facetOrder = new Map();
+  const preferences = new Map();
   let facet;
   let rows = [];
   let pages = [];
@@ -213,7 +245,15 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
         button.className = 'uiButton';
         button.setAttribute('aria-label', `移除筛选 ${labelOf(tag)}`);
         const label = document.createElement('span');
-        label.textContent = labelOf(tag);
+        if (mode.value === 'difference' && selected.size > 1) {
+          label.textContent = `${base.value === key ? '保留' : '排除'} · ${tag.label}`;
+        } else {
+          const category = document.createElement('span');
+          category.className = 'operatorChipFacet';
+          category.textContent = `${labels.get(tag.facet)} · `;
+          label.append(category, tag.label);
+        }
+        button.title = labelOf(tag);
         button.append(label, createIcon('x'));
         button.onclick = () => {
           const index = [...list.children].indexOf(row);
@@ -235,9 +275,10 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
       const key = button.dataset.operatorFacet;
       const count = selectedByFacet.get(key)?.size ?? 0;
       const available = models.get(key).choices.length;
-      button.querySelector('[data-facet-count]').textContent = count
-        ? `已选 ${count} 项`
-        : `${available} 个标签`;
+      button.toggleAttribute('data-selected', count > 0);
+      const status = count ? `已选 ${count} 项` : `${available} 项`;
+      button.querySelector('[data-facet-count]').textContent = status;
+      button.setAttribute('aria-label', `${labels.get(key)}，${status}`);
     }
   }
 
@@ -264,24 +305,21 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
       clear.hidden =
       summary.hidden =
         !selected.size;
-    summary.textContent = `${modeLabels[mode.value]} · ${selected.size} 个标签`;
+    inside('operatorPickedCount').textContent = `已选 ${selected.size} 项`;
+    summary.textContent = `${mode.selectedOptions[0].textContent} · ${selected.size} 个标签`;
     renderChips(tags);
     renderChips(selectedList);
     for (const [button, tag] of choiceButtons) updateChoice(button, tag);
     updateCategoryCounts();
     onChange();
-    fitPages();
-  }
-
-  function yearsForType() {
-    return models.get(facet).types.find(({ id }) => id === type.value)?.years ?? [];
   }
 
   function showPage() {
     const { start, end } = pages[page] ?? { start: 0, end: 0 };
     for (const [index, row] of rows.entries()) row.hidden = index < start || index >= end;
     pager.hidden = pages.length < 2;
-    pageStatus.textContent = pages.length ? `第 ${page + 1} / ${pages.length} 页` : '';
+    pageStatus.value = String(page);
+    tagList.scrollTop = 0;
     previous.disabled = page === 0;
     next.disabled = page >= pages.length - 1;
   }
@@ -293,17 +331,25 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
     const anchor = focused < 0 ? (pages[page]?.start ?? 0) : focused;
     for (const row of rows) row.hidden = false;
     const heights = rows.map((row) => row.getBoundingClientRect().height);
-    const { paddingTop, paddingBottom } = getComputedStyle(tagList);
+    const { paddingTop, paddingBottom, overflowY } = getComputedStyle(tagList);
     const padding = parseFloat(paddingTop) + parseFloat(paddingBottom);
-    stage.style.setProperty('--facet-list-min-height', `${Math.max(0, ...heights) + padding}px`);
-    const split = () =>
-      operatorFacetPages(heights, tagList.getBoundingClientRect().height - padding);
-
-    pager.hidden = true;
-    pages = split();
-    if (pages.length > 1) {
-      pager.hidden = false;
+    if (overflowY === 'visible') {
+      // Short screens scroll the whole dialog, so size pages against the viewport.
+      pages = operatorFacetPages(heights, Math.max(360, panel.clientHeight));
+    } else {
+      const split = () =>
+        operatorFacetPages(heights, tagList.getBoundingClientRect().height - padding);
+      pager.hidden = true;
       pages = split();
+      if (pages.length > 1) {
+        pager.hidden = false;
+        pages = split();
+      }
+    }
+    if (pageStatus.options.length !== pages.length) {
+      pageStatus.replaceChildren(
+        ...pages.map((_, i) => new Option(`第 ${i + 1} / ${pages.length} 页`, i)),
+      );
     }
     page = Math.max(
       0,
@@ -313,15 +359,20 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
   }
 
   function renderValues() {
-    const needle = query.value.trim().toLocaleLowerCase();
-    const model = models.get(facet);
-    const visible = needle
-      ? model.choices.filter((tag) =>
-          `${tag.label} ${tag.detail ?? ''}`.toLocaleLowerCase().includes(needle),
-        )
-      : (yearsForType().find(({ id }) => id === year.value)?.choices ?? model.choices);
-    type.disabled = year.disabled = Boolean(needle);
+    const visible = filterOperatorFacetChoices(models.get(facet), {
+      query: query.value,
+      type: type.value,
+      year: year.value,
+    });
     const order = orderBy.value;
+    const labels =
+      order === 'initial'
+        ? ['A–Z', 'Z–A']
+        : order === 'count'
+          ? ['最少', '最多']
+          : ['最早', '最新'];
+    setSortDirection(direction, direction.value, labels);
+    inside('operatorFacetCount').textContent = `${visible.length} 项`;
     releaseNote.hidden = order !== 'operatorRelease';
     choiceButtons.clear();
     rows = sortOperatorFacetChoices(visible, order, direction.value).map((tag) => {
@@ -353,9 +404,10 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
       button.setAttribute('aria-pressed', String(active));
       button.append(label, createIcon(active ? 'check' : 'plus'));
       button.onclick = () => {
-        if (selected.has(key)) selected.delete(key);
-        else selected.set(key, tag);
+        const adding = !selected.delete(key);
+        if (adding) selected.set(key, tag);
         syncSelection();
+        if (adding) selectedList.scrollLeft = selectedList.scrollWidth;
       };
       choiceButtons.set(button, tag);
       row.append(button);
@@ -368,101 +420,110 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
     fitPages();
   }
 
-  function updateYears() {
-    const years = yearsForType();
+  function updateYears(preferredYear = year.value) {
+    const years = operatorFacetYears(models.get(facet), type.value);
     year.replaceChildren(...years.map(({ id, label }) => new Option(label, id)));
-    inside('operatorFacetYearLabel').hidden = !years.length;
+    year.hidden = !years.length;
+    if (years.some(({ id }) => id === preferredYear)) year.value = preferredYear;
     renderValues();
   }
 
-  function turnPage(delta, button, sibling) {
-    page += delta;
+  function goToPage(index) {
+    page = index;
     showPage();
-    if (button.disabled) sibling.focus({ preventScroll: true });
+    if (panel.scrollHeight > panel.clientHeight) tagList.scrollIntoView({ block: 'start' });
+    if (previous.disabled && document.activeElement === previous)
+      next.focus({ preventScroll: true });
+    if (next.disabled && document.activeElement === next) previous.focus({ preventScroll: true });
   }
 
-  function chooseFacet(button, focus = false) {
+  function chooseFacet(button) {
     const next = button.dataset.operatorFacet;
-    if (facet !== next) {
-      facet = next;
-      query.value = '';
-      heading.textContent = labels.get(facet);
-      for (const item of nav) item.removeAttribute('aria-current');
-      button.setAttribute('aria-current', 'true');
-      const { types } = models.get(facet);
-      type.replaceChildren(...types.map(({ id, label }) => new Option(label, id)));
-      inside('operatorFacetTypeLabel').hidden = types.length < 2;
-      const sortChoices = sortOptions.filter(([value]) => value !== 'opening' || types.length);
-      orderBy.replaceChildren(...sortChoices.map(([value, label]) => new Option(label, value)));
-      const saved = facetOrder.get(facet);
-      orderBy.value = saved?.orderBy ?? (types.length ? 'opening' : 'count');
-      direction.value = saved?.direction ?? 'desc';
-      updateYears();
+    if (facet === next) return;
+    if (facet) {
+      preferences.set(facet, {
+        query: query.value,
+        type: type.value,
+        year: year.value,
+        orderBy: orderBy.value,
+        direction: direction.value,
+      });
     }
-    if (focus && narrow.matches) {
-      panel.dataset.step = 'values';
-      fitPages();
-      heading.focus({ preventScroll: true });
-    }
+    facet = next;
+    const saved = preferences.get(facet);
+    query.value = saved?.query ?? '';
+    query.placeholder = `搜索${labels.get(facet)}`;
+    heading.textContent = labels.get(facet);
+    for (const item of nav) item.removeAttribute('aria-current');
+    button.setAttribute('aria-current', 'true');
+    const { types } = models.get(facet);
+    type.replaceChildren(
+      new Option('全部类型', ''),
+      ...types.map(({ id, label }) => new Option(label, id)),
+    );
+    type.hidden = !types.length;
+    type.value = saved?.type ?? '';
+    const sortChoices = sortOptions.filter(([value]) => value !== 'opening' || types.length);
+    orderBy.replaceChildren(...sortChoices.map(([value, label]) => new Option(label, value)));
+    orderBy.value = saved?.orderBy ?? (types.length ? 'opening' : 'count');
+    direction.value = saved?.direction ?? 'desc';
+    updateYears(saved?.year ?? 'all');
   }
 
   function close(restoreFocus = true) {
     if (!panel.open) return;
-    sorting.open = false;
     panel.close();
     toggle.setAttribute('aria-expanded', 'false');
     if (restoreFocus) toggle.focus({ preventScroll: true });
   }
 
-  for (const button of nav) button.onclick = () => chooseFacet(button, true);
-  back.onclick = () => {
-    panel.dataset.step = 'categories';
-    nav.find((button) => button.dataset.operatorFacet === facet).focus({ preventScroll: true });
-  };
+  for (const button of nav) button.onclick = () => chooseFacet(button);
   toggle.onclick = () => {
-    panel.dataset.step = 'categories';
     panel.showModal();
     fitPages();
     toggle.setAttribute('aria-expanded', 'true');
     closeButton.focus({ preventScroll: true });
   };
   closeButton.onclick = () => close();
-  function dismissOrdering(event) {
-    if (sorting.open && !sorting.contains(event.target)) sorting.open = false;
-  }
-  panel.addEventListener('focusin', dismissOrdering);
-  panel.addEventListener('click', dismissOrdering);
-  sorting.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.isComposing || !sorting.open) return;
-    event.preventDefault();
-    sorting.open = false;
-    sortToggle.focus({ preventScroll: true });
-  });
   panel.addEventListener('cancel', (event) => {
     event.preventDefault();
     close();
   });
-  query.addEventListener('input', renderValues);
+  query.addEventListener('input', (event) => {
+    if (!event.isComposing) renderValues();
+  });
+  query.addEventListener('compositionend', renderValues);
   query.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || event.isComposing) return;
     event.preventDefault();
     close();
   });
-  type.onchange = updateYears;
+  type.onchange = () => updateYears();
   year.onchange = renderValues;
-  function changeOrdering() {
-    facetOrder.set(facet, { orderBy: orderBy.value, direction: direction.value });
-    renderValues();
-  }
+  inside('operatorFacetClear').onclick = () => {
+    query.value = '';
+    type.value = '';
+    updateYears('all');
+    query.focus({ preventScroll: true });
+  };
   orderBy.onchange = () => {
     direction.value = orderBy.value === 'initial' ? 'asc' : 'desc';
-    changeOrdering();
+    renderValues();
   };
-  direction.onchange = changeOrdering;
-  previous.onclick = () => turnPage(-1, previous, next);
-  next.onclick = () => turnPage(1, next, previous);
+  direction.onclick = () => {
+    direction.value = direction.value === 'asc' ? 'desc' : 'asc';
+    renderValues();
+  };
+  pageStatus.onchange = () => goToPage(Number(pageStatus.value));
+  previous.onclick = () => goToPage(page - 1);
+  next.onclick = () => goToPage(page + 1);
   mode.onchange = syncSelection;
-  base.onchange = onChange;
+  base.onchange = syncSelection;
+  keyword.onclick = () => {
+    rosterQuery.value = '';
+    onChange();
+    mode.focus({ preventScroll: true });
+  };
   for (const button of [clear, inside('operatorFilterReset')]) {
     button.onclick = () => {
       selected.clear();
@@ -480,12 +541,18 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
   }
 
   const resize = new ResizeObserver(queuePageFit);
+  resize.observe(panel);
   resize.observe(stage);
-  resize.observe(heading.parentElement);
+  resize.observe(heading.closest('.catalogStageHeading'));
   document.fonts?.addEventListener('loadingdone', queuePageFit);
 
   return {
     close,
+    reset() {
+      selected.clear();
+      mode.value = 'category';
+      syncSelection();
+    },
     setData(operators, events, initials) {
       for (const button of nav) {
         const key = button.dataset.operatorFacet;
@@ -500,7 +567,13 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
       updateCategoryCounts();
     },
     setResultCount(count) {
-      inside('operatorFilterMatchCount').textContent = `匹配 ${count} 位干员`;
+      const status = inside('operatorFilterMatchCount');
+      status.textContent = `匹配 ${count} 位`;
+      status.toggleAttribute('data-empty', !count);
+      const queryText = rosterQuery.value.trim();
+      keyword.hidden = !queryText;
+      keyword.querySelector('span').textContent = `名单搜索 · ${queryText}`;
+      keyword.setAttribute('aria-label', `清除名单搜索「${queryText}」`);
     },
     matches: (operator) =>
       matchesOperatorTags(operator, selectedByFacet, mode.value, selected.get(base.value)),

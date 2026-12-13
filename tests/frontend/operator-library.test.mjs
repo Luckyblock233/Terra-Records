@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { operatorForSpeaker, speakerForOperator } from '../../src/features/operators/operator-library.js';
+import {
+  operatorForSpeaker,
+  speakerForOperator,
+} from '../../src/features/operators/operator-library.js';
 import {
   buildOperatorFacet,
+  filterOperatorFacetChoices,
   matchesOperatorTags,
   operatorFacetPages,
+  operatorFacetYears,
   sortOperatorFacetChoices,
 } from '../../src/features/operators/operator-filters.js';
 
@@ -86,6 +91,31 @@ test('tag intersection, union and difference match individual tags across or wit
   }
 });
 
+test('available materials are derived from the same flags for facet counts and matching', () => {
+  const full = { hasArchive: true, hasModules: true, recordChapters: ['part1', 'part2'] };
+  const archive = { hasArchive: true, recordChapters: [] };
+  const modules = { hasModules: true };
+  const model = buildOperatorFacet('materials', [full, archive, modules, {}], []);
+  assert.deepEqual(
+    model.choices.map(({ value, initial, operatorCount }) => [value, initial, operatorCount]),
+    [
+      ['档案', 'D', 2],
+      ['模组', 'M', 2],
+      ['秘录', 'M', 1],
+    ],
+  );
+  const tags = new Map([['materials', new Set(['模组', '秘录'])]]);
+  assert.equal(matchesOperatorTags(archive, tags), false);
+  assert.equal(matchesOperatorTags(modules, tags), true);
+  assert.equal(matchesOperatorTags(modules, tags, 'intersection'), false);
+  assert.equal(matchesOperatorTags(full, tags, 'intersection'), true);
+  assert.equal(matchesOperatorTags(full, tags, 'difference'), false);
+  assert.equal(matchesOperatorTags(modules, tags, 'difference'), true);
+  tags.set('professions', new Set(['近卫']));
+  assert.equal(matchesOperatorTags(modules, tags), false);
+  assert.equal(matchesOperatorTags(modules, tags, 'union'), true);
+});
+
 test('facet pages group unique tags in order using their rendered heights', () => {
   const races = Array.from({ length: 25 }, (_, index) => `族群 ${25 - index}`);
   const { choices } = buildOperatorFacet('races', [{ races }, { races: [races[0]] }], []);
@@ -152,6 +182,53 @@ test('all release years include dated and undated events of the current story ty
     sortOperatorFacetChoices(years[0].choices, 'opening', direction).map(({ value }) => value);
   assert.deepEqual(eventOrder('asc'), ['earlier', 'activity', 'undated']);
   assert.deepEqual(eventOrder('desc'), ['activity', 'earlier', 'undated']);
+});
+
+test('story tag search respects both type and year, including all types and undated stories', () => {
+  const operators = [{ storyEvents: ['a', 'b', 'c', 'd'] }];
+  const startTime = Date.parse('2020-12-31T16:00:00Z') / 1000;
+  const events = [
+    { id: 'a', name: '新年篇', type: 'ACTIVITY', startTime },
+    { id: 'b', name: '新年特辑', type: 'MINI_ACTIVITY', startTime },
+    { id: 'c', name: '新年序幕', type: 'ACTIVITY', startTime: startTime - 1 },
+    { id: 'd', name: '新年插曲', type: 'MAINLINE', startTime: 0 },
+  ];
+  const model = buildOperatorFacet('storyEvents', operators, events, { 新年特辑: 'X' });
+  const search = (options) => filterOperatorFacetChoices(model, options).map(({ value }) => value);
+  assert.deepEqual(
+    operatorFacetYears(model, '').map(({ id }) => id),
+    ['all', '2021', '2020', 'undated'],
+  );
+  assert.deepEqual(
+    operatorFacetYears(model, 'MAINLINE').map(({ id }) => id),
+    ['all', 'undated'],
+  );
+  assert.deepEqual(search({ type: '', year: '2021', query: '新年' }), ['a', 'b']);
+  assert.deepEqual(search({ type: 'ACTIVITY', year: '2021', query: '新年' }), ['a']);
+  assert.deepEqual(search({ type: 'ACTIVITY', year: '2020', query: '特辑' }), []);
+  assert.deepEqual(search({ type: 'MAINLINE', year: '2020', query: '新年' }), []);
+  assert.deepEqual(search({ type: 'ACTIVITY', year: 'all', query: '新年' }), ['a', 'c']);
+  assert.deepEqual(search({ year: 'undated', query: '主线 插曲' }), ['d']);
+  assert.deepEqual(search({ year: '', query: 'ｘ　２０２１-01-01 小型' }), ['b']);
+  assert.equal(search({}).length, 4);
+});
+
+test('initials are searchable and ties sort by label naturally in either direction', () => {
+  const model = buildOperatorFacet(
+    'races',
+    [{ races: ['阿10', '阿2', '巴', '未标记'] }, { races: ['阿10'] }],
+    [],
+    { 阿10: 'A', 阿2: 'A', 巴: 'B' },
+  );
+  const matches = filterOperatorFacetChoices(model, { query: 'Ａ 2' });
+  assert.deepEqual(
+    matches.map(({ value }) => value),
+    ['阿2'],
+  );
+  const order = (direction) =>
+    sortOperatorFacetChoices(model.choices, 'initial', direction).map(({ value }) => value);
+  assert.deepEqual(order('asc'), ['阿2', '阿10', '巴', '未标记']);
+  assert.deepEqual(order('desc'), ['巴', '阿10', '阿2', '未标记']);
 });
 
 test('facet ordering uses the initial, associated operator count or latest known release', () => {

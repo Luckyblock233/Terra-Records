@@ -18,6 +18,14 @@ export function setControlLabel(control, text) {
   (label ?? control).textContent = text;
 }
 
+export function setSortDirection(button, direction, [ascending, descending]) {
+  const [current, next] = direction === 'asc' ? [ascending, descending] : [descending, ascending];
+  button.value = direction;
+  button.querySelector('span').textContent = current;
+  button.title = `当前${current}，切换为${next}`;
+  button.setAttribute('aria-label', `排序方向，${button.title}`);
+}
+
 export function decorateControl(control, iconName) {
   const label = document.createElement('span');
   label.dataset.controlLabel = '';

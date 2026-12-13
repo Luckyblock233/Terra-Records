@@ -1,0 +1,37 @@
+---
+import { ArrowDownWideNarrow, ArrowUpNarrowWide } from '@lucide/astro';
+
+interface Props {
+  id: string;
+  controls: string;
+}
+const { id, controls } = Astro.props;
+---
+
+<button
+  {id}
+  type="button"
+  class="uiButton sortDirection"
+  aria-controls={controls}
+  aria-label="切换排序方向"
+  value="asc"
+>
+  <ArrowUpNarrowWide class="uiIcon ascending" />
+  <ArrowDownWideNarrow class="uiIcon descending" />
+  <span></span>
+</button>
+
+<style>
+  .sortDirection {
+    gap: 4px;
+    padding-inline: 9px;
+    white-space: nowrap;
+  }
+  .sortDirection[value='asc'] .descending,
+  .sortDirection[value='desc'] .ascending {
+    display: none;
+  }
+  .sortDirection span {
+    min-width: 2em;
+  }
+</style>

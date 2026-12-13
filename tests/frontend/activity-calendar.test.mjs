@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { groupActivityReleases } from '../../src/features/catalog/activity-calendar.js';
+import {
+  groupActivityReleases,
+  groupCatalogReleases,
+} from '../../src/features/catalog/activity-calendar.js';
 
 const unixSeconds = (date) => Date.parse(date) / 1000;
 
@@ -38,4 +41,15 @@ test('excludes undated or malformed activity openings and non-activity groups', 
   ];
 
   assert.deepEqual(groupActivityReleases(events), []);
+});
+
+test('all-story openings include non-activities and keep missing or invalid times together', () => {
+  const main = { type: 'MAINLINE', startTime: unixSeconds('2025-12-31T16:00:00Z') };
+  const undated = { type: 'ROGUELIKE', startTime: null };
+  const invalid = { type: 'ACTIVITY', startTime: main.startTime * 1000 };
+  assert.deepEqual(groupCatalogReleases([undated, main, invalid]), [
+    { year: '2026', events: [{ event: main, date: '01-01' }] },
+    { year: 'undated', events: [{ event: undated }, { event: invalid }] },
+  ]);
+  assert.deepEqual(groupCatalogReleases([]), []);
 });

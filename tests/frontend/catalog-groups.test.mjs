@@ -5,7 +5,10 @@ import {
   groupCatalogChapters,
   selectCatalogGroup,
 } from '../../src/features/catalog/catalog-groups.js';
-import { groupActivityReleases } from '../../src/features/catalog/activity-calendar.js';
+import {
+  groupActivityReleases,
+  groupCatalogReleases,
+} from '../../src/features/catalog/activity-calendar.js';
 import { indexStoryChronology, undatedStoryYear } from '../../src/features/catalog/chronology.js';
 
 const events = [
@@ -50,6 +53,10 @@ function group(filters) {
   });
 }
 
+function labels(filters) {
+  return group(filters).flatMap(({ groups }) => groups.map(({ label }) => label));
+}
+
 test('the split catalog keeps source order and applies title, group, code and type filters', () => {
   assert.deepEqual(
     group({ sort: 'source' }).map(({ groups }) => groups.map(({ label }) => label)),
@@ -71,6 +78,80 @@ test('the group index preserves the official opening year and the storyline sect
   assert.equal(before.groups[0].label, '前置 · 旧港');
   assert.equal(after.label, '下一乐章');
   assert.equal(after.groups[0].label, '后续 · 无名之路');
+});
+
+test('terms can match across fields, including alternate storyline titles and chronology labels', () => {
+  assert.deepEqual(labels({ query: ' 午前　ｈ－１  旧港 活动 ' }), ['旧港']);
+  assert.deepEqual(labels({ query: '旧港 岸边' }), []);
+  assert.deepEqual(labels({ sort: 'chronology', query: '纪行 主线' }), ['1096 年']);
+  const alias = { ...storyline, locations: [{ ...storyline.locations[0], name: '远航' }] };
+  const filters = {
+    sort: 'storyline',
+    storylineId: 'arc',
+    catalog: { events, storylines: [alias] },
+  };
+  assert.deepEqual(labels({ ...filters, query: '远航 旧港' }), ['前置 · 远航']);
+});
+
+test('group order changes preserve the mainline section, reading order and fixed storyline', () => {
+  const [first] = chapters;
+  const chaptersByEvent = new Map([
+    [first.eventId, [first, { ...first, id: 'later' }]],
+    [chapters[1].eventId, [chapters[1]]],
+    [chapters[2].eventId, [chapters[2]]],
+  ]);
+  const filters = { sort: 'source', direction: 'desc', chaptersByEvent };
+  assert.deepEqual(labels(filters), ['无名之路', '旧港', '潮声']);
+  assert.deepEqual(
+    group(filters)[1].groups[0].entries.map(({ chapter }) => chapter.id),
+    ['harbor', 'later'],
+  );
+  assert.deepEqual(labels({ ...filters, sort: 'storyline', storylineId: 'arc' }), [
+    '前置 · 旧港',
+    '后续 · 无名之路',
+  ]);
+  assert.deepEqual(labels({ sort: 'chronology', direction: 'desc' }), [
+    '1099 年',
+    '1096 年',
+    '旧港',
+    '潮声',
+  ]);
+});
+
+test('name sorting uses Chinese collation and natural numbers across all groups', () => {
+  const named = events.map((event, index) => ({
+    ...event,
+    name: ['潮声 10', '无名', '潮声 2'][index],
+  }));
+  const filters = { sort: 'name', catalog: { events: named } };
+  assert.deepEqual(labels(filters), ['潮声 2', '潮声 10', '无名']);
+  assert.deepEqual(labels({ ...filters, direction: 'desc' }), ['无名', '潮声 10', '潮声 2']);
+});
+
+test('release filters use local dates and keep undated events last in both directions', () => {
+  const filters = { sort: 'release', releaseYears: groupCatalogReleases(events) };
+  assert.deepEqual(labels(filters), ['潮声', '旧港', '无名之路']);
+  assert.deepEqual(labels({ ...filters, direction: 'asc' }), ['旧港', '潮声', '无名之路']);
+  assert.deepEqual(labels({ ...filters, year: 'undated' }), ['无名之路']);
+  assert.deepEqual(labels({ ...filters, year: '2024', type: 'MAINLINE' }), []);
+  const [year] = group({ ...filters, year: '2024' });
+  assert.deepEqual(
+    year.groups.map(({ date }) => date),
+    ['2024-01-01'],
+  );
+  assert.deepEqual(labels({ sort: 'activity-year', direction: 'asc' }), ['旧港', '潮声']);
+});
+
+test('ascending openings keep simultaneous releases stable without mutating the year index', () => {
+  const sameYear = events.map((event, index) => ({
+    ...event,
+    type: 'ACTIVITY',
+    startTime: index === 0 ? 1704153600 : 1704067200,
+  }));
+  const activityYears = groupActivityReleases(sameYear);
+  const filters = { sort: 'activity-year', activityYears };
+  assert.deepEqual(labels({ ...filters, direction: 'asc' }), ['无名之路', '潮声', '旧港']);
+  assert.deepEqual(labels(filters), ['旧港', '无名之路', '潮声']);
 });
 
 test('the reading shortcut retains the complete event in chapter order', () => {
@@ -99,7 +180,7 @@ test('linked operator records are left out of the chapter index and its searches
       [{ chapterId: chapter.id, index: 0, year: 1090, endYear: 1090 }],
     ),
   };
-  for (const sort of ['source', 'release', 'chronology']) {
+  for (const sort of ['source', 'name', 'release', 'chronology']) {
     assert.deepEqual(group({ ...library, sort, query: '故乡' }), []);
     const groups = group({ ...library, sort }).flatMap(({ groups }) => groups);
     assert.ok(groups.length);

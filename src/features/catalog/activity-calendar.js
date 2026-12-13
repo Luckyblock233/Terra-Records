@@ -16,22 +16,30 @@ export function activityReleaseDate(startTime) {
   return year.length === 4 ? { year, date: `${month}-${day}` } : null;
 }
 
-export function groupActivityReleases(events) {
-  const dated = events.filter(
-    ({ type, startTime }) =>
-      (type === 'ACTIVITY' || type === 'MINI_ACTIVITY') &&
-      Number.isSafeInteger(startTime) &&
-      startTime > 0,
-  );
-  dated.sort((a, b) => b.startTime - a.startTime);
+export const undatedReleaseYear = 'undated';
 
+export function groupCatalogReleases(events) {
   const byYear = new Map();
-  for (const event of dated) {
+  const undated = [];
+  for (const event of events) {
     const release = activityReleaseDate(event.startTime);
-    if (!release) continue;
+    if (!release) {
+      undated.push({ event });
+      continue;
+    }
     const { year, date } = release;
     if (!byYear.has(year)) byYear.set(year, []);
     byYear.get(year).push({ event, date });
   }
-  return Array.from(byYear, ([year, events]) => ({ year, events }));
+  const years = Array.from(byYear, ([year, events]) => ({
+    year,
+    events: events.sort((a, b) => b.event.startTime - a.event.startTime),
+  })).sort((a, b) => b.year - a.year);
+  if (undated.length) years.push({ year: undatedReleaseYear, events: undated });
+  return years;
+}
+
+export function groupActivityReleases(events) {
+  const activities = events.filter(({ type }) => type === 'ACTIVITY' || type === 'MINI_ACTIVITY');
+  return groupCatalogReleases(activities).filter(({ year }) => year !== undatedReleaseYear);
 }

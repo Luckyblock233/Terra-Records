@@ -2,7 +2,16 @@
 import OperatorCard from './OperatorCard.astro';
 import OperatorFilters from './OperatorFilters.astro';
 import SearchField from '../ui/SearchField.astro';
-import { ArrowLeft, ChevronRight, RotateCcw, SlidersHorizontal, X } from '@lucide/astro';
+import {
+  ArrowDownUp,
+  ArrowLeft,
+  ArrowUp,
+  ChevronRight,
+  RotateCcw,
+  SearchX,
+  SlidersHorizontal,
+  X,
+} from '@lucide/astro';
 import { sitePath } from '../../lib/routes.js';
 import '../../features/operators/operator-content.css';
 
@@ -43,26 +52,35 @@ const Surface = standalone ? 'main' : 'dialog';
         <OperatorCard />
       </div>
       <div id="operatorDirectoryControls">
-        <label for="operatorQuery">查找干员</label>
-        <SearchField
-          id="operatorQuery"
-          type="search"
-          placeholder="干员名称或资料 ID"
-          autocomplete="off"
-        />
-        <button
-          id="operatorFiltersToggle"
-          class="uiButton"
-          type="button"
-          aria-haspopup="dialog"
-          aria-controls="operatorFilters"
-          aria-expanded="false"
-          hidden
-        >
-          <SlidersHorizontal class="uiIcon" />
-          <span>筛选干员</span>
-          <ChevronRight class="uiIcon" />
-        </button>
+        <label class="visuallyHidden" for="operatorQuery">
+          查找干员
+        </label>
+        <div class="operatorSearchTools">
+          <SearchField
+            id="operatorQuery"
+            type="search"
+            placeholder="名称、职业或 ID"
+            autocomplete="off"
+            aria-controls="operatorList"
+            aria-describedby="operatorQueryHint"
+          />
+          <button
+            id="operatorFiltersToggle"
+            class="uiButton"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="operatorFilters"
+            aria-expanded="false"
+            hidden
+          >
+            <SlidersHorizontal class="uiIcon" />
+            <span>筛选干员</span>
+            <ChevronRight class="uiIcon" />
+          </button>
+        </div>
+        <p id="operatorQueryHint" class="hint">
+          支持别名，多个关键词用空格分隔。
+        </p>
         <p id="operatorFilterSummary" class="hint" hidden></p>
         <ul
           id="operatorFilterTags"
@@ -75,12 +93,38 @@ const Surface = standalone ? 'main' : 'dialog';
           <RotateCcw class="uiIcon" />
           <span>清空标签</span>
         </button>
-        <p id="operatorCount" class="hint" role="status"></p>
       </div>
       <nav id="operatorSections" class="operatorLinks" aria-label="资料栏目" hidden></nav>
     </aside>
     <section class="operatorStage" aria-labelledby="operatorSectionTitle">
-      <h2 id="operatorSectionTitle">已收录干员</h2>
+      <header class="operatorStageHeader">
+        <div class="operatorStageHeading">
+          <h2 id="operatorSectionTitle">干员列表</h2>
+          <p id="operatorCount" class="hint" role="status"></p>
+        </div>
+        <label id="operatorOrdering">
+          <ArrowDownUp class="uiIcon" />
+          <span class="visuallyHidden">干员排序</span>
+          <select id="operatorSort" aria-controls="operatorList">
+            <option value="name">姓名正序</option>
+            <option value="name-desc">姓名倒序</option>
+            <option value="latest">最近实装</option>
+            <option value="earliest">最早实装</option>
+          </select>
+        </label>
+        {standalone && (
+          <button
+            id="operatorBackToFilters"
+            class="iconButton"
+            type="button"
+            aria-label="回到搜索与筛选"
+            title="回到搜索与筛选"
+            hidden
+          >
+            <ArrowUp class="uiIcon" />
+          </button>
+        )}
+      </header>
       <div
         id="operatorScroll"
         tabindex={standalone ? undefined : 0}
@@ -89,6 +133,15 @@ const Surface = standalone ? 'main' : 'dialog';
       >
         <div id="operatorDirectory">
           <ul id="operatorList" class="operatorRoster"></ul>
+          <div id="operatorEmpty" hidden>
+            <SearchX class="uiIcon" />
+            <h3>没有匹配的干员</h3>
+            <p class="hint">试试更短的关键词，或移除部分标签。</p>
+            <button id="operatorClearAll" class="uiButton" type="button">
+              <RotateCcw class="uiIcon" />
+              <span>清除搜索与筛选</span>
+            </button>
+          </div>
         </div>
         <div id="operatorDetail" hidden>
           <p id="operatorStatus" class="hint" role="status"></p>
@@ -193,16 +246,25 @@ const Surface = standalone ? 'main' : 'dialog';
   #operatorDirectoryControls {
     padding-block-start: 16px;
   }
-  #operatorDirectoryControls label {
-    margin: 0 0 5px;
+  .operatorSearchTools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  #operatorQueryHint {
+    margin: 8px 0 0;
   }
   #operatorFiltersToggle {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     width: 100%;
     min-height: 44px;
-    margin-block-start: 12px;
     text-align: start;
+  }
+  #operatorDirectoryControls:has(#operatorFilterSummary:not([hidden])) #operatorFiltersToggle {
+    color: var(--accent);
+    border-color: var(--line-accent);
+    background: var(--active);
   }
   #operatorFilterSummary {
     margin-block: 8px 0;
@@ -244,9 +306,6 @@ const Surface = standalone ? 'main' : 'dialog';
   #clearOperatorFilters:hover {
     color: var(--accent);
   }
-  #operatorCount {
-    margin: 8px 0 0;
-  }
   .operatorLinks {
     margin-top: 17px;
   }
@@ -256,12 +315,111 @@ const Surface = standalone ? 'main' : 'dialog';
     min-width: 0;
     min-height: 0;
   }
-  #operatorSectionTitle {
-    margin: 0;
-    padding: 22px var(--operator-gutter) 14px;
+  .operatorStageHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 14px var(--operator-gutter);
     border-bottom: 1px solid var(--border);
     background: linear-gradient(110deg, var(--bg) 60%, var(--grid-ink));
+  }
+  .operatorPage .operatorStageHeader:has(#operatorOrdering:not([hidden])) {
+    position: sticky;
+    top: var(--app-header-height);
+    z-index: 1;
+    background-color: var(--bg);
+  }
+  #operatorBackToFilters {
+    flex: none;
+  }
+  #operatorOrdering[hidden] + #operatorBackToFilters {
+    display: none;
+  }
+  .operatorPage #operatorList :global(a) {
+    scroll-margin-top: calc(var(--app-header-height) + 90px);
+  }
+  .operatorStageHeading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+    min-width: 0;
+    margin-inline-end: auto;
+    overflow-wrap: anywhere;
+  }
+  #operatorSectionTitle {
+    margin: 0;
     font: 700 var(--text-heading) / 1.4 var(--display-font);
+  }
+  #operatorCount {
+    margin: 0;
+  }
+  #operatorOrdering {
+    position: relative;
+    flex: none;
+    margin: 0;
+  }
+  #operatorOrdering .uiIcon {
+    position: absolute;
+    inset-inline-start: 10px;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+  }
+  #operatorSort {
+    min-height: 44px;
+    padding: 6px 32px 6px 34px;
+    cursor: pointer;
+  }
+  #operatorList {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    column-gap: 20px;
+  }
+  #operatorList :global(a) {
+    height: 100%;
+    align-content: center;
+    padding: 13px 8px;
+  }
+  #operatorList :global(a:is(:hover, :focus-visible)) {
+    background: var(--hover);
+    color: var(--accent);
+    border-color: var(--line-accent);
+  }
+  #operatorList :global(.operatorRowHeading) {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    color: inherit;
+    font-size: var(--text-body);
+  }
+  #operatorList :global(.operatorRowHeading :is(time, small)) {
+    margin-inline-start: auto;
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+  #operatorList :global(.operatorRowInfo > span) {
+    margin-inline-end: 9px;
+    padding-inline-end: 9px;
+    border-inline-end: 1px solid var(--border);
+    color: var(--gold);
+  }
+  #operatorEmpty {
+    display: grid;
+    justify-items: center;
+    padding: clamp(18px, 6vh, 60px) 0;
+    text-align: center;
+  }
+  #operatorEmpty > .uiIcon {
+    width: 32px;
+    height: 32px;
+    color: var(--muted);
+  }
+  #operatorEmpty h3 {
+    margin: 12px 0 0;
+  }
+  #operatorEmpty .hint {
+    margin: 4px 0 16px;
   }
   #operatorScroll {
     min-width: 0;
@@ -358,14 +516,45 @@ const Surface = standalone ? 'main' : 'dialog';
     #operatorDirectoryControls {
       padding-top: 4px;
     }
-    #operatorQuery {
-      font-size: var(--text-body);
+    .operatorSearchTools {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+    #operatorFiltersToggle {
+      display: flex;
+      gap: 6px;
+      padding-inline: 9px;
+    }
+    #operatorFiltersToggle :global(.uiIcon:last-child) {
+      display: none;
+    }
+    #operatorQueryHint {
+      margin-block-start: 4px;
     }
     .operatorLinks {
       margin-block-start: 6px;
     }
-    #operatorSectionTitle {
+    .operatorStageHeader {
       padding-block: 10px;
+    }
+    #operatorSectionTitle {
+      font-size: 1.25rem;
+    }
+    #operatorScroll:has(#operatorDirectory:not([hidden])) {
+      padding-block-start: 0;
+    }
+  }
+  @media (max-width: 350px) {
+    .operatorSearchTools {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .operatorStageHeader:has(#operatorBackToFilters:not([hidden]))
+      #operatorOrdering
+      :global(.uiIcon) {
+      display: none;
+    }
+    .operatorStageHeader:has(#operatorBackToFilters:not([hidden])) #operatorSort {
+      padding-inline-start: 8px;
     }
   }
 </style>

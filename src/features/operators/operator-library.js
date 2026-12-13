@@ -1,5 +1,6 @@
 import { renderOperatorContent } from './operator-content.js';
 import { initOperatorPreview } from './operator-card.js';
+import { operatorMaterials, selectOperators } from './operator-directory.js';
 import { initOperatorFilters } from './operator-filters.js';
 import { renderSpeakerResults } from './speaker-search.js';
 import { readData } from '../../lib/static-data.js';
@@ -105,6 +106,8 @@ export function initOperatorLibrary(
   const detail = $('operatorDetail');
   const back = $('backToOperatorList');
   const query = $('operatorQuery');
+  const sort = $('operatorSort');
+  const count = $('operatorCount');
   const list = $('operatorList');
   const status = $('operatorStatus');
   const body = $('operatorBody');
@@ -117,10 +120,11 @@ export function initOperatorLibrary(
     tags: $('operatorFilterTags'),
     clear: $('clearOperatorFilters'),
     summary: $('operatorFilterSummary'),
+    rosterQuery: query,
     onChange: refreshDirectory,
   });
   const names = new Map();
-  const collator = new Intl.Collator('zh-CN', { numeric: true });
+  const rows = new Map();
   let operators;
   let catalog;
   let chaptersById;
@@ -137,9 +141,7 @@ export function initOperatorLibrary(
       .then((source) => {
         catalog = source;
         chaptersById = new Map(catalog.chapters.map((chapter) => [chapter.id, chapter]));
-        operators = (catalog.operators ?? [])
-          .slice()
-          .sort((a, b) => collator.compare(a.name, b.name));
+        operators = catalog.operators ?? [];
         for (const operator of operators)
           names.set(operator.name, (names.get(operator.name) ?? 0) + 1);
         filters.setData(operators, catalog.events, catalog.operatorTagInitials);
@@ -151,41 +153,53 @@ export function initOperatorLibrary(
     return loadingCatalog;
   }
 
+  function operatorRow(operator) {
+    if (rows.has(operator.id)) return rows.get(operator.id);
+    const row = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = operatorPagePath(operator.id);
+    const heading = document.createElement('span');
+    heading.className = 'operatorRowHeading';
+    const name = document.createElement('strong');
+    name.textContent = operator.name;
+    const date = document.createElement(operator.releaseDate ? 'time' : 'small');
+    if (operator.releaseDate) date.dateTime = operator.releaseDate;
+    date.textContent = operator.releaseDate ? `${operator.releaseDate} 实装` : '实装日期不详';
+    heading.append(name, date);
+
+    const info = document.createElement('span');
+    info.className = 'operatorRowInfo';
+    if (operator.professions?.length) {
+      const profession = document.createElement('span');
+      profession.textContent = operator.professions.join(' / ');
+      info.append(profession, ' ');
+    }
+    const sources = operatorMaterials(operator);
+    if (names.get(operator.name) > 1) sources.push(operator.id);
+    info.append(sources.join(' · '));
+    link.append(heading, info, createIcon('chevron-right'));
+    bindOperatorLink(link, () => openRecord(operator.id, link));
+    row.append(link);
+    rows.set(operator.id, row);
+    return row;
+  }
+
   function renderList() {
     if (!operators) return;
-    const needle = query.value.trim().toLocaleLowerCase();
-    const matches = operators.filter(
-      (op) =>
-        filters.matches(op) &&
-        [op.id, ...op.names].some((name) => name.toLocaleLowerCase().includes(needle)),
-    );
-    filters.setResultCount(matches.length);
-    query.disabled = !operators.length;
-    $('operatorCount').textContent = !operators.length
-      ? '当前数据快照没有收录干员资料。'
-      : matches.length
-        ? `${matches.length} 位干员`
-        : '没有匹配的干员。';
-    const rows = matches.map((operator) => {
-      const row = document.createElement('li');
-      const link = document.createElement('a');
-      const name = document.createElement('strong');
-      const available = document.createElement('span');
-      link.href = operatorPagePath(operator.id);
-      name.textContent = operator.name;
-      const sources = [
-        operator.hasArchive && '档案',
-        operator.hasModules && '模组',
-        operator.recordChapters?.length && '秘录',
-        names.get(operator.name) > 1 && operator.id,
-      ];
-      available.textContent = sources.filter(Boolean).join(' · ');
-      link.append(name, available, createIcon('chevron-right'));
-      bindOperatorLink(link, () => openRecord(operator.id, link));
-      row.append(link);
-      return row;
+    const matches = selectOperators(operators, {
+      query: query.value,
+      sort: sort.value,
+      matches: filters.matches,
     });
-    list.replaceChildren(...rows);
+    filters.setResultCount(matches.length);
+    query.disabled = sort.disabled = !operators.length;
+    count.textContent = !operators.length
+      ? '当前数据快照没有收录干员资料。'
+      : matches.length === operators.length
+        ? `共 ${operators.length} 位`
+        : `匹配 ${matches.length} / ${operators.length} 位`;
+    $('operatorEmpty').hidden = !operators.length || matches.length > 0;
+    list.replaceChildren(...matches.map(operatorRow));
     directoryRendered = true;
   }
 
@@ -205,7 +219,30 @@ export function initOperatorLibrary(
     renderList();
     scroll.scrollTop = 0;
   }
-  query.addEventListener('input', refreshDirectory);
+  query.addEventListener('input', (event) => {
+    if (!event.isComposing) refreshDirectory();
+  });
+  query.addEventListener('compositionend', refreshDirectory);
+  sort.onchange = refreshDirectory;
+  if (standalone) {
+    const backToFilters = $('operatorBackToFilters');
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        backToFilters.hidden = entry.isIntersecting;
+      },
+      { rootMargin: '-52px 0px 0px' },
+    );
+    observer.observe(directoryControls);
+    backToFilters.onclick = () => {
+      scroll.scrollTop = 0;
+      title.focus({ preventScroll: true });
+    };
+  }
+  $('operatorClearAll').onclick = () => {
+    query.value = '';
+    filters.reset();
+    query.focus();
+  };
   bindOperatorLink(back, () => openRecord(null));
 
   function close(restoreFocus = true) {
@@ -348,7 +385,8 @@ export function initOperatorLibrary(
     identityKind.textContent = speaker ? '发言标签' : '干员记录';
     identityMeta.hidden = true;
     identityMeta.textContent = '';
-    sectionTitle.textContent = isDirectory ? '已收录干员' : '人物资料';
+    sectionTitle.textContent = isDirectory ? '干员列表' : '人物资料';
+    count.hidden = $('operatorOrdering').hidden = !isDirectory;
     back.hidden = isDirectory || !id;
     if (!isDirectory) filters.close(false);
     directoryControls.hidden = !isDirectory;
@@ -369,8 +407,8 @@ export function initOperatorLibrary(
     if (isDirectory) directoryReturn = null;
 
     if (!operators) {
-      const message = isDirectory ? $('operatorCount') : status;
-      query.disabled = true;
+      const message = isDirectory ? count : status;
+      query.disabled = sort.disabled = true;
       message.textContent = '正在读取干员资料…';
       try {
         await prepareDirectory();

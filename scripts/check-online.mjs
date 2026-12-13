@@ -192,14 +192,15 @@ assert.match(
   /<button\b[^>]*\bid="railGroupCatalog"[^>]*\baria-controls="chapterPanel"/,
   'reader: missing the current group catalog entry',
 );
-for (const [button, target] of [
-  ['catalogFilterToggle', 'catalogFilters'],
-  ['catalogCurrent', 'catalogStage'],
-])
+const catalogFilters =
+  pages.reader.match(/<div\b[^>]*id="catalogFilters"[^>]*>[\s\S]*?<\/div>/)?.[0] ?? '';
+assert.doesNotMatch(catalogFilters, /<div\b[^>]*\bhidden\b/);
+for (const id of ['sort', 'catalogDirection', 'type'])
   assert.match(
-    pages.reader,
-    new RegExp(`<button\\b[^>]*id="${button}"[^>]*aria-controls="${target}"`),
+    catalogFilters,
+    new RegExp(`<(?:button|select)\\b[^>]*id="${id}"[^>]*aria-controls="tree"`),
   );
+assert.match(pages.reader, /<button\b[^>]*id="catalogCurrent"[^>]*aria-controls="catalogStage"/);
 assert.doesNotMatch(pages.reader, /id="(?:figureToggle|figureCard|focusFigureSlot)"/);
 assert.doesNotMatch(pages.reader, /id="(?:focusToggle|exitFocus)"/);
 assert.doesNotMatch(pages.reader, /<input\b(?=[^>]*\bid="find")(?=[^>]*\bplaceholder=)[^>]*>/);
@@ -301,8 +302,9 @@ for (const file of [
   // Check direct DOM dependencies: upstream UI changes must arrive with matching markup.
   const ids = [...source.matchAll(/(?:\$|getElementById)\(['"]([^'"]+)['"]\)/g)].map((m) => m[1]);
   for (const id of ids) {
-    const pageWithControl = id === 'recordReaderBack' ? pages.record : pages.reader;
-    assert.ok(pageWithControl.includes(`id="${id}"`), `${file}: missing #${id} in reader page`);
+    const target =
+      { recordReaderBack: 'record', operatorBackToFilters: 'operators' }[id] ?? 'reader';
+    assert.ok(pages[target].includes(`id="${id}"`), `${file}: missing #${id} in ${target} page`);
     if (
       [
         'src/features/operators/operator-library.js',
