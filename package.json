@@ -4,7 +4,7 @@
   "packageManager": "npm@11.6.2",
   "private": true,
   "type": "module",
-  "description": "Astro static Arknights story reader for GitHub Pages",
+  "description": "泰拉纪事，基于 Astro 的《明日方舟》国服剧情阅读器",
   "license": "MIT",
   "engines": {
     "node": ">=22.12.0"

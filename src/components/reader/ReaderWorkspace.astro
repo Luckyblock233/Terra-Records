@@ -17,11 +17,7 @@ import '../../features/reader/styles/story-prose.css';
 const { record = false } = Astro.props;
 ---
 
-<SiteLayout
-  page="reader"
-  title={record ? '干员秘录 · 泰拉纪事' : '阅读 · 泰拉纪事'}
-  record={record}
->
+<SiteLayout page="reader" title={record ? '干员秘录' : '阅读'} record={record}>
   <div id="readerView" data-record-reader={record || undefined}>
     <ReaderRail record={record} />
     <ReadingDesk record={record} />

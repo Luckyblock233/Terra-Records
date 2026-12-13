@@ -1,69 +1,81 @@
-# PRTS-Reader Online · 泰拉文本考察室
+# 泰拉纪事
 
-基于 Astro 的《明日方舟》剧情在线阅读器，静态部署于 GitHub Pages。
+《明日方舟》国服剧情的非官方在线阅读器，支持图文阅读、全文检索和干员资料查询。
 
-**在线阅读：https://Luckyblock233.github.io/PRTS-Reader-online/**
+**[在线阅读](https://Luckyblock233.github.io/PRTS-Reader-online/)** · [阅读指南](docs/reader-guide.md) · [反馈问题](https://github.com/Luckyblock233/PRTS-Reader-online/issues) · [致谢与权利说明](THIRD_PARTY_NOTICES.md)
 
-支持剧情目录、正文 / 脚本 / 源 JSON、角色立绘、全文检索及上下文、说话人筛选、阅读续接和深色模式。无需运行后端服务。
+## 在线使用
 
-## 本地开发
+- **[阅读剧情](https://Luckyblock233.github.io/PRTS-Reader-online/reader/)**　按活动名、篇名或关卡代号查找章节，也可以按国服开放时间、泰拉纪年或曲谱浏览。图文模式会随段落切换立绘、背景和插图。
+- **[全文检索](https://Luckyblock233.github.io/PRTS-Reader-online/reader/#search)**　搜索正文、选项或发言标签。例如，搜索[「切尔诺伯格」](https://Luckyblock233.github.io/PRTS-Reader-online/reader/?q=切尔诺伯格#search)后，可以展开前后文，也可以点击结果跳到原文。首次检索需要下载索引。
+- **[干员资料](https://Luckyblock233.github.io/PRTS-Reader-online/operators/)**　按名称或 ID 查找干员，按职业、出身地、种族和参与剧情筛选。打开[能天使的资料页](https://Luckyblock233.github.io/PRTS-Reader-online/operators/#char_103_angel)可查看档案、模组、秘录和历史台词。
 
-需要 Node.js 24+、npm 和 Python 3.10+（仅用于构建剧情数据）。
+阅读时可以按说话人筛选，对照正文、脚本指令和源 JSON，也可以调整字体、行距和明暗主题。点击正文段落后复制地址栏链接，即可分享这一段。
+
+阅读进度和显示设置只保存在当前浏览器。阅读位置按剧情数据版本分别保存，更新后不会自动迁移。
+
+## 本地运行
+
+本站由 Astro 生成静态页面，无需后端服务。推荐使用 Node.js 24、npm 和 Python 3.12。数据脚本支持 Python 3.10 及以上版本。
 
 ```sh
+git clone https://github.com/Luckyblock233/PRTS-Reader-online.git
+cd PRTS-Reader-online
 npm ci
 npm run data:bootstrap
 npm run dev
 ```
 
-打开终端显示的 `/PRTS-Reader-online/` 地址。首次准备数据需要访问 GitHub；下载固定 Release 并校验 SHA-256，锁定来源见 `config/data-source.json`。
+打开终端显示的 `/PRTS-Reader-online/` 地址。
+
+首次运行 `npm run data:bootstrap` 会从 GitHub 下载 [config/data-source.json](config/data-source.json) 指定的剧情包，校验 SHA-256 后生成本地数据。若系统只有 `python3` 命令，可用 `python3 scripts/bootstrap.py` 代替这一步。
+
+日常开发只需运行 `npm run dev`。如果拉取更新后提示数据版本不匹配，先重新运行 `npm run data:bootstrap`，再启动开发服务器。
+
+也可以在仓库根目录运行启动脚本。脚本会在缺少依赖或剧情目录时自动准备。
+
+- PowerShell 用 [`.\start-reader.ps1`](start-reader.ps1)
+- macOS 和 Linux 用 [`sh ./start-reader.sh`](start-reader.sh)
+
+### 测试与预览
+
+安装依赖后即可运行前端和 Python 单元测试，无需下载剧情包。
 
 ```sh
 npm test
 python -m unittest discover -s tests -p "test_*.py"
+```
+
+准备好剧情数据后，构建并检查生产版本。
+
+```sh
 npm run build
+node scripts/check-online.mjs
 npm run preview
 ```
 
-## GitHub Pages 发布
+原始剧情包和转换结果保存在 `data/`。构建时，脚本将章节和检索索引导出到 `public/data/`，再由 Astro 生成 `dist/`。这三个目录都无需提交。
 
-仓库 Settings → Pages → Source 选择 **GitHub Actions**。推送到 `main` 或手动运行 `Deploy GitHub Pages`：下载并校验剧情 → 测试 → Astro 静态构建 → 发布 Pages。
+## 数据更新与部署
 
-`astro.config.mjs` 的 `site` 和 `base` 必须与仓库地址一致。`dist/`、下载数据和生成的 `public/data/` 不提交到 Git；部署工作流从锁定来源重建。源仓库提交历史保留，原仓库保留为 `upstream`，在线版仓库作为 `origin`。
+首页的「数据来源与版本」显示当前剧情包及其发布链接。剧情来自 [arknights-data-pipeline](https://github.com/3aKHP/arknights-data-pipeline/releases)，干员实装日期来自 [PRTS Wiki](https://prts.wiki/w/干员实装时间)。立绘、背景和插图按需从 [ArknightsAssets2](https://github.com/ArknightsAssets/ArknightsAssets2) 的固定版本加载。
 
-## 剧情数据自动更新
+| GitHub Actions 工作流                                                                | 触发方式             | 用途                                                                 |
+| ------------------------------------------------------------------------------------ | -------------------- | -------------------------------------------------------------------- |
+| [Update story data](.github/workflows/update-story-data.yml)                         | 每 6 小时或手动      | 校验剧情包，更新数据版本和[发言人名单](config/character-names.txt)。 |
+| [Update operator release dates](.github/workflows/update-operator-release-dates.yml) | 每 6 小时或手动      | 同步[国服干员实装日期](config/operator-release-dates.json)。         |
+| [Deploy GitHub Pages](.github/workflows/deploy.yml)                                  | 推送到 `main` 或手动 | 测试、构建并发布 `dist/`。                                           |
 
-`Update story data` 每 6 小时检查 `3aKHP/arknights-data-pipeline` 的正式剧情 Release，北京时间约 **02:17、08:17、14:17、20:17**（GitHub 调度可能延迟）。在 Actions 中可手动运行此工作流。
+两项定时任务在数据变化且验证通过后才提交并触发部署。手动运行 `Update story data` 时，即使没有新数据也会重新验证并发布。
 
-只选择带 `manifest.json` 和 `zh_CN.zip` 的正式数据包，跳过草稿、预发布及图片包。按数据版本与发布时间选择新版本，不降级；相同 SHA-256 不重复更新，同一 Release 重新发布且内容变化时也会重新校验。新版数据格式不兼容则停止，等待维护者处理。
+自行部署时，在仓库的 **Settings → Pages** 中将来源设为 **GitHub Actions**。按部署地址设置 [astro.config.mjs](astro.config.mjs) 的 `site` 和 `base`。若更改 `/PRTS-Reader-online/` 子路径，还需同步调整[构建检查](scripts/check-online.mjs)中的路径。
 
-有新数据时：检查清单与附件长度 / SHA-256 → 下载 ZIP 并校验实际内容 → 重建章节和全文索引 → 验证段落定位 → 执行测试、Astro 构建及在线适配检查 → 仅提交 `config/data-source.json` → 自动触发 Pages 部署。源代码与 UI 不自动同步，原代码同步工作流及脚本已删除。下载与生成数据不提交到 Git。
+## 参与开发
 
-定时检查没有新数据就结束；手动执行即使没有新数据也会完整验证并重新发布，可用于恢复部署失败。验证失败不提交候选版本；部署失败时旧网站继续服务。使用 GitHub 自带令牌，无需添加个人令牌或保持本机开机。公开仓库长期无活动时 GitHub 可能暂停定时任务，可在 Actions 中重新启用。
-
-数据更新后刷新网站即可读取新快照。阅读进度按快照保存，更新后不会自动套用到新版段落。
-
-## 数据与个人记录
-
-- 章节按需下载；全文索引仅在首次搜索时加载，在 Web Worker 中检索。首次全库搜索可能需要等待，移动网络会产生流量。
-- 阅读进度和显示设置仅保存在当前浏览器中。更换设备或清理站点数据会影响续读。
-- 更新剧情：定时工作流自动检测并验证新剧情包，通过检查后更新网站；也可手动运行 `Update story data`。访客不能修改网站共享数据。
-- 立绘按固定版本从 GitHub 获取；网络或 GitHub API 频率限制可能影响图片，文字阅读不受影响。
-- 阅读深链接使用 `/reader/#章节ID/段落下标`，可直接分享和刷新。旧首页章节链接自动转到阅读页。
-
-## 目录
-
-- `src/pages/` 放置首页、阅读器、干员资料和致谢等 Astro 路由。
-- `src/layouts/` 和 `src/components/` 放置共享布局、控件及页面组件。
-- `src/features/` 按目录、阅读、干员、场景、图片和搜索组织交互代码。
-- `src/lib/` 和 `src/styles/` 放置跨页面使用的工具、主题和基础样式。
-- `public/` 放置启动资源、字体和许可文件。`public/data/` 由静态构建生成。
-- `scripts/` 提供数据准备、校验和站点构建命令。Python 数据模块位于 `scripts/story_data/`。
-- `config/` 和 `schemas/` 保存上游资源清单、数据版本和 JSON 格式定义。
-- `data/` 保存本地下载、构建中间数据和缓存。`data/raw/` 是原始发布包，`data/generated/` 是转换后的剧情数据。
-- `tests/frontend/` 和 `tests/data/` 分别放置 JavaScript 和 Python 测试。
-- `.github/workflows/` 负责检查、数据更新与 GitHub Pages 部署。
+- [开发说明](docs/development.md)涵盖剧情数据准备、人名白名单、图片来源和纪年校对。
+- [代码结构](docs/architecture.md)介绍页面组件、检索和数据构建流程。
+- 提交改动前请阅读[贡献指南](CONTRIBUTING.md)。安全问题请按[安全说明](SECURITY.md)反馈。
 
 ## 许可
 
-应用代码采用 [MIT](LICENSE)，汇文明朝采用 CC0 1.0，其他随站点分发的字体采用 SIL OFL 1.1。剧情、立绘及 Wiki 内容权利归原权利人，详见 [第三方说明](THIRD_PARTY_NOTICES.md)。本项目为非官方阅读工具，源码仓库不提交游戏全文、个人阅读记录或立绘缓存，发布构建包含用于在线阅读的剧情投影。
+应用代码采用 [MIT 许可](LICENSE)。游戏内容、社区资料、字体和图标的来源及许可见[致谢与权利说明](THIRD_PARTY_NOTICES.md)。

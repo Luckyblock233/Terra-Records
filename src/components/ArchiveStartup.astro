@@ -1,8 +1,9 @@
 ---
 import Originium from './Originium.astro';
+import { siteName } from '../lib/site.js';
 ---
 
-<section id="archiveStartup" aria-label="泰拉纪事启动">
+<section id="archiveStartup" aria-label={`${siteName}启动`}>
   <div id="startupCrystal" aria-hidden="true">
     <Originium idPrefix="startup-originium" filled />
   </div>

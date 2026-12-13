@@ -8,6 +8,7 @@ import coverSource from '../../config/story-cover-source.json';
 import operatorPortraitSource from '../../config/operator-portrait-source.json';
 import operatorReleaseDates from '../../config/operator-release-dates.json';
 import { operatorPagePath, sitePath } from '../lib/routes.js';
+import { siteName } from '../lib/site.js';
 import { formatPublishedAt } from '../lib/date.js';
 import { resolveReadingPosition } from '../features/reader/reading-session.js';
 import { loadStoryArtworkResolver } from '../features/scenes/story-art.js';
@@ -26,7 +27,6 @@ const readerChapters = catalog.chapters.filter(({ id }) => !recordIds.has(id));
 const { chapterId: firstReadingId } = resolveReadingPosition(readerChapters, '', null, null);
 const firstReadingChapter = readerChapters.find(({ id }) => id === firstReadingId);
 const defaultReadingCover = firstReadingChapter && readStoryCover(firstReadingChapter).cover;
-const wordmark = '泰拉纪事';
 
 const chaptersByEvent = new Map();
 for (const chapter of readerChapters) {
@@ -77,7 +77,7 @@ const recentOperators = operators
         <div class="homeMasthead">
           <div class="wordmark">
             <h1 id="homeTitle" class="wordmarkTitle">
-              {wordmark}
+              {siteName}
             </h1>
             <button
               class="heroOriginium"

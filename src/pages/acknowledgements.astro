@@ -1,13 +1,14 @@
 ---
 import DocumentLayout from '../layouts/DocumentLayout.astro';
+import { siteName } from '../lib/site.js';
 import { Content, getHeadings } from '../../THIRD_PARTY_NOTICES.md';
 const headings = getHeadings().filter((heading) => heading.depth === 2);
 ---
 
 <DocumentLayout
   page="acknowledgements"
-  title="致谢与权利说明 · 泰拉纪事"
-  description="泰拉纪事的第三方项目致谢、资料来源与权利说明。"
+  title="致谢与权利说明"
+  description={`${siteName}的资料来源、项目致谢与权利说明。`}
   headings={headings}
 >
   <Content />

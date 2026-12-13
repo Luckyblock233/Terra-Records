@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import { parseCharacterNames } from '../src/lib/character-names.js';
+import { siteName } from '../src/lib/site.js';
 import { resolveReadingPosition } from '../src/features/reader/reading-session.js';
 const read = (path) => readFile(path, 'utf8');
 const page = await read('src/components/reader/ReaderWorkspace.astro');
@@ -17,7 +18,11 @@ const fontStylesheet = new URL('https://example.org/PRTS-Reader-online/assets/fo
 assert.match(config, /base:\s*['"]\/PRTS-Reader-online['"]/);
 assert.match(config, /output:\s*['"]static['"]/);
 assert.match(page, /import.*reader\/app\.js/);
+assert.equal((await read('README.md')).split(/\r?\n/, 1)[0], '# ' + siteName);
 for (const [name, html] of Object.entries(pages)) {
+  const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
+  if (name === 'home') assert.equal(title, siteName);
+  else assert.ok(title?.endsWith(' · ' + siteName), name + ': incorrect site name in title');
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, `${name}: duplicate component IDs`);
   assert.doesNotMatch(
@@ -244,7 +249,10 @@ for (const html of [pages.home, pages.reader]) {
   assert.match(html, /src="\/PRTS-Reader-online\/startup\.js\?v=2"/);
 }
 const homeIntro = pages.home.split('id="home-intro"')[1]?.split('id="home-reading"')[0] ?? '';
-assert.match(homeIntro, /<h1\b[^>]*\bid="homeTitle"/);
+assert.equal(
+  homeIntro.match(/<h1\b[^>]*\bid="homeTitle"[^>]*>([^<]+)<\/h1>/)?.[1].trim(),
+  siteName,
+);
 assert.match(homeIntro, /<canvas\b[^>]*\bdata-wordmark="Terra Records"/);
 assert.match(homeIntro, /class="heroOriginium"[^>]*>\s*<svg\b/);
 assert.doesNotMatch(homeIntro, /class="originiumLoadingForm"/);

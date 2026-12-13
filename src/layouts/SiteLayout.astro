@@ -3,6 +3,7 @@ import SiteHeader from '../components/SiteHeader.astro';
 import ArchiveStartup from '../components/ArchiveStartup.astro';
 import IconTemplates from '../components/ui/IconTemplates.astro';
 import { sitePath } from '../lib/routes.js';
+import { siteName } from '../lib/site.js';
 import '../styles/theme.css';
 import '../styles/global.css';
 import '../styles/archive-motion.css';
@@ -14,8 +15,8 @@ interface Props {
 }
 const {
   page,
-  title = '泰拉 · 纪事',
-  description = '“今天有在好好执行源石计划吗？”',
+  title,
+  description = `${siteName}是《明日方舟》国服剧情的非官方在线阅读器。`,
   record = false,
 } = Astro.props;
 const hasStartup = !record && (page === 'home' || page === 'reader');
@@ -26,8 +27,9 @@ const hasStartup = !record && (page === 'home' || page === 'reader');
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="application-name" content={siteName} />
     <meta name="description" content={description} />
-    <title>{title}</title>
+    <title>{title ? `${title} · ${siteName}` : siteName}</title>
     <link rel="icon" type="image/svg+xml" sizes="any" href={sitePath('favicon.svg?v=2')} />
     <link rel="stylesheet" href={sitePath('assets/fonts/fonts.css')} />
     <script is:inline src={`${sitePath('preferences.js')}?v=archive-14`}></script>

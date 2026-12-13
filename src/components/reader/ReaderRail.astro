@@ -18,6 +18,7 @@ import {
   X,
 } from '@lucide/astro';
 import { sitePath } from '../../lib/routes.js';
+import { homeLabel, siteName } from '../../lib/site.js';
 
 const { record = false } = Astro.props;
 const CurrentEntry = record ? 'div' : 'button';
@@ -30,11 +31,11 @@ const CurrentEntry = record ? 'div' : 'button';
         class="railBrand"
         href={sitePath()}
         target={record ? '_blank' : undefined}
-        aria-label="泰拉纪事首页"
-        title="泰拉纪事首页"
+        aria-label={homeLabel}
+        title={homeLabel}
       >
         <BrandMark />
-        <span>泰拉纪事</span>
+        <span>{siteName}</span>
       </a>
       <button
         id="readerRailToggle"

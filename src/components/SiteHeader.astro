@@ -1,5 +1,6 @@
 ---
 import { sitePath } from '../lib/routes.js';
+import { homeLabel, siteName } from '../lib/site.js';
 import { Search, Sun, Moon } from '@lucide/astro';
 import BrandMark from './ui/BrandMark.astro';
 interface Props {
@@ -16,9 +17,9 @@ const links = [
 ---
 
 <header class="appHeader">
-  <a class="brand" href={sitePath()} target={target} aria-label="泰拉纪事首页">
+  <a class="brand" href={sitePath()} target={target} aria-label={homeLabel}>
     <BrandMark />
-    <span>泰拉纪事</span>
+    <span>{siteName}</span>
   </a>
   <nav class="appNav" aria-label="应用导航">
     {links.map(({ page, id, label, path }) => (

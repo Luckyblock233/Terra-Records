@@ -1,57 +1,43 @@
 # 致谢与权利说明
 
-感谢以下开源项目、作者与社区资料的维护者，为泰拉纪事的阅读体验提供支持。
+感谢《明日方舟》制作组、以下项目的作者和维护者，以及参与开发、测试和[反馈问题](https://github.com/Luckyblock233/PRTS-Reader-online/issues)的朋友。
 
-## 界面与默认正文字体
+## 原作与社区资料
 
-感谢 Google、Adobe 和 Noto CJK 字体项目的贡献者。泰拉纪事使用 Noto Serif SC（Noto 宋体）排印中文界面和角色名。主标题和发言人使用 Black 字重，剧情正文默认使用 Medium 字重。本站将简体中文可变字体制作为 WOFF2 子集，按 SIL Open Font License 1.1 分发。完整许可随站点保存在 `assets/fonts/OFL-NotoSerifSC.txt`。[字体来源](https://github.com/google/fonts/tree/main/ofl/notoserifsc) · [版权与许可原文](https://github.com/google/fonts/blob/main/ofl/notoserifsc/OFL.txt)
+- 游戏原作 · 鹰角网络[《明日方舟》](https://ak.hypergryph.com/)
+- 剧情日期参考 · [PRTS Wiki](https://prts.wiki/w/首页) [《泰拉年表》](https://prts.wiki/w/泰拉年表#1096_年)
+- [国服干员实装日期](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/config/operator-release-dates.json) · PRTS Wiki [《干员上线时间一览》](https://prts.wiki/w/干员实装时间)
+- 章节目录与图文阅读设计参考 · [泰拉文库（Terra Library）](https://terra-library.pages.dev/) · [作者介绍视频](https://www.bilibili.com/video/BV1rR4A6jEEh/)
 
-## 可选阅读字体
+## 剧情数据与图片
 
-感谢以下字体的设计者和维护者。读者可以在阅读设置中切换正文字体，发言人和正文中可点击的角色名始终使用 Noto 宋体。
+- 剧情、曲谱、干员资料及模型生成的摘要 · [3aKHP/arknights-data-pipeline](https://github.com/3aKHP/arknights-data-pipeline) · [数据发布页](https://github.com/3aKHP/arknights-data-pipeline/releases)
+- 剧情脚本转换 · [050644zf/ASTR-Script](https://github.com/050644zf/ASTR-Script)
+- 上游数据处理 · [ArkPRTS](https://github.com/ashleney/ArkPRTS)、[UnityPy](https://github.com/K0lb3/UnityPy)、[FlatBuffers](https://github.com/google/flatbuffers)、MooncellWiki 的 [Torappu](https://github.com/MooncellWiki/torappu) 和 [OpenArknightsFBS](https://github.com/MooncellWiki/OpenArknightsFBS)
+- 图片来源 · [ArknightsAssets/ArknightsAssets2](https://github.com/ArknightsAssets/ArknightsAssets2) · 提取工具 [ArknightsStudio](https://github.com/aelurum/AssetStudioMod/tree/ArknightsStudio)
+- 图片清单 · [剧情立绘](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/config/figure-source.json)、[插图与背景](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/config/scene-source.json)、[干员立绘](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/config/operator-portrait-source.json)、[剧情封面](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/config/story-cover-source.json)
 
-- **得意黑**（Smiley Sans）由 atelierAnchor 设计。本站使用 [v2.0.1 发行包](https://github.com/atelier-anchor/smiley-sans/releases/tag/v2.0.1) 中的原版网页字体。[SIL Open Font License 1.1](https://github.com/atelier-anchor/smiley-sans/blob/main/LICENSE)
-- **汇文明朝**由特里王制作，感谢 bosswnx 修正中文标点的宽度与位置。本站采用[符号修正版](https://github.com/bosswnx/huiwenmincho-improved)，并制作为 WOFF2 子集。[CC0 1.0](https://github.com/bosswnx/huiwenmincho-improved/blob/main/LICENSE)
-- **香萃打字机体**由香萃（Miiiller）基于思源宋体制作。本站采用 [W40 字重](https://github.com/Miiiller/Xiangcui-Dazijiti)，将原字体转换为 WOFF2 格式。[SIL Open Font License 1.1](https://github.com/Miiiller/Xiangcui-Dazijiti/blob/main/License)
+## 字体与图标
 
-三款字体的许可原文随站点保存在 `assets/fonts/` 目录下，文件名分别为 `OFL-SmileySans.txt`、`CC0-HuiwenMincho.txt` 和 `OFL-XiangcuiDazijiti.txt`。
+- [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)（Noto 宋体） · Google、Adobe 和 Noto CJK 项目贡献者 · [SIL OFL 1.1](https://github.com/google/fonts/blob/main/ofl/notoserifsc/OFL.txt)
+- [得意黑](https://github.com/atelier-anchor/smiley-sans/releases/tag/v2.0.1)（Smiley Sans） · [atelierAnchor](https://github.com/atelier-anchor/smiley-sans/blob/v2.0.1/README.md#关于) · [SIL OFL 1.1](https://github.com/atelier-anchor/smiley-sans/blob/main/LICENSE)
+- 汇文明朝 · 特里王制作，[bosswnx](https://github.com/bosswnx/huiwenmincho-improved) 修正标点 · [CC0 1.0](https://github.com/bosswnx/huiwenmincho-improved/blob/main/LICENSE)
+- [香萃打字机体](https://github.com/Miiiller/Xiangcui-Dazijiti) · 香萃（Miiiller）基于思源宋体制作 · [SIL OFL 1.1](https://github.com/Miiiller/Xiangcui-Dazijiti/blob/main/License)
+- [Cinzel](https://github.com/NDISCOVER/Cinzel) · Natanael Gama 和 The Cinzel Project Authors · [SIL OFL 1.1](https://github.com/google/fonts/blob/main/ofl/cinzel/OFL.txt)
+- 界面图标 · [Lucide](https://lucide.dev/)（ISC），部分源自 Cole Bemis 的 [Feather](https://feathericons.com/)（MIT） · [图标许可](https://github.com/lucide-icons/lucide/blob/main/LICENSE)
 
-## 首页字标与章节编号
+## 开发与托管
 
-感谢 Natanael Gama 和 The Cinzel Project Authors。首页的「TERRA RECORDS」字标和目录中的章节编号采用 Cinzel Bold。本站从可变字体中提取粗体字重，以 WOFF2 格式按 SIL Open Font License 1.1 分发。完整许可随站点保存在 `assets/fonts/OFL-Cinzel.txt`。[字体项目](https://github.com/NDISCOVER/Cinzel) · [版权与许可原文](https://github.com/google/fonts/blob/main/ofl/cinzel/OFL.txt)
-
-## 界面图标
-
-感谢 [Lucide](https://lucide.dev/) 提供的 SVG 图标。本站使用 `@lucide/astro` 1.87.0，在构建时生成所需图标，采用 ISC 许可；其中源自 Feather 的图标遵循 MIT 许可。完整版权与许可声明随站点保存在 `licenses/lucide.txt`，并可在 [Lucide 许可文件](https://github.com/lucide-icons/lucide/blob/main/LICENSE) 中查看。
-
-## 剧情数据与转换工具
-
-感谢上游数据适配源 [3aKHP/arknights-data-pipeline](https://github.com/3aKHP/arknights-data-pipeline)，本项目读取其 Release 中的 `manifest.json` 与 `zh_CN.zip` 构建。其流水线使用的 ASTR 来源由发布清单记录。
-
-感谢 [050644zf/ASTR-Script](https://github.com/050644zf/ASTR-Script) 提供的剧情脚本转换工作。阅读器展示数据流水线发布的转换结果，具体使用版本以各次发布清单为准。
-
-## 角色立绘、剧情插图与背景
-
-感谢 [ArknightsAssets/ArknightsAssets2](https://github.com/ArknightsAssets/ArknightsAssets2) 的资源整理。AVG 立绘按需从固定资源提交读取，详见 [立绘来源记录](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/config/figure-source.json)。
-
-首页干员卡片从同一资源仓库的固定提交读取原始立绘，页面按轮廓呈现上半身。 [首页干员立绘来源](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/config/operator-portrait-source.json)
-
-剧情插图和背景使用该仓库固定提交中的 AVG 资源，按脚本引用加载。资源提交和文件名记录在 [剧情图片来源](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/config/scene-source.json)。
-
-## 社区参考
-
-感谢 PRTS Wiki 编辑者整理的社区资料。本站提供 [PRTS 泰拉年表](https://prts.wiki/w/泰拉年表) 和 [PRTS Wiki 首页](https://prts.wiki/w/首页) 作为外部参考链接，不复制或再许可 Wiki 正文。
-
-首页最近实装列表和标签排序使用的国服干员实装日期整理自 PRTS Wiki《干员上线时间一览》，按本项目干员 ID 保存。`config/operator-release-dates.json` 记录日期快照和来源页面修订号。日期资料采用 CC BY-NC-SA 4.0 许可。 [上线时间表](https://prts.wiki/w/干员实装时间) · [许可条款](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-
-感谢项目泰拉文库（Terra Library），本项目的的章节目录与图文阅读交互参考了该项目的设计。 [访问 Terra Library](https://terra-library.pages.dev/)
+- 原项目 · [PRTS-Reader](https://github.com/Luckyblock233/PRTS-Reader)
+- 站点构建 · [Astro](https://astro.build/)、Node.js、Python
+- 干员标签拼音排序 · [zh-lx/pinyin-pro](https://github.com/zh-lx/pinyin-pro)
+- 代码与数据检查 · Prettier、Ruff、jsonschema
+- 自动更新与托管 · GitHub Actions、GitHub Pages
 
 ## 权利说明
 
-本项目的应用代码采用 [MIT 许可](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/LICENSE)，该许可不改变以下第三方内容的许可或权利归属。
+泰拉纪事是非官方阅读工具。列出来源不表示获得相关个人或机构的授权或背书。
 
-- 游戏文本、图片、音频和相关角色等内容的权利归原权利人所有。第三方下载或缓存仓库的代码许可不等于游戏素材许可。
-- 源码仓库不提交剧情发布包、生成的剧情全文、图片缓存或个人阅读记录。在线站点的发布构建包含用于阅读的剧情数据，剧情图片从上游资源按需加载。使用、下载或再分发第三方内容时，应遵守其适用的许可与使用条件。
-- 应用代码的 MIT 许可不授予游戏文本、图片、音频、角色或 Wiki 内容的额外使用权。汇文明朝采用 CC0 1.0，其余随站点分发的字体遵循 SIL Open Font License 1.1。
-
-本项目为非官方阅读工具，不代表游戏官方或数据源维护者；列出来源与致谢不表示获得其背书。
+- [MIT 许可](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/LICENSE)仅适用于本站应用代码。游戏文本、角色、图片和音频等权利归原权利人所有，详见[上游数据声明](https://github.com/3aKHP/arknights-data-pipeline/blob/main/NOTICE)。
+- 来自 PRTS Wiki 的社区日期资料遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。本站不转载或重新许可 Wiki 正文。
+- [字体来源与许可](https://github.com/Luckyblock233/PRTS-Reader-online/tree/main/public/assets/fonts)随站点保存在 `assets/fonts/`，图标许可保存在 `licenses/lucide.txt`。
