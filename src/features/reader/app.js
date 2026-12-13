@@ -218,6 +218,7 @@ function jump(index, selectionOptions) {
 function renderChapterNotes({ meta, brief, summary }) {
   const intro = plain(brief).trim();
   $('brief').hidden = !intro;
+  $('brief').open = false;
   $('briefText').textContent = intro;
 
   const synopsis =
@@ -355,7 +356,7 @@ async function navigate(
 }
 for (const id of ['mode', 'speaker', 'find'])
   $(id).addEventListener(id === 'find' ? 'input' : 'change', renderContent);
-for (const id of ['notice', 'storySummary'])
+for (const id of ['brief', 'notice', 'storySummary'])
   $(id).addEventListener('toggle', () => window.dispatchEvent(new Event('reader:layoutchange')));
 function clearFilters() {
   const index = resumePosition?.anchorIndex ?? selected?.index ?? null;
