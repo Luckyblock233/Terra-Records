@@ -142,21 +142,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.operatorSource {
-  margin-top: 14px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.operatorSource summary {
-  cursor: pointer;
-}
-.operatorSource code {
-  display: block;
-  margin-block: 6px 0;
-  color: var(--code);
-  word-break: break-word;
-  overflow-wrap: anywhere;
-}
 .speakerResults details {
   padding: 0;
   border: 0;

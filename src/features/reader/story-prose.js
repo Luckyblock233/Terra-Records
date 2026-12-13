@@ -20,6 +20,7 @@ function speakerColor(name) {
 }
 
 export const plainStoryText = (text) => String(text ?? '').replace(/<[^>]*>/g, '');
+export const nicknameTag = '{@nickname}';
 
 export function hasStoryContent(line) {
   return Boolean(line.text || line.kind === 'choice' || line.kind === 'branch');
@@ -45,7 +46,14 @@ function bindCharacterButton(button, name, open) {
   };
 }
 
-function setText(parent, text, keyword, mentions = [], openMention) {
+export function appendStoryText(
+  parent,
+  source,
+  { keyword, playerName, findMentions, openMention } = {},
+) {
+  const parts = source.split(nicknameTag);
+  const nickname = playerName || nicknameTag;
+  const text = parts.join(nickname);
   const low = keyword && text.toLocaleLowerCase();
   const needle = keyword?.toLocaleLowerCase();
   let offset = 0;
@@ -66,20 +74,30 @@ function setText(parent, text, keyword, mentions = [], openMention) {
     offset = end;
   }
 
-  for (const { index, name, target } of mentions) {
-    appendText(parent, index);
-    const button = document.createElement('button');
-    button.className = 'characterMention';
-    bindCharacterButton(button, name, (trigger) => openMention(target, trigger));
-    appendText(button, index + name.length);
-    parent.append(button);
+  // Match characters only in the original prose, even if the player chose an operator's name.
+  for (const [i, part] of parts.entries()) {
+    if (i > 0) {
+      const span = document.createElement('span');
+      span.className = 'playerName';
+      appendText(span, offset + nickname.length);
+      parent.append(span);
+    }
+    const start = offset;
+    for (const { index, name, target } of findMentions?.(part) ?? []) {
+      appendText(parent, start + index);
+      const button = document.createElement('button');
+      button.className = 'characterMention';
+      bindCharacterButton(button, name, (trigger) => openMention(target, trigger));
+      appendText(button, start + index + name.length);
+      parent.append(button);
+    }
+    appendText(parent, start + part.length);
   }
-  appendText(parent, text.length);
 }
 
 export function createStoryLine(
   line,
-  { text = storyLineText(line), keyword, openSpeaker, findMentions, openMention } = {},
+  { text = storyLineText(line), keyword, playerName, openSpeaker, findMentions, openMention } = {},
 ) {
   const row = document.createElement('article');
   row.className = `line ${line.kind}`;
@@ -93,19 +111,21 @@ export function createStoryLine(
       row.style.setProperty('--speaker-color', speakerColor(line.speaker));
     }
     if (speakerButton) bindCharacterButton(label, line.speaker, openSpeaker);
-    setText(
-      label,
-      plainStoryText(line.speaker || kindNames[line.kind]),
-      line.speaker ? keyword : '',
-    );
+    appendStoryText(label, plainStoryText(line.speaker || kindNames[line.kind]), {
+      keyword: line.speaker ? keyword : '',
+      playerName,
+    });
     head.append(label);
     row.append(head);
   }
   if (text !== null) {
     const paragraph = document.createElement('p');
-    const content = plainStoryText(text);
-    const mentions = openMention && isReadingText(line) ? findMentions?.(content) : undefined;
-    setText(paragraph, content, keyword, mentions, openMention);
+    appendStoryText(paragraph, plainStoryText(text), {
+      keyword,
+      playerName,
+      findMentions: openMention && isReadingText(line) ? findMentions : undefined,
+      openMention,
+    });
     row.append(paragraph);
   }
   return row;

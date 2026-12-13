@@ -98,9 +98,27 @@ for (const html of [pages.reader, pages.record]) {
   assert.doesNotMatch(filters[1], /\bhidden\b|role="dialog"/);
   assert.doesNotMatch(filters[2], /id="subtitle"/);
   assert.match(filters[2], /<h2\b[^>]*id="readerFiltersTitle"[^>]*>\s*筛选与原文\s*<\/h2>/);
+  assert.match(
+    filters[2],
+    /<button\b[^>]*id="readerFindToggle"[^>]*aria-label="篇内查找"[^>]*aria-controls="readerFindPanel"/,
+  );
+  assert.match(html, /id="readerFindPanel"[^>]*role="search"/);
   assert.match(filters[2], /<select\b[^>]*id="mode"/);
   assert.match(filters[2], /<select\b[^>]*id="speaker"/);
-  assert.match(filters[2], /<button\b[^>]*id="clearFilters"/);
+  const clearFilters = filters[2].match(
+    /<button\b[^>]*id="clearFilters"[^>]*>([\s\S]*?)<\/button>/,
+  );
+  assert.match(clearFilters?.[0] ?? '', /aria-label="清除筛选与查找"/);
+  assert.equal(clearFilters[1].replace(/<[^>]*>/g, '').trim(), '');
+  const display =
+    html.match(
+      /<section\b[^>]*aria-labelledby="readerDisplayTitle"[^>]*>([\s\S]*?)<\/section>/,
+    )?.[1] ?? '';
+  assert.match(display, /<label\b[^>]*for="playerName"[^>]*>\s*玩家姓名\s*<\/label>/);
+  const playerName = display.match(/<input\b[^>]*id="playerName"[^>]*>/)?.[0] ?? '';
+  assert.match(playerName, /\bmaxlength="16"/);
+  assert.doesNotMatch(playerName, /\b(?:placeholder|title|aria-describedby)=/);
+  assert.doesNotMatch(display, /id="playerNameHint"/);
 }
 assert.doesNotMatch(pages.reader, /id="(?:readingSettings|readingSettingsToggle)"/);
 assert.match(pages.reader, /<dialog\b[^>]*\bid="operatorDialog"/);

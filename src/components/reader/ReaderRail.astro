@@ -11,6 +11,7 @@ import {
   PanelLeftOpen,
   Sun,
   Moon,
+  Search,
   RotateCcw,
   PanelTopClose,
   PanelTopOpen,
@@ -136,15 +137,26 @@ const CurrentEntry = record ? 'div' : 'button';
           筛选与原文
         </h2>
         <button
-          id="clearFilters"
+          id="readerFindToggle"
           class="uiButton uiButtonQuiet"
+          type="button"
+          aria-label="篇内查找"
+          title="篇内查找"
+          aria-controls="readerFindPanel"
+          aria-expanded="false"
+        >
+          <Search class="uiIcon" />
+          <span>查找</span>
+        </button>
+        <button
+          id="clearFilters"
+          class="iconButton uiButtonQuiet"
           type="button"
           aria-label="清除筛选与查找"
           title="清除筛选与查找并恢复正文阅读"
           disabled
         >
           <RotateCcw class="uiIcon" />
-          <span>清除</span>
         </button>
       </div>
       <div class="readingControls">
@@ -205,6 +217,10 @@ const CurrentEntry = record ? 'div' : 'button';
           <PanelTopOpen class="uiIcon" />
           <span>显示顶栏</span>
         </button>
+      </div>
+      <div class="readingControls">
+        <label for="playerName">玩家姓名</label>
+        <input id="playerName" type="text" maxlength="16" autocomplete="off" spellcheck="false" />
       </div>
     </section>
     <section class="railSection" aria-labelledby="readerTypeTitle">
@@ -415,22 +431,31 @@ const CurrentEntry = record ? 'div' : 'button';
     color: var(--muted);
     font: 500 0.8125rem / 1.5 var(--ui-font);
   }
+  #readerFilters .railSectionHeading {
+    gap: 4px;
+  }
+  #readerFindToggle,
   #clearFilters {
-    min-height: 36px;
-    margin-block: -7px;
-    margin-inline-end: -8px;
+    margin-block: -9px;
+  }
+  #readerFindToggle {
+    margin-inline-start: auto;
     padding: 4px 8px;
-    gap: 5px;
+    gap: 6px;
+  }
+  #readerFindToggle:is(:hover, [aria-expanded='true'], [data-query-active]) {
+    color: var(--accent);
+    background: var(--active);
+  }
+  #clearFilters {
+    margin-inline-end: -8px;
   }
   #clearFilters:enabled {
     color: var(--accent);
   }
-  #clearFilters :global(.uiIcon) {
-    width: 16px;
-    height: 16px;
-  }
   .railDisplayControls {
     display: flex;
+    margin-block-end: var(--row-gap);
     border: 1px solid var(--border);
     border-radius: var(--control-radius);
     background: var(--field);
@@ -479,7 +504,7 @@ const CurrentEntry = record ? 'div' : 'button';
     min-height: var(--control-height);
     margin: 0;
   }
-  .readingControls > :is(select, button) {
+  .readingControls > :is(select, button, input) {
     min-width: 0;
     width: 100%;
     min-height: var(--control-height);
@@ -489,11 +514,11 @@ const CurrentEntry = record ? 'div' : 'button';
     font: 500 var(--text-sm) / 1.4 var(--ui-font);
     text-overflow: ellipsis;
   }
-  .readingControls > button {
+  .readingControls > :is(button, input) {
     padding-inline-end: 10px;
     gap: 6px;
   }
-  .readingControls > :is(select, button):enabled:hover {
+  .readingControls > :is(select, button, input):enabled:hover {
     border-color: var(--line-accent);
     color: var(--text);
     background-color: var(--hover);
@@ -584,11 +609,7 @@ const CurrentEntry = record ? 'div' : 'button';
       margin: 0;
       font: 750 var(--text-body) / 1.4 var(--display-font);
     }
-    #clearFilters {
-      min-height: 44px;
-      margin-block: -8px;
-    }
-    .readingControls > select {
+    .readingControls > :is(select, input) {
       font-size: var(--text-body);
     }
   }

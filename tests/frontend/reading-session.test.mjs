@@ -2,11 +2,67 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   firstFullyVisibleReadingIndex,
+  initPlayerName,
   readReadingHistory,
   stepReadingIndex,
   resolveReadingPosition,
   saveReadingPosition,
 } from '../../src/features/reader/reading-session.js';
+
+test('player names allow eight Han characters, sixteen ASCII letters or digits, or a mix', (t) => {
+  const input = Object.assign(new EventTarget(), {
+    maxLength: 16,
+    value: '',
+    setSelectionRange(start, end) {
+      this.selectionEnd = end;
+    },
+  });
+  const changes = [];
+  const key = 'terra-reader-player-name-v1';
+  const storage = new Map([[key, '一二三四五六七八九']]);
+  globalThis.window = new EventTarget();
+  globalThis.localStorage = {
+    getItem: (key) => storage.get(key),
+    setItem: (key, value) => storage.set(key, value),
+    removeItem: (key) => storage.delete(key),
+  };
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.localStorage;
+  });
+  initPlayerName(input, (name) => changes.push(name));
+  assert.equal(input.value, '一二三四五六七八');
+  for (const [value, expected] of [
+    ['一二三四五六七八九', '一二三四五六七八'],
+    ['AbCdEfGh123456789', 'AbCdEfGh12345678'],
+    ['12345678901234567', '1234567890123456'],
+    ['小舟1234来信ABCD9', '小舟1234来信ABCD'],
+    ['123456789012345汉', '123456789012345'],
+    ['一二三四五六七𠮷八', '一二三四五六七𠮷'],
+  ]) {
+    input.value = value;
+    input.selectionEnd = value.length;
+    input.dispatchEvent(new Event('input'));
+    assert.equal(input.value, expected);
+    assert.equal(changes.at(-1), expected);
+    assert.equal(storage.get(key), expected);
+  }
+  input.value = '一二X三四五六七八';
+  input.selectionEnd = 3;
+  input.dispatchEvent(new Event('input'));
+  assert.equal(input.value, '一二三四五六七八');
+  assert.equal(input.selectionEnd, 2);
+  input.value = '小舟';
+  input.dispatchEvent(Object.assign(new Event('input'), { isComposing: true }));
+  assert.notEqual(changes.at(-1), '小舟');
+  input.dispatchEvent(new Event('compositionend'));
+  assert.equal(storage.get(key), '小舟');
+  input.value = '';
+  input.selectionEnd = 0;
+  input.dispatchEvent(new Event('input'));
+  assert.equal(storage.has(key), false);
+  assert.deepEqual(changes.slice(-2), ['小舟', '']);
+});
 
 const chapters=[{id:'one',sha256:'hash-1',lineCount:12,type:'MAINLINE'},{id:'two',sha256:'hash-2',lineCount:20}];
 const saved={chapterId:'two',sourceHash:'hash-2',index:9};

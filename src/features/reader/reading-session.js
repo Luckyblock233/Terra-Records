@@ -254,7 +254,68 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
   return { refresh, restore, flush, visibleIndex, fullyVisibleIndex };
 }
 
-export function initReadingSession({ getSelected, selectLine, isLoading, notify, record }) {
+export function initPlayerName(input, onChange) {
+  const key = 'terra-reader-player-name-v1';
+  const width = (character) => (character.codePointAt(0) <= 0x7f ? 1 : 2);
+  function limit(value, remaining = input.maxLength) {
+    let name = '';
+    for (const character of value) {
+      remaining -= width(character);
+      if (remaining < 0) break;
+      name += character;
+    }
+    return name;
+  }
+  function restore() {
+    try {
+      input.value = limit(localStorage.getItem(key) ?? '');
+    } catch {
+      // Keep the current name when storage is blocked.
+    }
+  }
+  restore();
+  function update(event) {
+    if (event.isComposing) return;
+    // Reserve space for the existing text after the caret when editing in the middle.
+    const caret = input.selectionEnd ?? input.value.length;
+    const suffix = limit(input.value.slice(caret));
+    let remaining = input.maxLength;
+    for (const character of suffix) remaining -= width(character);
+    const prefix = limit(input.value.slice(0, caret), remaining);
+    if (input.value !== prefix + suffix) {
+      input.value = prefix + suffix;
+      input.setSelectionRange(prefix.length, prefix.length);
+    }
+    const name = input.value.trim();
+    onChange(name);
+    try {
+      if (name) localStorage.setItem(key, name);
+      else localStorage.removeItem(key);
+    } catch {
+      // The name still applies for this reading session.
+    }
+  }
+  input.addEventListener('input', update);
+  input.addEventListener('compositionend', update);
+  function syncName() {
+    const previous = input.value;
+    restore();
+    if (input.value !== previous) onChange(input.value.trim());
+  }
+  window.addEventListener('storage', (event) => {
+    if (event.key === key && !document.getElementById('recordReader')?.open) syncName();
+  });
+  window.addEventListener('reader:recordclosed', syncName);
+}
+
+export function initReadingSession({
+  getSelected,
+  selectLine,
+  onPlayerNameChange,
+  isLoading,
+  notify,
+  record,
+}) {
   const storyPanelKey = 'terra-reader-panels-v1';
   const panelStorageKey = record ? 'terra-record-reader-panels-v1' : storyPanelKey;
   const panelPrefs = {};
@@ -300,9 +361,10 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify,
   function closeFind(restoreFocus = true) {
     if (findPanel.hidden) return;
     changeReaderLayout(() => setFindOpen(false));
-    if (restoreFocus) findToggle.focus({ preventScroll: true });
+    if (restoreFocus) (railTools.hidden ? railToggle : findToggle).focus({ preventScroll: true });
   }
   findToggle.onclick = () => {
+    if (narrow.matches) setRailCollapsed(true);
     if (!findPanel.hidden) return closeFind();
     changeReaderLayout(() => setFindOpen(true));
     find.focus({ preventScroll: true });
@@ -345,6 +407,9 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify,
     change();
     restorePosition(position);
   }
+  initPlayerName(document.getElementById('playerName'), (name) =>
+    changeReaderLayout(() => onPlayerNameChange(name)),
+  );
   window.addEventListener('reader:beforeappearance', () => {
     anchor = capturePosition();
   });
@@ -362,7 +427,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify,
   const movableControls = [
     catalog ?? document.getElementById('recordReaderBack'),
     document.getElementById('readerPaging'),
-    findToggle,
     railToggle,
   ].map((control) => ({ control, home: control.parentElement }));
   const narrow = matchMedia('(max-width: 850px)');

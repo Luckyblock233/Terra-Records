@@ -1,12 +1,49 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  appendStoryText,
   hasStoryContent,
   plainStoryText,
   storyChoiceDestination,
   storyChoices,
   storyLineText,
 } from '../../src/features/reader/story-prose.js';
+
+test('nickname slots preserve the prefix, literal characters, highlights and character links', (t) => {
+  function createElement(tag) {
+    return {
+      tag,
+      children: [],
+      append(child) {
+        this.children.push(child);
+      },
+      setAttribute() {},
+    };
+  }
+  globalThis.document = { createElement };
+  t.after(() => delete globalThis.document);
+  const text = (node) =>
+    typeof node === 'string' ? node : (node.textContent ?? node.children.map(text).join(''));
+  const source = 'Dr.{@nickname}，小舟和{@nickname}。';
+  for (const playerName of ['', '小舟', '<b>$&']) {
+    const paragraph = createElement('p');
+    const name = playerName || '{@nickname}';
+    appendStoryText(paragraph, source, {
+      playerName,
+      keyword: 'dr.' + name,
+      findMentions: (part) =>
+        [...part.matchAll(/小舟/g)].map(({ index }) => ({ index, name: '小舟' })),
+      openMention() {},
+    });
+    assert.equal(text(paragraph), `Dr.${name}，小舟和${name}。`);
+    const slots = paragraph.children.filter((node) => node.className === 'playerName');
+    assert.deepEqual(slots.map(text), [name, name]);
+    assert.equal(slots[0].children[0].tag, 'mark');
+    assert.deepEqual(paragraph.children.filter((node) => node.tag === 'button').map(text), [
+      '小舟',
+    ]);
+  }
+});
 
 test('reading surfaces keep story text and choices while skipping empty stage directions', () => {
   assert.equal(hasStoryContent({ kind: 'command', text: '' }), false);

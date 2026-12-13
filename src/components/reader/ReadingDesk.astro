@@ -1,14 +1,6 @@
 ---
 import ScenePreview from './ScenePreview.astro';
-import {
-  ArrowLeft,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  X,
-  RotateCcw,
-} from '@lucide/astro';
+import { ArrowLeft, ChevronDown, MoveLeft, MoveRight, X, RotateCcw } from '@lucide/astro';
 
 const { record = false } = Astro.props;
 ---
@@ -22,6 +14,7 @@ const { record = false } = Astro.props;
       <div class="readerDock">
         <div class="readerLocator">
           <p id="breadcrumb">
+            <span id="breadcrumbCode" hidden></span>
             <span id="breadcrumbTitle">请选择章节</span>
             <span id="breadcrumbPhase" hidden></span>
           </p>
@@ -35,7 +28,7 @@ const { record = false } = Astro.props;
             hidden={record}
           >
             <button id="prev" type="button" aria-label="上一篇" disabled hidden={record}>
-              <ChevronLeft class="uiIcon" />
+              <MoveLeft class="uiIcon" />
               <span class="readerPagingLabel" aria-hidden="true">
                 上篇
               </span>
@@ -44,21 +37,9 @@ const { record = false } = Astro.props;
               <span class="readerPagingLabel" aria-hidden="true">
                 下篇
               </span>
-              <ChevronRight class="uiIcon" />
+              <MoveRight class="uiIcon" />
             </button>
           </div>
-        </div>
-        <div id="readerFindHome">
-          <button
-            id="readerFindToggle"
-            type="button"
-            aria-label="篇内查找"
-            aria-controls="readerFindPanel"
-            aria-expanded="false"
-          >
-            <Search class="uiIcon" />
-            <span aria-hidden="true">查找</span>
-          </button>
         </div>
       </div>
     </div>

@@ -32,7 +32,7 @@
   margin-inline: auto;
 }
 #readerView .readerHeader {
-  --reader-header-inset: 8px;
+  --reader-dock-height: 48px;
   grid-area: 1 / 2;
   min-width: 0;
   position: relative;

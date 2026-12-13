@@ -7,22 +7,12 @@ function element(tag, className, text) {
   return node;
 }
 
-function appendEntry(section, entry, forms) {
+function appendEntry(section, { text }, forms) {
   const body = element('div', 'operatorEntry');
   if (forms.length) {
     body.append(element('p', 'operatorMeta', `适用形态 ${forms.join('、')}`));
   }
-  if (entry.unlock) {
-    body.append(element('p', 'operatorMeta', `游戏内解锁 ${entry.unlock}`));
-  }
-  body.append(element('p', 'operatorNarrative', entry.text));
-  if (entry.pointer) {
-    const source = element('details', 'operatorSource');
-    const summary = element('summary', 'uiDisclosure');
-    summary.append(element('span', '', '源记录位置'), createIcon('chevron-down'));
-    source.append(summary, element('code', '', entry.pointer));
-    body.append(source);
-  }
+  body.append(element('p', 'operatorNarrative', text));
   section.append(body);
 }
 

@@ -21,21 +21,20 @@
 
 .readerDock {
   position: absolute;
-  inset: var(--reader-header-inset) 0 auto;
+  inset: 0 0 auto;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: clamp(9px, 2vw, 28px);
   pointer-events: none;
 }
 
-.readerDock :is(.readerPaging, #readerFindToggle) {
-  pointer-events: auto;
-}
-
 /* Keep expanded panels clear of the floating controls. */
 @media (width > 850px) {
+  .readerDock {
+    min-height: var(--reader-dock-height);
+  }
   .readerHeaderBody:has(> #readerTools:not([hidden])):has(
       > :is(
           #backToSearch,
@@ -44,16 +43,16 @@
           #storyScene:not([data-floating])
         ):not([hidden])
     ) {
-    padding-block-start: calc(var(--reader-header-inset) + 40px);
+    padding-block-start: var(--reader-dock-height);
   }
 }
 
 .readerDock::before {
   position: absolute;
-  inset: calc(-1 * var(--reader-header-inset)) -8px 0;
+  inset: 0 -8px;
   z-index: -1;
   border-block-end: 1px solid var(--border);
-  background: var(--panel);
+  background: var(--bg);
   pointer-events: none;
   content: '';
 }
@@ -81,76 +80,106 @@
 
 .readerLocator {
   min-width: 0;
-  max-width: 330px;
 }
 
 #readerView #breadcrumb {
   display: flex;
-  gap: 0.4em;
+  align-items: center;
+  gap: 0.75em;
   min-width: 0;
   margin: 0;
   color: var(--text);
-  font: 680 var(--text-body) / 1.5 var(--display-font);
+  font: 700 var(--text-body) / 1.5 var(--display-font);
   white-space: nowrap;
+}
+
+#breadcrumbCode {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85em;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  letter-spacing: 0.05em;
+}
+
+#breadcrumbCode::after {
+  content: '';
+  height: 1em;
+  border-inline-end: 1px solid var(--line-accent);
+  transform: skewX(-18deg);
 }
 
 #breadcrumbTitle {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  letter-spacing: 0.04em;
 }
 
 #breadcrumbPhase {
   flex: none;
   color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
 .readerPaging {
   display: flex;
-  align-items: stretch;
-  border: 1px solid var(--border);
-  border-radius: var(--control-radius);
-  background: var(--field);
 }
 
 .readerPaging > button,
-#readerFindToggle,
 #mobileReaderBar > button {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 38px;
-  padding: 3px 10px;
+  min-height: 36px;
+  padding: 3px 12px;
   border: 0;
   background: transparent;
   font-size: var(--text-sm);
 }
 
-.readerPaging > #prev {
-  border-inline-end: 1px solid var(--border);
-}
-
-.readerPaging > #prev {
-  border-radius: var(--control-radius) 0 0 var(--control-radius);
-}
-.readerPaging > #next {
-  border-radius: 0 var(--control-radius) var(--control-radius) 0;
-}
-
-.readerPaging:has(> button[hidden]) > button:not([hidden]) {
-  border: 0;
-  border-radius: var(--control-radius);
-}
-
-.readerPaging > button:enabled:hover,
-#readerFindToggle:hover,
-#readerFindToggle[aria-expanded='true'],
-#readerFindToggle[data-query-active],
+.readerPaging > button:enabled:is(:hover, :focus-visible),
 #mobileReaderBar > button:hover,
 #mobileReaderBar > button[aria-expanded='true'] {
   color: var(--accent);
   background: var(--active);
+}
+
+.readerDock .readerPaging {
+  gap: 6px;
+  border-radius: var(--control-radius);
+  background: var(--bg);
+  pointer-events: auto;
+}
+
+.readerDock .readerPaging > button {
+  gap: 9px;
+  font-weight: 650;
+  outline-offset: 2px;
+}
+
+.readerDock #next:enabled {
+  background: var(--active);
+  color: var(--accent);
+}
+
+.readerDock #next:enabled:is(:hover, :focus-visible) {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .readerDock .readerPaging .uiIcon {
+    transition: transform 160ms ease-out;
+  }
+  .readerDock #prev:enabled:hover .uiIcon {
+    transform: translateX(-3px);
+  }
+  .readerDock #next:enabled:hover .uiIcon {
+    transform: translateX(3px);
+  }
 }
 
 #readerView :is(#catalogToggle, #recordReaderBack) {
@@ -306,7 +335,6 @@
     display: none;
   }
   #readerView .readerHeader {
-    --reader-header-inset: 0px;
     --breadcrumb-height: 34px;
   }
   .readerDock {
@@ -334,7 +362,6 @@
     inset: 0 0 auto;
     display: flex;
     align-items: center;
-    max-width: none;
     pointer-events: none;
   }
   #readerView #breadcrumb {
@@ -357,7 +384,7 @@
     grid-area: 3 / 1 / 4 / -1;
     z-index: 16;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 4px;
     min-height: var(--reader-bottom-inset);
@@ -375,8 +402,8 @@
     font-size: var(--text-sm);
   }
   #mobileReaderBar #readerRailToggle {
+    grid-column: -2;
     width: auto;
-    border-inline-start: 1px solid var(--border);
   }
   #mobileReaderBar #readerRailToggle :is(.railCollapseIcon, .railExpandIcon) {
     display: none;
@@ -384,33 +411,32 @@
   #mobileReaderBar #readerRailToggle .railMobileToggleIcon {
     display: block;
   }
-  #mobileReaderBar #readerFindToggle {
-    padding-inline: 8px;
-  }
-  #mobileReaderBar:has(> .readerPaging[hidden]) {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  #mobileReaderBar:has(> .readerPaging[hidden]) #readerFindToggle {
-    justify-self: end;
-  }
   #mobileReaderBar > :is(button, .readerPaging),
   #mobileReaderBar .readerPaging > button {
     min-height: 44px;
   }
   #mobileReaderBar .readerPaging {
-    justify-self: end;
+    justify-self: center;
     width: max-content;
     max-width: 100%;
-    border: 0;
     border-inline: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    background: var(--field);
   }
   #mobileReaderBar .readerPaging > button {
     min-width: 44px;
     padding-inline: 6px;
   }
+  #mobileReaderBar #prev:has(+ #next:not([hidden])) {
+    border-inline-end: 1px solid var(--border);
+    border-radius: var(--control-radius) 0 0 var(--control-radius);
+  }
+  #mobileReaderBar #prev:not([hidden]) + #next {
+    border-radius: 0 var(--control-radius) var(--control-radius) 0;
+  }
 }
 
-@media (max-width: 375px) {
+@media (max-width: 319px) {
   #mobileReaderBar .readerPagingLabel {
     display: none;
   }

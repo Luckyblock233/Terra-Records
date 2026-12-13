@@ -16,9 +16,11 @@ import {
 import { initReaderScenePreview } from '../scenes/scene-preview.js';
 import { createIcon } from '../../lib/ui-controls.js';
 import {
+  appendStoryText,
   createStoryLine,
   hasStoryContent,
   isReadingText,
+  nicknameTag,
   plainStoryText as plain,
   storyChoiceDestination,
   storyChoices,
@@ -84,7 +86,9 @@ function renderContent() {
   updateSearchHighlight();
   const root = $('content'),
     mode = $('mode').value,
+    playerName = $('playerName').value.trim(),
     q = $('find').value.trim(),
+    needle = q.toLocaleLowerCase(),
     speaker = $('speaker').value,
     highlightQuery = q || searchHighlight;
   const nextScene = recordRequest && mode === 'raw' ? null : current;
@@ -117,16 +121,21 @@ function renderContent() {
   let count = 0;
   const findMentions = (text) => findCharacterMentions(text, current.meta.speakers);
   const openMention = (target, button) => operatorLibrary.show(target, button);
+  function matchesQuery(source) {
+    if (source.toLocaleLowerCase().includes(needle)) return true;
+    if (!playerName || !source.includes(nicknameTag)) return false;
+    return source.split(nicknameTag).join(playerName).toLocaleLowerCase().includes(needle);
+  }
   for (const l of current.lines) {
     if (mode === 'read' && !hasStoryContent(l)) continue;
     if (speaker && l.speaker !== speaker) continue;
     const text = storyLineText(l);
-    if (q && !(l.speaker + ' ' + text).toLocaleLowerCase().includes(q.toLocaleLowerCase()))
-      continue;
+    if (needle && !matchesQuery(l.speaker + ' ' + text)) continue;
     count++;
     const row = createStoryLine(l, {
       text: l.kind === 'choice' && mode === 'read' && !highlightQuery ? l.text || null : text,
       keyword: highlightQuery,
+      playerName,
       openSpeaker: (label) =>
         operatorLibrary.show({ speaker: l.speaker, line: l, chapter: current }, label),
       findMentions,
@@ -141,16 +150,16 @@ function renderContent() {
         const destination = storyChoiceDestination(current, target);
         const detail = mode === 'all' && target ? target : destination ? '' : '仅供查看';
         const labelText = [plain(label) || '选项', detail].filter(Boolean).join(' · ');
+        const caption = make('span');
+        appendStoryText(caption, labelText, { playerName });
         if (recordRequest && !destination) {
-          row.append(make('span', 'readingChoiceText', labelText));
+          caption.className = 'readingChoiceText';
+          row.append(caption);
           continue;
         }
         const button = make('button', 'uiButton');
         button.type = 'button';
-        button.append(
-          make('span', '', labelText),
-          createIcon(destination ? 'arrow-right' : 'file-text'),
-        );
+        button.append(caption, createIcon(destination ? 'arrow-right' : 'file-text'));
         button.onclick = (event) => {
           event.stopPropagation();
           if (current.meta.optionTrace === false) return toast('上游 OPTIONTRACE=false，仅供查看');
@@ -230,10 +239,13 @@ function renderChapterContext(meta) {
   const position = siblings.findIndex(({ id }) => id === meta.id);
   const event = recordOwner?.name ?? (eventsById.get(meta.eventId)?.name || '其他剧情');
   $('title').textContent = meta.title;
-  $('breadcrumbTitle').textContent = [meta.code, meta.title].filter(Boolean).join(' · ');
+  const code = $('breadcrumbCode');
+  code.hidden = !meta.code;
+  code.textContent = meta.code ?? '';
+  $('breadcrumbTitle').textContent = meta.title;
   const phase = $('breadcrumbPhase');
   phase.hidden = meta.tag !== '行动前' && meta.tag !== '行动后';
-  phase.textContent = phase.hidden ? '' : `· ${meta.tag}`;
+  phase.textContent = phase.hidden ? '' : meta.tag;
   $('chapterEvent').textContent = event;
 
   const currentTitle = $('railCurrentTitle');
@@ -409,6 +421,13 @@ const scenePreview = initReaderScenePreview({
 initReadingSession({
   getSelected: () => selected,
   selectLine,
+  onPlayerNameChange: (name) => {
+    if ($('mode').value === 'raw') return;
+    if ($('find').value.trim() || searchHighlight) return renderContent();
+    for (const span of $('content').querySelectorAll('.playerName')) {
+      span.textContent = name || nicknameTag;
+    }
+  },
   isLoading: () => !isReading(),
   notify: toast,
   record: Boolean(recordRequest),
