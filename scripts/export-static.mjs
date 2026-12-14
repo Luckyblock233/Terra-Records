@@ -1,10 +1,13 @@
-import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm, readdir } from 'node:fs/promises';
+import { isDeepStrictEqual } from 'node:util';
 import { pinyin } from 'pinyin-pro';
 import { parseCharacterNames } from '../src/lib/character-names.js';
 import { plainStoryText } from '../src/features/reader/story-prose.js';
 import { createStoryArtworkResolver } from '../src/features/scenes/story-art.js';
 import { createStoryCoverResolver } from '../src/features/scenes/story-covers.js';
 import { readStoryCatalog } from '../src/lib/story-catalog.js';
+import { expandChapter } from '../src/lib/static-data.js';
+import { operatorRecordIds } from '../src/features/catalog/catalog-groups.js';
 const read = async (p) => JSON.parse(await readFile(p, 'utf8'));
 const write = async (p, data) => writeFile(p, JSON.stringify(data));
 // Export only public, reproducible content.
@@ -15,10 +18,11 @@ if (catalog.snapshot.id !== lock.sha256)
   throw Error('Data snapshot differs from config/data-source.json; run data:bootstrap');
 await mkdir(`${out}/chapters`, { recursive: true });
 await rm(`${out}/story-music.json`, { force: true });
+await rm('public/figure-source.json', { force: true });
 const operators = catalog.operators ?? [];
 const { dates: releaseDates } = await read('config/operator-release-dates.json');
 const tagLabels = new Set(catalog.events.map(({ name }) => name).filter(Boolean));
-if (operators.length) await mkdir(`${out}/operators`, { recursive: true });
+await mkdir(`${out}/operators`, { recursive: true });
 for (const operator of operators) {
   if (!/^char_[0-9a-zA-Z_]+$/.test(operator.id)) throw Error('Invalid operator ID');
   const path = `operators/${operator.id}.json`;
@@ -54,12 +58,18 @@ catalog.characterNames = [
 ]
   .filter(([, enabled]) => enabled)
   .map(([name]) => name);
-await write(`${out}/catalog.json`, catalog);
+// Keep source tables and reports in the local projection only.
+const { inventory, events, chapters, ...directory } = catalog;
+await write(`${out}/catalog.json`, {
+  ...directory,
+  events: events.map(({ id, name, type, startTime }) => ({ id, name, type, startTime })),
+  chapters: chapters.map(({ refs, textCount, optionTrace, hasChoices, ...chapter }) => chapter),
+});
 
 const coverSource = await read('config/story-cover-source.json');
 const sceneArtwork = createStoryArtworkResolver(await read('config/scene-source.json'));
 const readStoryCover = createStoryCoverResolver(coverSource, sceneArtwork, catalog.events);
-const recordIds = new Set(operators.flatMap(({ recordChapters }) => recordChapters ?? []));
+const recordIds = operatorRecordIds(catalog);
 await write(
   `${out}/reading-covers.json`,
   catalog.chapters
@@ -67,31 +77,49 @@ await write(
     .map((chapter) => {
       const { id, sha256, lineCount, code, title, tag } = chapter;
       const { eventName, cover } = readStoryCover(chapter);
-      const chapterLabel = [eventName !== title && eventName, code, title, tag]
-        .filter(Boolean)
-        .join(' · ');
-      return { id, sha256, lineCount, chapterLabel, eventName, code, title, tag, cover };
+      return { id, sha256, lineCount, eventName, code, title, tag, cover };
     }),
 );
 
-for (const chapter of catalog.chapters) {
-  await write(
-    `${out}/chapters/${chapter.id}.json`,
-    await read(`${source}/chapters/${chapter.id}.json`),
-  );
+for (const { id } of chapters) {
+  const path = `chapters/${id}.json`;
+  const doc = await read(`${source}/${path}`);
+  const { lines, ...chapter } = doc;
+  const compact = { ...chapter, kinds: lines.map((line) => line.kind) };
+  // Keep the full projection if a future source has fields we cannot reconstruct.
+  await write(`${out}/${path}`, isDeepStrictEqual(expandChapter(compact), doc) ? compact : doc);
 }
-// Compact tuples reduce transfer size and worker memory substantially.
+// Consecutive rows share a chapter ID. Keep source order even across shard boundaries.
 const shards = [];
 for (let i = 0; i < records.length; i += 20000) {
   const name = `search-${shards.length}.json`;
-  await write(
-    `${out}/${name}`,
-    records.slice(i, i + 20000).map((r) => [r.chapter, r.index, r.speaker, r.text]),
-  );
+  const groups = [];
+  for (const { chapter, index, speaker, text } of records.slice(i, i + 20000)) {
+    if (groups.at(-1)?.[0] !== chapter) groups.push([chapter, []]);
+    groups.at(-1)[1].push([index, speaker, text]);
+  }
+  await write(`${out}/${name}`, groups);
   shards.push(name);
 }
 await write(`${out}/search-manifest.json`, { snapshot: catalog.snapshot.id, shards });
-await write('public/figure-source.json', await read('config/figure-source.json'));
+
+// A smaller snapshot must not republish files left over from an earlier export.
+async function prune(folder, pattern, keep) {
+  for (const name of await readdir(folder)) {
+    if (pattern.test(name) && !keep.has(name)) await rm(`${folder}/${name}`);
+  }
+}
+await prune(out, /^search-\d+\.json$/, new Set(shards));
+await prune(
+  `${out}/chapters`,
+  /^[a-f0-9]{24}\.json$/,
+  new Set(chapters.map(({ id }) => `${id}.json`)),
+);
+await prune(
+  `${out}/operators`,
+  /^char_\w+\.json$/,
+  new Set(operators.map(({ id }) => `${id}.json`)),
+);
 console.log(
   `Exported ${catalog.chapters.length} chapters and ${records.length} searchable lines (${shards.length} shards).`,
 );

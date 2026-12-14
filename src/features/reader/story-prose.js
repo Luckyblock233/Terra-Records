@@ -129,11 +129,13 @@ export function createStoryLine(
     row.append(head);
   }
   if (text !== null) {
+    const reading = isReadingText(line);
+    if (reading) row.dataset.readingIndex = line.index;
     const paragraph = document.createElement('p');
     appendStoryText(paragraph, text, {
       keyword,
       playerName,
-      findMentions: openMention && isReadingText(line) ? findMentions : undefined,
+      findMentions: openMention && reading ? findMentions : undefined,
       openMention,
     });
     row.append(paragraph);

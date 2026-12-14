@@ -9,16 +9,11 @@ import hashlib
 import json
 import subprocess
 import threading
-from story_data.data_store import dataset_dir
+from story_data.data_store import ROOT, dataset_dir, read_json as load
 
-ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data/raw"
 ASSETS = ROOT / "data/assets"
 LOCK = threading.Lock()
-
-
-def load(path):
-    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def dump(path, value):

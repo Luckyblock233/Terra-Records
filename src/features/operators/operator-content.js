@@ -1,11 +1,4 @@
-import { createIcon } from '../../lib/ui-controls.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+import { createIcon, make as element } from '../../lib/ui-controls.js';
 
 function appendEntry(section, { text }, forms) {
   const body = element('div', 'operatorEntry');

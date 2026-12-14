@@ -8,73 +8,32 @@ import { loadStoryArtworkResolver, storyArtworkDetails } from './story-art.js';
 
 const $ = (id) => document.getElementById(id);
 
-export function initReaderScenePreview(options) {
-  const workspace = $('readerView');
-  const scrollArea = workspace.querySelector('main');
-  const mobileBar = $('mobileReaderBar');
-  const tools = $('readerTools');
-  const dock = tools.querySelector('.readerDock');
-  const locator = dock.querySelector('.readerLocator');
-  const toggle = $('storySceneToggle');
-  return initScenePreview({
-    ...options,
-    workspace,
-    scrollArea,
-    panel: $('storyScene'),
-    toggle,
-    findRow: (index) => $('line-' + index),
-    readingViewport() {
-      const { top, bottom, left, right } = scrollArea.getBoundingClientRect();
-      if (tools.hidden) return { top, bottom, left, right };
-      let edge = Math.max(top, dock.getBoundingClientRect().bottom);
-      // On narrow screens the breadcrumb extends below its zero-height dock.
-      if (tools.hasAttribute('data-chapter-scrolled')) {
-        edge = Math.max(edge, locator.getBoundingClientRect().bottom);
-      }
-      return { top: edge, bottom, left, right };
-    },
-    windowViewport({ left, top, right, bottom }) {
-      const railWidth = parseFloat(
-        getComputedStyle(workspace).getPropertyValue('--reader-rail-width'),
-      );
-      return { left: left + (railWidth || 0), top, right, bottom: bottom - mobileBar.offsetHeight };
-    },
-    resizeWith: [mobileBar],
-    beforeLayoutChange: () => window.dispatchEvent(new Event('reader:layoutchange')),
-    returnFocus: () => (toggle.getClientRects().length ? toggle : $('readerRailToggle')),
-  });
-}
-
-export function initScenePreview({
-  workspace,
-  scrollArea,
-  panel,
-  toggle,
-  findRow,
+export function initReaderScenePreview({
   visibleIndex,
   fullyVisibleIndex,
   getSelection,
   selectVisibleLine,
   isReading,
   openImage,
-  readingViewport = () => scrollArea.getBoundingClientRect(),
-  windowViewport,
-  resizeWith,
-  beforeLayoutChange,
-  returnFocus = () => toggle,
   preferencePrefix = 'terra',
   defaultEnabled = false,
   requireArtwork = false,
 }) {
+  const workspace = $('readerView');
+  const scrollArea = workspace.querySelector('main');
+  const tools = $('readerTools');
+  const dock = tools.querySelector('.readerDock');
+  const locator = dock.querySelector('.readerLocator');
+  const toggle = $('storySceneToggle');
+  const panel = $('storyScene');
   const storageKey = `${preferencePrefix}-illustrated-reading-v1`;
   const portraitModeKey = `${preferencePrefix}-scene-portrait-mode-v1`;
   const control = (suffix) => $(panel.id + suffix);
   const portraitMode = control('PortraitMode');
   const frame = control('Open');
   const placeholder = control('Placeholder');
-  const castLayer = control('Cast');
   const readingRows = scrollArea.querySelector('#content').children;
-  const cast = initSceneCast(castLayer);
+  const cast = initSceneCast(control('Cast'));
   let enabled = defaultEnabled;
   let available = !requireArtwork;
   try {
@@ -97,7 +56,7 @@ export function initScenePreview({
 
   function changeReadingLayout(change) {
     const scrollTop = scrollArea.scrollTop;
-    beforeLayoutChange?.();
+    window.dispatchEvent(new Event('reader:layoutchange'));
     change();
     scrollArea.scrollTop = scrollTop;
     schedule();
@@ -107,8 +66,6 @@ export function initScenePreview({
     panel,
     workspace,
     scrollArea,
-    windowViewport,
-    resizeWith,
     storageKey: `${preferencePrefix}-scene-window-v1`,
     onGeometryChange: schedule,
     changeReadingLayout,
@@ -189,9 +146,20 @@ export function initScenePreview({
     croppedLines = crops;
   }
 
+  function readingViewport() {
+    const { top, bottom, left, right } = scrollArea.getBoundingClientRect();
+    if (tools.hidden) return { top, bottom, left, right };
+    let edge = Math.max(top, dock.getBoundingClientRect().bottom);
+    // On narrow screens the breadcrumb extends below its zero-height dock.
+    if (tools.hasAttribute('data-chapter-scrolled')) {
+      edge = Math.max(edge, locator.getBoundingClientRect().bottom);
+    }
+    return { top: edge, bottom, left, right };
+  }
+
   function viewportSelection(viewport, floatingWindow) {
     const { line, fromScroll } = getSelection();
-    const bounds = line && findRow(line.index)?.getBoundingClientRect();
+    const bounds = line && $('line-' + line.index)?.getBoundingClientRect();
     if (bounds) {
       const inView = fromScroll
         ? readingRowFits(bounds, viewport, floatingWindow)
@@ -270,7 +238,9 @@ export function initScenePreview({
   toggle.onclick = toggleMode;
   control('Hide').onclick = () => {
     toggleMode();
-    returnFocus().focus({ preventScroll: true });
+    (toggle.getClientRects().length ? toggle : $('readerRailToggle')).focus({
+      preventScroll: true,
+    });
   };
   frame.onclick = () => {
     if (displayedUrl && art && chapter)

@@ -1,13 +1,12 @@
 """Build a source-preserving reading projection from the pinned Release ZIP. No LLM."""
 
-from pathlib import Path
 import collections
 import hashlib
 import json
 import zipfile
 
 from story_data.chronology import chapter_chronology
-from story_data.data_store import PROJECTION_DIR
+from story_data.data_store import PROJECTION_DIR, ROOT, file_sha256, read_json
 from story_data.operator_profiles import (
     CHARACTER_TABLE,
     EQUIPMENT_TABLE,
@@ -17,7 +16,6 @@ from story_data.operator_profiles import (
     project_operators,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data/raw"
 OUT = ROOT / PROJECTION_DIR
 
@@ -29,9 +27,17 @@ MAINLINE_RETRO_EVENTS = {
 }
 
 
-def dump(path, value):
+def dump(path, value, *, indent=None):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
+    path.write_text(
+        json.dumps(
+            value,
+            ensure_ascii=False,
+            indent=indent,
+            separators=(",", ":") if indent is None else None,
+        ),
+        encoding="utf-8",
+    )
 
 
 def digest(data):
@@ -120,33 +126,37 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
     release_path = release_path or (
         raw / "release.json" if (raw / "release.json").exists() else ROOT / "release-latest.json"
     )
-    manifest = json.loads((raw / "manifest.json").read_text(encoding="utf-8-sig"))
+    manifest = read_json(raw / "manifest.json")
     archive = raw / "zh_CN.zip"
-    actual = digest(archive.read_bytes())
+    actual = file_sha256(archive)
     expected = manifest["assets"]["zh_CN.zip"]
     if actual != expected["sha256"] or archive.stat().st_size != expected["size"]:
         raise ValueError("Release ZIP size or SHA-256 mismatch")
-    release = json.loads(release_path.read_text(encoding="utf-8-sig"))
+    release = read_json(release_path)
     asset = next(a for a in release["assets"] if a["name"] == "zh_CN.zip")
     if asset.get("digest") and asset["digest"] != "sha256:" + actual:
         raise ValueError("GitHub asset digest mismatch")
     chapters, events, search = [], {}, []
     chronology = []
     reviewed_dates = collections.defaultdict(list)
-    for item in json.loads((ROOT / "config/story-chronology.json").read_text(encoding="utf-8")):
+    for item in read_json(ROOT / "config/story-chronology.json"):
         reviewed_dates[item["chapter"]].append(item)
     props, kinds, top_fields, line_fields, attr_fields = [collections.Counter() for _ in range(5)]
     figure_usage = collections.Counter()
-    missing, collisions, referenced = [], [], set()
+    collisions = []
     with zipfile.ZipFile(archive) as z:
+        members = z.namelist()
 
         def load(name, default=None):
             full = "zh_CN/" + name
-            return json.loads(z.read(full)) if full in z.namelist() else default
+            return json.loads(z.read(full)) if full in members else default
 
         review = load("gamedata/excel/story_review_table.json", {})
         supplement = load("story_supplement.json", {})
         summaries = load("summaries.json", {})
+        folded_summaries = {}
+        for name, value in summaries.items():
+            folded_summaries.setdefault(name.casefold(), value)
         event_summaries = load("event_summaries.json", {})
         refs = {}
         for eid, event in review.items():
@@ -183,7 +193,7 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
                 refs.setdefault(ch["key"].casefold(), []).append(
                     {"eventId": eid, "sort": ch["sort"], "origin": "story_supplement", "raw": ch}
                 )
-        paths = sorted(n for n in z.namelist() if "/gamedata/story/" in n and n.endswith(".json"))
+        paths = sorted(n for n in members if "/gamedata/story/" in n and n.endswith(".json"))
         excluded = []
         seen = set()
         for path in paths:
@@ -193,11 +203,11 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
                 excluded.append(path)
                 continue
             key = path.split("/gamedata/story/", 1)[1][:-5]
-            if key.casefold() in seen:
+            folded_key = key.casefold()
+            if folded_key in seen:
                 collisions.append(key)
-            seen.add(key.casefold())
-            links = refs.get(key.casefold(), [])
-            referenced.add(key.casefold())
+            seen.add(folded_key)
+            links = refs.get(folded_key, [])
             # Hash actual member path, not a guessed semantic identity.
             cid = digest(path.encode())[:24]
             eid = doc.get("eventid") or "extra"
@@ -224,18 +234,16 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
                 "member": path,
                 "sha256": digest(payload),
                 "refs": links,
-                "speakers": sorted({l["speaker"] for l in lines if l["speaker"]}),
+                "speakers": sorted({line["speaker"] for line in lines if line["speaker"]}),
                 "lineCount": len(lines),
-                "textCount": sum(bool(l["text"]) for l in lines),
+                "textCount": sum(bool(line["text"]) for line in lines),
                 "optionTrace": doc.get("OPTIONTRACE"),
-                "hasChoices": any(l["kind"] == "choice" for l in lines),
+                "hasChoices": any(line["kind"] == "choice" for line in lines),
             }
             chapters.append(info)
             summary = summaries.get(key)
             if summary is None:
-                summary = next(
-                    (v for k, v in summaries.items() if k.casefold() == key.casefold()), None
-                )
+                summary = folded_summaries.get(folded_key)
             dump(
                 out / "chapters" / (cid + ".json"),
                 {
@@ -283,14 +291,15 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
         )
         for profile in profiles:
             dump(out / "operators" / (profile["id"] + ".json"), profile)
-        missing = [k for k in refs if k not in referenced]
+        missing = [k for k in refs if k not in seen]
+        txt_paths = [n for n in members if n.endswith(".txt")]
         inventory = {
-            "zipMembers": len(z.namelist()),
+            "zipMembers": len(members),
             "storyJsonMembers": len(paths),
             "excludedStoryJson": excluded,
-            "txtMemberPaths": [n for n in z.namelist() if n.endswith(".txt")],
-            "txtMembers": sum(n.endswith(".txt") for n in z.namelist()),
-            "excelMembers": sum("/excel/" in n for n in z.namelist()),
+            "txtMemberPaths": txt_paths,
+            "txtMembers": len(txt_paths),
+            "excelMembers": sum("/excel/" in n for n in members),
             "reviewEvents": len(review),
             "supplementEvents": len(supplement.get("events", [])),
             "supplementChapters": sum(len(e["chapters"]) for e in supplement.get("events", [])),
@@ -331,8 +340,8 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
     dump(out / "search.json", search)
     dump(out / "figure-usage.json", dict(figure_usage))
     (out / "story-music.json").unlink(missing_ok=True)
-    dump(reports / "source-inventory.json", inventory)
-    dump(reports / "source-lock.json", snapshot)
+    dump(reports / "source-inventory.json", inventory, indent=2)
+    dump(reports / "source-lock.json", snapshot, indent=2)
     result = {
         "chapters": len(chapters),
         "events": len(events),

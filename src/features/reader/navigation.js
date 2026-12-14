@@ -1,3 +1,5 @@
+import { followsLink } from '../../lib/ui-controls.js';
+
 const $ = (id) => document.getElementById(id);
 
 // Reading and search share the same page.
@@ -8,10 +10,6 @@ export function showView(view) {
   $('searchView').hidden = view !== 'search';
   $('readerNav').ariaCurrent = view === 'reader' ? 'page' : null;
   $('openGlobalSearch').ariaCurrent = view === 'search' ? 'page' : null;
-}
-
-function followsLink(event) {
-  return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
 }
 
 export function initReaderNavigation({ read, search, leave }) {

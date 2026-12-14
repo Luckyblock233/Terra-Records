@@ -1,5 +1,15 @@
 import { hasStoryContent, plainStoryText } from '../reader/story-prose.js';
 
+export function appendSearchShard(records, shard) {
+  // The browser may still have flat rows cached from the previous deployment.
+  for (const row of shard) {
+    const [id, rows] = row;
+    if (Array.isArray(rows)) {
+      for (const [index, speaker, text] of rows) records.push([id, index, speaker, text]);
+    } else records.push(row);
+  }
+}
+
 export function queryRecords(records, catalog, params) {
   const query = (params.q || '').trim();
   if (!query || query.length > 100) throw Error('请输入 1–100 个字符');
@@ -17,7 +27,7 @@ export function queryRecords(records, catalog, params) {
     .filter((c) => counts.has(c.id))
     .map((c) => ({ ...c, eventName: events.get(c.eventId) || c.eventId, count: counts.get(c.id) }));
   const meta = new Map(chapters.map((c) => [c.id, c]));
-  const visible = matches.filter((r) => !params.chapter || r[0] === params.chapter);
+  const visible = params.chapter ? matches.filter((r) => r[0] === params.chapter) : matches;
   const total = visible.length,
     pages = Math.max(1, Math.ceil(total / 50));
   const page = Math.max(1, Math.min(Number(params.page) || 1, pages));

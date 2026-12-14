@@ -6,7 +6,7 @@ import { renderSpeakerResults } from './speaker-search.js';
 import { readData } from '../../lib/static-data.js';
 import { operatorRecordChapters, operatorRecordParts } from './operator-records.js';
 import { operatorPagePath, operatorPageRoute, sitePath } from '../../lib/routes.js';
-import { createIcon, decorateControl } from '../../lib/ui-controls.js';
+import { createIcon, decorateControl, followsLink } from '../../lib/ui-controls.js';
 
 const $ = (id) => document.getElementById(id);
 const profiles = new Map();
@@ -17,7 +17,7 @@ const sectionNames = {
   speech: '历史台词',
 };
 
-export function loadOperatorProfile(id) {
+function loadOperatorProfile(id) {
   if (!profiles.has(id)) {
     profiles.set(
       id,
@@ -83,8 +83,7 @@ function operatorLinks(operator, hasSpeechLink, open) {
 
 function bindOperatorLink(link, open) {
   link.onclick = (event) => {
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-      return;
+    if (!followsLink(event)) return;
     event.preventDefault();
     open();
   };

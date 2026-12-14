@@ -6,7 +6,6 @@ import { sitePath } from '../lib/routes.js';
 import { siteName } from '../lib/site.js';
 import '../styles/theme.css';
 import '../styles/global.css';
-import '../styles/archive-motion.css';
 interface Props {
   page: 'home' | 'reader' | 'operators' | 'acknowledgements';
   title?: string;
@@ -40,7 +39,7 @@ const hasStartup = !record && (page === 'home' || page === 'reader');
       <SiteHeader currentPage={page} record={record} />
       <slot />
     </div>
-    {(page === 'reader' || page === 'operators') && <IconTemplates />}
+    {(page === 'reader' || page === 'operators') && <IconTemplates reader={page === 'reader'} />}
     {hasStartup && <ArchiveStartup />}
   </body>
 </html>

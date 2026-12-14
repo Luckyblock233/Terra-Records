@@ -1,21 +1,19 @@
 """Select a newer official story release; change only the reproducible data lock."""
 
-from pathlib import Path
 from urllib.parse import quote
-import json
-import os
 
+from story_data.data_store import ROOT, read_json
 from story_data.data_updates import (
     API,
     REPOSITORY,
     UpdateError,
     assets_for,
-    expected_zip,
     fetch_json,
+    release_archive,
+    report_update,
     version_key,
+    write_snapshot,
 )
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def discover(get_json=fetch_json):
@@ -45,7 +43,7 @@ def discover(get_json=fetch_json):
 
 def update_lock(root=ROOT, get_json=fetch_json):
     path = root / "config/data-source.json"
-    current = json.loads(path.read_text(encoding="utf-8"))
+    current = read_json(path)
     if current["repository"] != REPOSITORY or current["asset"] != "zh_CN.zip":
         raise UpdateError("仅允许固定剧情数据源")
     release = discover(get_json)
@@ -58,31 +56,15 @@ def update_lock(root=ROOT, get_json=fetch_json):
             raise UpdateError("无法确认当前版本发布时间，未更新")
         if release["published_at"] < previous["published_at"]:
             return {"changed": False, "releaseTag": current["releaseTag"], "reason": "拒绝降级"}
-    assets = assets_for(release)
-    manifest = get_json(assets["manifest.json"]["browser_download_url"])
-    expected = expected_zip(manifest)
-    archive = assets["zh_CN.zip"]
-    if expected["size"] != archive["size"]:
-        raise UpdateError("发布清单与 ZIP 长度不一致")
-    if archive.get("digest") not in (None, "sha256:" + expected["sha256"]):
-        raise UpdateError("发布清单与 ZIP 哈希不一致")
+    _, _, expected = release_archive(release, get_json)
     if expected["sha256"] == current["sha256"]:
         return {"changed": False, "releaseTag": current["releaseTag"], "reason": "数据内容未变化"}
     # This is only a candidate. The workflow verifies the actual ZIP, projections,
     # tests and Astro build before committing the lock and any new speaker names to main.
     candidate = {**current, "releaseTag": tag, "sha256": expected["sha256"]}
-    path.write_text(json.dumps(candidate, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_snapshot(path, candidate)
     return {"changed": True, "releaseTag": tag, "sha256": expected["sha256"]}
 
 
 if __name__ == "__main__":
-    result = update_lock()
-    print(json.dumps(result, ensure_ascii=False))
-    if os.environ.get("GITHUB_OUTPUT"):
-        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-            output.write(f"changed={str(result['changed']).lower()}\n")
-    if os.environ.get("GITHUB_STEP_SUMMARY"):
-        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-            summary.write(
-                "剧情数据检查结果：\n```json\n" + json.dumps(result, ensure_ascii=False) + "\n```\n"
-            )
+    report_update(update_lock(), "剧情数据检查结果：")

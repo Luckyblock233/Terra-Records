@@ -1,23 +1,16 @@
 """Full snapshot checks + Draft 2020-12 schema checks, no network requests."""
 
-from pathlib import Path
 import hashlib
 import json
-import sys
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[1]
-from story_data.data_store import dataset_dir
+from story_data.data_store import ROOT, dataset_dir, file_sha256, read_json as load
 
 try:
     from jsonschema import Draft202012Validator
     from referencing import Registry, Resource
 except ImportError:
     raise SystemExit("Install requirements-dev.txt first (jsonschema required).")
-
-
-def load(path):
-    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def main():
@@ -54,9 +47,7 @@ def main():
     archive = ROOT / "data/releases" / catalog["snapshot"]["id"] / "raw/zh_CN.zip"
     if not archive.exists():
         archive = ROOT / "data/raw/zh_CN.zip"
-    assert hashlib.sha256(archive.read_bytes()).hexdigest() == catalog["snapshot"]["id"], (
-        "Archive snapshot mismatch"
-    )
+    assert file_sha256(archive) == catalog["snapshot"]["id"], "Archive snapshot mismatch"
     with zipfile.ZipFile(archive) as z:
         for meta in catalog["chapters"]:
             doc = load(base / "chapters" / (meta["id"] + ".json"))

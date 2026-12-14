@@ -31,7 +31,6 @@ export function initSceneCast(layer) {
       element.replaceChildren();
     }
     portrait.ref = ref;
-    element.dataset.ref = ref;
     const current = () => portraits.get(slot) === portrait && portrait.ref === ref;
     const unavailable = () => {
       if (!current()) return;
@@ -84,7 +83,6 @@ export function initSceneCast(layer) {
         if (!portrait) {
           const element = document.createElement('div');
           element.className = 'storySceneActor';
-          element.dataset.slot = slot;
           portrait = { element };
           portraits.set(slot, portrait);
           layer.append(element);

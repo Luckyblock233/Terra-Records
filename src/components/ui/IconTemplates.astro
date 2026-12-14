@@ -16,17 +16,20 @@ import {
   X,
 } from '@lucide/astro';
 
-const icons = {
-  'arrow-up-right': ArrowUpRight,
+const readerIcons = {
   'arrow-right': ArrowRight,
+  'list-plus': ListPlus,
+  'external-link': ExternalLink,
+};
+const icons = {
+  ...(Astro.props.reader ? readerIcons : {}),
+  'arrow-up-right': ArrowUpRight,
   'chevron-right': ChevronRight,
   'chevron-down': ChevronDown,
   'notebook-pen': NotebookPen,
   'refresh-cw': RefreshCw,
   layers: Layers,
   'message-square': MessageSquare,
-  'list-plus': ListPlus,
-  'external-link': ExternalLink,
   'file-text': FileText,
   check: Check,
   plus: Plus,

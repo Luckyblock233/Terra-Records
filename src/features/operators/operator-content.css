@@ -70,7 +70,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .operatorRecordList a {
-  grid-template-columns: minmax(0, 1fr) 18px;
   align-items: center;
   min-height: 44px;
 }
@@ -88,20 +87,13 @@
   border-bottom: 1px solid var(--border);
 }
 .operatorRecordTitle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 9px;
   min-height: 44px;
   padding: 10px 12px;
   color: var(--text);
   font: 690 var(--text-body) / 1.4 var(--display-font);
-  list-style: none;
   overflow-wrap: anywhere;
   background: var(--panel);
-}
-.operatorRecordTitle::-webkit-details-marker {
-  display: none;
 }
 .operatorRecordHeading {
   min-width: 0;
@@ -151,7 +143,6 @@
 .speakerResults summary {
   min-height: 44px;
   padding: 10px 12px;
-  cursor: pointer;
   overflow-wrap: anywhere;
 }
 .speakerResults .speakerGroup > summary {
@@ -210,14 +201,9 @@
     padding-inline: 7px;
     font-size: var(--text-sm);
   }
-  .operatorLinks > :is(a, button)::after {
-    display: none;
-  }
   .operatorLinks > :is(a, button):hover,
   .operatorLinks > a[aria-current],
   .operatorLinks > button[aria-pressed='true'] {
-    padding-inline: 7px;
-    border-inline-start-width: 1px;
     border-block-end: 2px solid var(--accent);
   }
 }

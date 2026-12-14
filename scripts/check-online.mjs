@@ -59,19 +59,15 @@ for (const [name, html] of Object.entries(pages)) {
   }
   assert.ok(!ids.includes('homeNav'), `${name}: unexpected #homeNav`);
   const header = html.match(/<header\b[^>]*\bappHeader\b[^>]*>([\s\S]*?)<\/header>/)?.[1] ?? '';
-  assert.match(
-    header,
-    /<a\b[^>]*\bid="operatorNav"[^>]*\bhref="\/Terra-Records\/operators\/"/,
-  );
+  assert.match(header, /<a\b[^>]*\bid="operatorNav"[^>]*\bhref="\/Terra-Records\/operators\/"/);
   const searchLinks =
     header.match(/<a\b[^>]*\bhref="\/Terra-Records\/reader\/#search"[^>]*>/g) ?? [];
   assert.equal(searchLinks.length, 1, `${name}: expected one header search link`);
   assert.match(searchLinks[0], /\bid="openGlobalSearch"/);
   assert.match(searchLinks[0], /\baria-label="全文检索"/);
   const githubLinks =
-    header.match(
-      /<a\b[^>]*\bhref="https:\/\/github\.com\/Luckyblock233\/Terra-Records"[^>]*>/g,
-    ) ?? [];
+    header.match(/<a\b[^>]*\bhref="https:\/\/github\.com\/Luckyblock233\/Terra-Records"[^>]*>/g) ??
+    [];
   assert.equal(githubLinks.length, 1, `${name}: expected one GitHub repository link in the header`);
   assert.match(githubLinks[0], /\baria-label="[^"]*GitHub[^"]*"/);
   assert.doesNotMatch(header, /<(?:form|input)\b/, `${name}: unexpected header search form`);
@@ -105,9 +101,7 @@ for (const html of [pages.reader, pages.record]) {
   const links = [...readerSiteNav.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
   assert.deepEqual(
     links.map(([, href]) => href),
-    ['reader/#search', 'operators/', 'acknowledgements/'].map(
-      (path) => '/Terra-Records/' + path,
-    ),
+    ['reader/#search', 'operators/', 'acknowledgements/'].map((path) => '/Terra-Records/' + path),
   );
   for (const [, , content] of links) {
     assert.match(content, /<svg\b[^>]*aria-hidden="true"/);
@@ -292,7 +286,7 @@ for (const [font, { name, license }] of Object.entries(fontSources)) {
   await access(`dist/assets/fonts/${license}`);
 }
 for (const asset of ['startup.js', 'data/reading-covers.json']) await access(`dist/${asset}`);
-assert.match(app, /siteUrl\(url\)/);
+assert.match(await read('src/lib/static-data.js'), /fetch\(sitePath\(path\)\)/);
 for (const file of [
   'src/features/reader/app.js',
   'src/features/catalog/activity-calendar.js',
@@ -486,7 +480,17 @@ for (const operator of catalog.operators ?? []) {
 }
 const manifest = JSON.parse(await read('dist/data/search-manifest.json'));
 assert.equal(manifest.snapshot, catalog.snapshot.id);
-for (const shard of manifest.shards) await access(`dist/data/${shard}`);
+for (const shard of manifest.shards) {
+  const groups = JSON.parse(await read(`dist/data/${shard}`));
+  for (const [id, rows] of groups) {
+    const chapter = chaptersById.get(id);
+    assert.ok(chapter && rows.length, `Invalid search group in ${shard}: ${id}`);
+    for (const [index, speaker, text] of rows) {
+      assert.ok(Number.isInteger(index) && index >= 0 && index < chapter.lineCount);
+      assert.ok(typeof speaker === 'string' && typeof text === 'string');
+    }
+  }
+}
 console.log(
   `Online compatibility passed: ${catalog.chapters.length} chapters, ${manifest.shards.length} search shards.`,
 );

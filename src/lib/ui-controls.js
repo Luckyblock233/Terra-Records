@@ -1,3 +1,14 @@
+export function make(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+export function followsLink(event) {
+  return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+}
+
 // Dynamic controls reuse the same build-time Lucide SVGs as the Astro components.
 export function createIcon(name) {
   const template = document.getElementById(`ui-icon-${name}`);

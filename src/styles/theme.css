@@ -14,6 +14,7 @@
   --lens-glow: #b7cda4;
   --lens-highlight: #f7faee;
   --grid-ink: #d1d9ad0d;
+  --archive-ease: cubic-bezier(0.22, 0.7, 0.2, 1);
   --corner: 6px;
   --control-radius: 7px;
   --popover-radius: 12px;
@@ -30,14 +31,11 @@
   --reading-size: 18px;
   --surface: #22251d;
   --field: #131510;
-  --header: #10110f;
   --hover: #20241b;
   --active: #28311b;
   --selected: #222a19;
   --narration: #c3c8bb;
   --code: #bfccba;
-  --command: #161912;
-  --choice: #28271a;
   --choice-border: #605637;
   --notice-bg: #2b261a;
   --notice-text: #e3ca92;
@@ -58,20 +56,14 @@
   --grid-ink: #3c61420c;
   --surface: #f6f8f3;
   --field: #f8fbf7;
-  --header: #e9eee8;
   --hover: #e4ebe0;
   --active: #d8e4c8;
   --selected: #e1ead7;
   --narration: #445446;
   --code: #3b5543;
-  --command: #e3eae3;
-  --choice: #ececdb;
   --choice-border: #bdb589;
   --notice-bg: #f2ecd9;
   --notice-text: #665322;
-}
-:root[data-theme='dark'] {
-  color-scheme: dark;
 }
 :root[data-font='smiley'] {
   --reading-font: 'Smiley Sans Oblique', var(--ui-font);

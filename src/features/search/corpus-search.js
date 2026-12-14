@@ -1,21 +1,14 @@
-import { search, context } from './static-search.js';
+import { search } from './static-search.js';
+import { contextLines } from './search-engine.js';
+import { readChapter } from '../../lib/static-data.js';
 import {
   createIcon,
   decorateControl,
   decorateDisclosure,
+  make,
   setControlLabel,
 } from '../../lib/ui-controls.js';
 const $ = (id) => document.getElementById(id);
-let corpusSnapshot = '';
-export function setSearchSnapshot(snapshot) {
-  corpusSnapshot = snapshot;
-}
-const node = (tag, text, cls) => {
-  const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
-  if (cls) e.className = cls;
-  return e;
-};
 function highlighted(target, text, query) {
   const source = String(text ?? '').replace(/<[^>]*>/g, '');
   const lower = source.toLocaleLowerCase(),
@@ -25,23 +18,23 @@ function highlighted(target, text, query) {
   while (needle && (i = lower.indexOf(needle, pos)) >= 0) {
     target.append(
       document.createTextNode(source.slice(pos, i)),
-      node('mark', source.slice(i, i + query.length)),
+      make('mark', '', source.slice(i, i + query.length)),
     );
     pos = i + query.length;
   }
   target.append(document.createTextNode(source.slice(pos)));
 }
-export function initCorpusSearch(navigate) {
+export function initCorpusSearch(navigate, catalog) {
   let version = 0,
     active = null,
     page = 1,
     pages = 1;
-  function contextPanel(record, query, snapshot) {
-    const details = node('details', undefined, 'searchContext');
-    details.append(decorateDisclosure(node('summary', '展开命中行前后文')));
-    const status = node('p', '展开后读取前后各 3 条可读记录；保留分支标记。', 'hint');
-    const body = node('div', undefined, 'contextBody');
-    const more = node('button', '更多上下文（前后各 8 条）', 'contextMore');
+  function contextPanel(record, query) {
+    const details = make('details', 'searchContext');
+    details.append(decorateDisclosure(make('summary', '', '展开命中行前后文')));
+    const status = make('p', 'hint', '展开后读取前后各 3 条可读记录；保留分支标记。');
+    const body = make('div', 'contextBody');
+    const more = make('button', 'contextMore', '更多上下文（前后各 8 条）');
     more.type = 'button';
     decorateControl(more, 'list-plus');
     more.hidden = true;
@@ -55,18 +48,11 @@ export function initCorpusSearch(navigate) {
       more.disabled = true;
       status.textContent = '正在读取本篇上下文…';
       try {
-        const params = new URLSearchParams({
-          chapter: record.chapter,
-          index: String(record.index),
-          radius: String(radius),
-          snapshot,
-        });
-        const data = await context(params);
+        const data = contextLines(await readChapter(record.chapter), record.index, radius);
         body.replaceChildren();
         for (const line of data.lines) {
-          const button = node(
+          const button = make(
             'button',
-            undefined,
             'contextLine' + (line.index === record.index ? ' contextHit' : ''),
           );
           const label =
@@ -78,15 +64,16 @@ export function initCorpusSearch(navigate) {
               text: '文本',
             }[line.kind] || '对白';
           button.append(
-            node(
+            make(
               'small',
+              '',
               `${line.index === record.index ? '命中行 · ' : ''}#${line.index} · 源行 ${line.sourceId ?? '—'} · ${label}`,
             ),
           );
-          const speaker = node('strong');
+          const speaker = make('strong');
           highlighted(speaker, line.speaker || label, query);
           button.append(speaker);
-          const text = node('p');
+          const text = make('p');
           highlighted(text, line.text, query);
           button.append(text);
           button.onclick = () => navigate(record.chapter, line.index, query, button);
@@ -134,27 +121,24 @@ export function initCorpusSearch(navigate) {
     pager(true);
     $('searchChapter').disabled = true;
     try {
-      const snapshot = corpusSnapshot;
-      const params = new URLSearchParams({
-        q: active.q,
-        field: active.field,
-        page: String(requestedPage),
-        page_size: '50',
-        chapter: selectedChapter,
-        snapshot,
-      });
-      const data = await search(params);
+      const data = await search(
+        { ...active, page: requestedPage, chapter: selectedChapter },
+        catalog,
+      );
       if (ticket !== version) return;
       page = data.page;
       pages = data.pages;
       $('searchStatus').textContent =
         `“${active.q}”命中 ${data.chapterCount.toLocaleString()} 篇、${data.globalTotal.toLocaleString()} 条记录。${selectedChapter ? '当前篇章：' : ''}显示 ${data.start}–${data.end} / ${data.total.toLocaleString()} 条。`;
       $('searchPage').textContent = `${page} / ${pages} 页`;
-      $('searchChapter').replaceChildren(node('option', `全部命中篇章（${data.chapterCount} 篇）`));
+      $('searchChapter').replaceChildren(
+        make('option', '', `全部命中篇章（${data.chapterCount} 篇）`),
+      );
       $('searchChapter').firstChild.value = '';
       for (const chapter of data.chapters) {
-        const o = node(
+        const o = make(
           'option',
+          '',
           `${chapter.eventName} / ${chapter.code} ${chapter.title} ${chapter.tag} · ${chapter.count} 条`,
         );
         o.value = chapter.id;
@@ -166,26 +150,30 @@ export function initCorpusSearch(navigate) {
       const resultQuery = data.query;
       for (const record of data.results) {
         if (record.chapter !== previousChapter) {
-          const h = node(
+          const h = make(
             'h3',
-            `${record.eventName} · ${record.code} ${record.title} ${record.tag}`,
             'searchGroup',
+            `${record.eventName} · ${record.code} ${record.title} ${record.tag}`,
           );
           $('results').append(h);
           previousChapter = record.chapter;
         }
-        const button = node('button', undefined, 'result');
+        const button = make('button', 'result');
         button.type = 'button';
-        const resultHead = node('span', undefined, 'resultHead');
+        const resultHead = make('span', 'resultHead');
         resultHead.append(
-          node('small', `段落 #${record.index} · 源行 ${record.sourceId ?? '—'} · ${record.kind}`),
+          make(
+            'small',
+            '',
+            `段落 #${record.index} · 源行 ${record.sourceId ?? '—'} · ${record.kind}`,
+          ),
           createIcon('arrow-up-right'),
         );
         button.append(resultHead);
-        const speaker = node('strong');
+        const speaker = make('strong');
         highlighted(speaker, record.speaker || '无发言标签', active.q);
         button.append(speaker);
-        const text = node('p');
+        const text = make('p');
         const hit = record.text.toLocaleLowerCase().indexOf(active.q.toLocaleLowerCase());
         const start = Math.max(0, hit - 45);
         highlighted(
@@ -196,15 +184,15 @@ export function initCorpusSearch(navigate) {
           active.q,
         );
         button.append(text);
-        const path = node('small', `${record.member}\n${record.pointer}`, 'searchSource');
+        const path = make('small', 'searchSource', `${record.member}\n${record.pointer}`);
         button.append(path);
         button.onclick = () => navigate(record.chapter, record.index, resultQuery, button);
-        const hitCard = node('article', undefined, 'searchHit');
-        hitCard.append(button, contextPanel(record, resultQuery, snapshot));
+        const hitCard = make('article', 'searchHit');
+        hitCard.append(button, contextPanel(record, resultQuery));
         $('results').append(hitCard);
       }
       if (!data.total)
-        $('results').append(node('p', '没有匹配记录。可换个关键词或检索字段。', 'hint'));
+        $('results').append(make('p', 'hint', '没有匹配记录。可换个关键词或检索字段。'));
       pager();
     } catch (error) {
       if (ticket !== version) return;

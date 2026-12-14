@@ -4,8 +4,9 @@ const readingPositionKey = (snapshotId) => 'terra-reading-position-' + snapshotI
 export function stepReadingIndex(indices, current, direction) {
   if (!indices.length) return null;
   if (!Number.isInteger(current)) return indices[0];
-  const ordered = direction > 0 ? indices : indices.slice().reverse();
-  return ordered.find((index) => (direction > 0 ? index > current : index < current)) ?? null;
+  return direction > 0
+    ? (indices.find((index) => index > current) ?? null)
+    : (indices.findLast((index) => index < current) ?? null);
 }
 
 export function resolveReadingPosition(
@@ -110,7 +111,7 @@ function firstRowAfter(rows, edge) {
   return low;
 }
 
-export function readingIndexAt(rows, edge) {
+function readingIndexAt(rows, edge) {
   if (!rows.length) return null;
   const index = Math.min(firstRowAfter(rows, edge), rows.length - 1);
   return Number(rows[index].dataset.readingIndex);
@@ -217,7 +218,7 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
   function refresh() {
     clearTimeout(timer);
     timer = undefined;
-    rows = [...main.querySelectorAll('#content [data-reading-index]')];
+    rows = main.querySelectorAll('#content [data-reading-index]');
     progress.hidden = !rows.length || !isProse();
     if (!progress.hidden) updateProgress();
   }
@@ -387,9 +388,8 @@ export function initReadingSession({
   function capturePosition() {
     if (main.scrollTop === 0) return { scrollTop: 0 };
     const edge = main.getBoundingClientRect().top;
-    const row = [...main.querySelectorAll('.line')].find(
-      (el) => el.getBoundingClientRect().bottom > edge,
-    );
+    const rows = main.querySelectorAll('.line');
+    const row = rows[firstRowAfter(rows, edge)];
     return row
       ? { row, offset: row.getBoundingClientRect().top - edge }
       : { scrollTop: main.scrollTop };
@@ -571,9 +571,9 @@ export function initReadingSession({
     if (editing) return;
     if (!['ArrowUp', 'ArrowDown'].includes(event.key) || isLoading()) return;
     if (target instanceof Element && target.closest('button,a,summary,[role="button"]')) return;
-    const rows = [...document.querySelectorAll('#content .line[data-reading-index]')];
+    const rows = document.querySelectorAll('#content .line[data-reading-index]');
     if (!rows.length) return; // Source JSON and an empty filter keep normal browser keys.
-    const indices = rows.map((row) => Number(row.dataset.readingIndex));
+    const indices = Array.from(rows, (row) => Number(row.dataset.readingIndex));
     const index = stepReadingIndex(
       indices,
       getSelected()?.index,

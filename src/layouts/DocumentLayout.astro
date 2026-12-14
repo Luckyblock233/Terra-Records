@@ -70,17 +70,13 @@ const { page, title, description, headings } = Astro.props;
     margin-top: 32px;
     padding-top: 24px;
     border-top: 1px solid var(--border);
+    font-size: var(--text-sm);
   }
   .documentPage {
     display: grid;
     grid-template-columns: 190px minmax(0, 1fr);
     align-items: start;
     gap: 64px;
-    background: repeating-linear-gradient(
-      90deg,
-      transparent 0 calc(12.5% - 1px),
-      var(--grid-ink) calc(12.5% - 1px) 12.5%
-    );
   }
   .documentContents {
     position: sticky;
@@ -164,15 +160,6 @@ const { page, title, description, headings } = Astro.props;
     border-radius: 4px;
     background: var(--surface);
   }
-  footer {
-    display: flex;
-    justify-content: space-between;
-    gap: 24px;
-    margin-top: 44px;
-    padding-top: 24px;
-    border-top: 1px solid var(--border);
-    font-size: var(--text-sm);
-  }
   @media (max-width: 1000px) {
     .documentPage {
       gap: 32px;
@@ -201,9 +188,6 @@ const { page, title, description, headings } = Astro.props;
     }
     .documentBody {
       padding-top: 28px;
-    }
-    .prose {
-      font-size: var(--text-body);
     }
   }
 </style>

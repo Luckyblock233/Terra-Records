@@ -11,14 +11,12 @@ import {
   ZoomIn,
 } from '@lucide/astro';
 import '../../features/scenes/scene-cast.css';
-
-const { id = 'storyScene', label = '正文场景' } = Astro.props;
 ---
 
-<section id={id} class="storyScene" aria-label={label} hidden>
+<section id="storyScene" class="storyScene" aria-label="正文场景" hidden>
   <div class="storySceneToolbar">
     <button
-      id={`${id}Grip`}
+      id="storySceneGrip"
       class="iconButton sceneGrip"
       type="button"
       aria-label="移动场景浮窗"
@@ -29,7 +27,7 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
       <GripVertical class="uiIcon" />
     </button>
     <button
-      id={`${id}Placement`}
+      id="storyScenePlacement"
       class="uiButton scenePlacement"
       type="button"
       title="以浮窗显示场景"
@@ -40,19 +38,19 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
       <span data-control-label>浮窗</span>
     </button>
     <button
-      id={`${id}PortraitMode`}
+      id="storyScenePortraitMode"
       class="uiButton scenePortraitMode"
       type="button"
       aria-pressed="false"
       aria-label="全身立绘，切换到半身"
-      aria-controls={`${id}Cast`}
+      aria-controls="storySceneCast"
       title="切换全身和半身立绘"
     >
       <Scan class="uiIcon" />
       <span data-control-label>全身</span>
     </button>
     <button
-      id={`${id}Hide`}
+      id="storySceneHide"
       class="iconButton sceneHide"
       type="button"
       aria-label="退出图文"
@@ -63,7 +61,7 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
   </div>
   <div class="storySceneStage">
     <button
-      id={`${id}Open`}
+      id="storySceneOpen"
       class="storySceneFrame"
       type="button"
       aria-label="查看当前场景大图"
@@ -71,24 +69,24 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
       aria-controls="figureViewer"
       disabled
     >
-      <span id={`${id}Placeholder`} class="scenePlaceholder">
+      <span id="storyScenePlaceholder" class="scenePlaceholder">
         当前段落暂无明确画面
       </span>
       <span class="sceneZoomMark" aria-hidden="true">
         <ZoomIn class="uiIcon" />
       </span>
     </button>
-    <div id={`${id}Cast`} class="storySceneCast" aria-hidden="true"></div>
+    <div id="storySceneCast" class="storySceneCast" aria-hidden="true"></div>
   </div>
   <div
-    id={`${id}WindowTools`}
+    id="storySceneWindowTools"
     class="storySceneWindowTools"
     role="group"
     aria-label="场景浮窗大小"
     hidden
   >
     <button
-      id={`${id}Reset`}
+      id="storySceneReset"
       class="uiButton"
       type="button"
       aria-label="复位场景浮窗"
@@ -99,7 +97,7 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
     </button>
     <div class="storySceneSize">
       <button
-        id={`${id}Smaller`}
+        id="storySceneSmaller"
         class="iconButton"
         type="button"
         aria-label="缩小场景浮窗"
@@ -108,7 +106,7 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
         <Minus class="uiIcon" />
       </button>
       <button
-        id={`${id}Larger`}
+        id="storySceneLarger"
         class="iconButton"
         type="button"
         aria-label="放大场景浮窗"

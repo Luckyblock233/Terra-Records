@@ -85,11 +85,6 @@ select {
   background-size: 16px;
   background-repeat: no-repeat;
 }
-input[type='checkbox'],
-input[type='radio'] {
-  width: auto;
-  accent-color: var(--accent);
-}
 input:disabled,
 select:disabled {
   opacity: 0.55;
@@ -104,9 +99,6 @@ label {
   color: var(--muted);
   font-size: var(--text-sm);
   margin: 14px 0 8px;
-}
-label input {
-  margin-top: 7px;
 }
 small {
   display: block;
@@ -134,13 +126,12 @@ h4 {
   color: var(--gold);
   font-size: var(--text-sm);
 }
-.muted {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
+.muted,
 .hint {
   font-size: var(--text-sm);
   color: var(--muted);
+}
+.hint {
   line-height: 1.8;
 }
 .primary {
@@ -148,8 +139,7 @@ h4 {
   background: var(--accent);
   color: var(--bg);
 }
-.primary:enabled:hover,
-.button.primary:hover {
+.primary:enabled:hover {
   background: color-mix(in srgb, var(--accent) 85%, var(--text));
   color: var(--bg);
 }
@@ -165,16 +155,7 @@ h4 {
   scrollbar-gutter: auto;
 }
 .button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
   text-decoration: none;
-}
-.button.primary {
-  background: var(--accent);
-  color: var(--bg);
-  border-color: var(--accent);
 }
 .uiIcon {
   display: block;
@@ -184,6 +165,7 @@ h4 {
   stroke-width: 1.75;
   pointer-events: none;
 }
+.button,
 .uiButton,
 .uiLink {
   display: inline-flex;
@@ -234,9 +216,6 @@ h4 {
 label .uiSearchField {
   margin-block-start: 7px;
 }
-label .uiSearchField > input {
-  margin-block-start: 0;
-}
 .uiDisclosure {
   cursor: pointer;
   display: flex;
@@ -255,15 +234,6 @@ label .uiSearchField > input {
 details[open] > .uiDisclosure > .uiIcon:last-child {
   transform: rotate(180deg);
 }
-input[type='range'] {
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  box-shadow: none;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
 .iconButton {
   display: inline-flex;
   align-items: center;
@@ -271,30 +241,6 @@ input[type='range'] {
   width: 40px;
   height: 40px;
   padding: 8px;
-}
-.uiSwitch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.uiSwitchTrack {
-  display: block;
-  flex: 0 0 36px;
-  width: 36px;
-  height: 20px;
-  color: var(--switch-off);
-  pointer-events: none;
-}
-.uiSwitchTrack circle {
-  fill: var(--surface);
-}
-[role='switch'][aria-checked='true'] .uiSwitchTrack {
-  color: var(--accent);
-}
-[role='switch'][aria-checked='true'] .uiSwitchTrack circle {
-  transform: translateX(16px);
-  fill: var(--bg);
 }
 :root[data-theme='light'] .themeSun,
 :root:not([data-theme='light']) .themeMoon {
@@ -304,8 +250,7 @@ input[type='range'] {
   button,
   .button,
   input,
-  select,
-  .uiSwitchTrack {
+  select {
     transition:
       background-color 160ms ease-out,
       border-color 160ms ease-out,
@@ -314,13 +259,16 @@ input[type='range'] {
   .uiDisclosure > .uiIcon:last-child {
     transition: transform 160ms ease-out;
   }
-  .uiSwitchTrack circle {
-    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
 }
 .pageShell {
   min-height: calc(100dvh - var(--app-header-height));
   padding: 48px max(28px, calc((100vw - 1160px) / 2)) 64px;
+  background: repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(12.5% - 1px),
+      var(--grid-ink) calc(12.5% - 1px) 12.5%
+    )
+    var(--bg);
 }
 .visuallyHidden {
   position: absolute;

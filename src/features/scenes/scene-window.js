@@ -32,14 +32,13 @@ export function initSceneWindow({
   panel,
   workspace,
   scrollArea,
-  windowViewport = (rect) => rect,
-  resizeWith = [],
   storageKey,
   changeReadingLayout,
   onGeometryChange,
 }) {
   const control = (suffix) => $(panel.id + suffix);
   const readingBox = scrollArea.querySelector('#content');
+  const mobileBar = $('mobileReaderBar');
   const toolbar = panel.querySelector('.storySceneToolbar');
   const placement = control('Placement');
   const grip = control('Grip');
@@ -71,12 +70,15 @@ export function initSceneWindow({
 
   function render() {
     if (!floating || panel.hidden || !workspace.getClientRects().length) return position;
-    const rect = windowViewport(workspace.getBoundingClientRect());
+    const rect = workspace.getBoundingClientRect();
+    const railWidth = parseFloat(
+      getComputedStyle(workspace).getPropertyValue('--reader-rail-width'),
+    );
     const bounds = {
-      left: rect.left + 12,
+      left: rect.left + (railWidth || 0) + 12,
       top: rect.top + 10,
       right: rect.right - 12,
-      bottom: rect.bottom - 8,
+      bottom: rect.bottom - mobileBar.offsetHeight - 8,
     };
     const maxHeight = Math.max(1, bounds.bottom - bounds.top);
     const readingWidth = readingBox.getBoundingClientRect().width;
@@ -180,7 +182,7 @@ export function initSceneWindow({
 
   applyPlacement();
   const resizeObserver = new ResizeObserver(render);
-  for (const element of [workspace, scrollArea, readingBox, panel, ...resizeWith])
+  for (const element of [workspace, scrollArea, readingBox, panel, mobileBar])
     resizeObserver.observe(element);
   return {
     refresh() {

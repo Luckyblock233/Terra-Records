@@ -1,10 +1,10 @@
-import { siteUrl } from '../../lib/static-data.js';
+import { readChapter, readData } from '../../lib/static-data.js';
 import { initReaderNavigation, showView } from './navigation.js';
 import { createCharacterMatcher } from './character-mentions.js';
 import { initChapterCatalog } from '../catalog/chapter-catalog.js';
-import { initCorpusSearch, setSearchSnapshot } from '../search/corpus-search.js';
+import { initCorpusSearch } from '../search/corpus-search.js';
 import { initOperatorLibrary } from '../operators/operator-library.js';
-import { legacyOperatorPath, operatorPagePath } from '../../lib/routes.js';
+import { legacyOperatorPath, operatorPagePath, sitePath } from '../../lib/routes.js';
 import { initFigureViewer } from '../figures/figure-viewer.js';
 import { initRecordReader } from '../operators/record-reader.js';
 import {
@@ -14,12 +14,11 @@ import {
   recordReaderRequest,
 } from '../operators/operator-records.js';
 import { initReaderScenePreview } from '../scenes/scene-preview.js';
-import { createIcon } from '../../lib/ui-controls.js';
+import { createIcon, make } from '../../lib/ui-controls.js';
 import {
   appendStoryText,
   createStoryLine,
   hasStoryContent,
-  isReadingText,
   nicknameTag,
   plainStoryText as plain,
   storyChoiceDestination,
@@ -39,12 +38,6 @@ const readingMain = workspace.querySelector('main');
 const recordRequest = workspace.hasAttribute('data-record-reader')
   ? recordReaderRequest(location.hash)
   : null;
-const make = (tag, cls, text) => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-};
 let catalog,
   findCharacterMentions,
   current,
@@ -63,7 +56,6 @@ let searchHighlight = '';
 let searchReturn;
 let readerReturn;
 let resumePosition = null;
-let dataBase = 'data';
 function updateSearchHighlight() {
   $('searchHighlightBar').hidden = !searchHighlight;
   $('searchHighlightLabel').textContent = searchHighlight
@@ -75,11 +67,6 @@ function toast(s) {
   $('toast').style.display = 'block';
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => ($('toast').style.display = 'none'), 3000);
-}
-async function json(url) {
-  const r = await fetch(siteUrl(url));
-  if (!r.ok) throw Error(`${r.status} ${await r.text()}`);
-  return r.json();
 }
 function renderContent() {
   if (!current) return;
@@ -120,7 +107,6 @@ function renderContent() {
   }
   let count = 0;
   const findMentions = (text) => findCharacterMentions(text, current.meta.speakers);
-  const openMention = (target, button) => operatorLibrary.show(target, button);
   function matchesQuery(source) {
     if (source.toLocaleLowerCase().includes(needle)) return true;
     if (!playerName || !source.includes(nicknameTag)) return false;
@@ -139,11 +125,10 @@ function renderContent() {
       openSpeaker: (label) =>
         operatorLibrary.show({ speaker: l.speaker, line: l, chapter: current }, label),
       findMentions,
-      openMention,
+      openMention: operatorLibrary.show,
     });
     if (selected?.index === l.index) row.classList.add('selected');
     row.id = 'line-' + l.index;
-    if (isReadingText(l)) row.dataset.readingIndex = l.index;
     row.tabIndex = 0;
     if (l.kind === 'choice') {
       for (const { label, target } of storyChoices(l)) {
@@ -301,7 +286,7 @@ async function navigate(
   if (!byId.has(id)) return;
   if (recordRequest && !recordParts.some((chapter) => chapter.id === id)) {
     window.open(
-      siteUrl(`reader/#${id}${Number.isInteger(index) ? `/${index}` : ''}`),
+      sitePath(`reader/#${id}${Number.isInteger(index) ? `/${index}` : ''}`),
       '_blank',
       'noopener',
     );
@@ -316,7 +301,7 @@ async function navigate(
   const version = ++request;
   loadingChapter = true;
   try {
-    const c = await json(`${dataBase}/chapters/${id}.json`);
+    const c = await readChapter(id);
     if (version !== request) return;
     current = c;
     selected = null;
@@ -333,10 +318,10 @@ async function navigate(
     $('find').value = '';
     renderChapterContext(c.meta);
     renderChapterNotes(c);
-    renderContent();
     if (Number.isInteger(index) && index >= 0 && index < c.lines.length)
       jump(index, { preserveLocation, fromScroll });
     else {
+      renderContent();
       readingMain.scrollTop = 0;
       if (!recordRequest && !preserveLocation)
         history.replaceState(null, '', location.pathname + '#' + id);
@@ -453,15 +438,15 @@ function pushReaderLocation(hash) {
   rememberReaderEntry();
   history.pushState(null, '', location.pathname + hash);
 }
-function openPage(view, push = true) {
+function showSearch(push) {
   readingProgress.flush();
-  if (push && view === 'search' && isReading() && current) {
+  if (push && isReading() && current) {
     readerReturn = { address: location.href, chapter: current, scrollTop: readingMain.scrollTop };
   }
-  if (push) pushReaderLocation('#' + view);
+  if (push) pushReaderLocation('#search');
   request++;
   loadingChapter = false;
-  showView(view);
+  showView('search');
 }
 function showCurrentReader() {
   showView('reader');
@@ -486,7 +471,7 @@ function resumeReader() {
   if (resumePosition) navigate(resumePosition.chapterId, resumePosition.index, resumePosition);
 }
 function openSearch(query = '', field = 'all', push = true) {
-  openPage('search', push);
+  showSearch(push);
   searchReturn = null;
   const params = new URLSearchParams();
   if (query) params.set('q', query);
@@ -515,7 +500,7 @@ function openSearchResult(id, index, query, button = document.activeElement) {
 }
 function openSearchFromUrl() {
   if (searchReturn?.url === location.href) {
-    openPage('search', false);
+    showSearch(false);
     const target = searchReturn.button;
     (target?.isConnected ? target : $('searchTitle')).focus({ preventScroll: true });
     $('searchView').scrollTop = searchReturn.scrollTop;
@@ -532,7 +517,7 @@ function openRecordChapter(id, index, options = {}) {
 }
 const operatorLibrary = initOperatorLibrary(
   () => catalog,
-  (id, index, _speaker, trigger) => {
+  (id, index, trigger) => {
     if (recordRequest) return navigate(id, index);
     if (openRecordChapter(id, index, { trigger })) return;
     readingProgress.flush();
@@ -612,7 +597,7 @@ function restoreHistory() {
   const route = speakerRouteFromUrl();
   if (route) return openSpeakerFromUrl(route);
   operatorLibrary.close(false);
-  if (hash === '#home') return location.assign(siteUrl(''));
+  if (hash === '#home') return location.assign(sitePath());
   if (!hash || hash === '#reader') return resumeReader();
   if (hash === '#search') return openSearchFromUrl();
   if (!byId.has(hash.slice(1).split('/')[0])) return;
@@ -639,7 +624,6 @@ if (!recordRequest) {
       historyTimer = setTimeout(restoreHistory, 0);
     });
   }
-  initCorpusSearch(openSearchResult);
 }
 $('clearSearchHighlight').onclick = () => {
   searchHighlight = '';
@@ -647,11 +631,10 @@ $('clearSearchHighlight').onclick = () => {
   if (selected) $('line-' + selected.index)?.focus({ preventScroll: true });
 };
 async function loadReader() {
-  dataBase = 'data';
-  catalog = await json(dataBase + '/catalog.json');
+  catalog = await readData('data/catalog.json');
   findCharacterMentions = createCharacterMatcher(catalog);
   window.dispatchEvent(new Event('archive:catalog'));
-  setSearchSnapshot(catalog.snapshot.id);
+  if (!recordRequest) initCorpusSearch(openSearchResult, catalog);
   for (const event of catalog.events) eventsById.set(event.id, event);
   for (const chapter of catalog.chapters) {
     byId.set(chapter.id, chapter);

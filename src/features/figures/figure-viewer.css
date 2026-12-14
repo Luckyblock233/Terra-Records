@@ -89,15 +89,7 @@ dialog.figureViewer {
   outline: 2px solid var(--viewer-accent);
   outline-offset: -2px;
 }
-.figureViewer summary {
-  cursor: pointer;
-  list-style: none;
-}
-.figureViewer summary::-webkit-details-marker {
-  display: none;
-}
 .figureViewerActions a {
-  display: inline-flex;
   gap: 5px;
 }
 #figureViewerClose {

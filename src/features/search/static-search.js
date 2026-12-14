@@ -1,13 +1,23 @@
-import { readData, siteUrl } from '../../lib/static-data.js';
-import { contextLines } from './search-engine.js';
+import { readChapter } from '../../lib/static-data.js';
 let worker,
   sequence = 0;
 const pending = new Map();
-async function chapter(id) {
-  return readData(`data/chapters/${encodeURIComponent(id)}.json`);
-}
-export async function search(params) {
+export async function search(params, catalog) {
+  let directory;
   if (!worker) {
+    // Reuse the reader's directory without cloning large lists of speakers or operators.
+    directory = {
+      snapshot: catalog.snapshot.id,
+      events: catalog.events,
+      chapters: catalog.chapters.map(({ id, eventId, code, title, tag, member }) => ({
+        id,
+        eventId,
+        code,
+        title,
+        tag,
+        member,
+      })),
+    };
     worker = new Worker(new URL('./search-worker.js', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
       const p = pending.get(data.id);
@@ -25,15 +35,14 @@ export async function search(params) {
   const result = await new Promise((resolve, reject) => {
     const id = ++sequence;
     pending.set(id, { resolve, reject });
-    worker.postMessage({
-      id,
-      base: new URL(siteUrl('data/'), location.origin).href,
-      params: Object.fromEntries(params),
-    });
+    worker.postMessage({ id, directory, params });
   });
   const docs = new Map(
     await Promise.all(
-      [...new Set(result.results.map((r) => r.chapter))].map(async (id) => [id, await chapter(id)]),
+      [...new Set(result.results.map((r) => r.chapter))].map(async (id) => [
+        id,
+        await readChapter(id),
+      ]),
     ),
   );
   result.results = result.results.map((r) => {
@@ -41,11 +50,4 @@ export async function search(params) {
     return { ...r, sourceId: line.sourceId, pointer: line.pointer, kind: line.kind };
   });
   return result;
-}
-export async function context(params) {
-  return contextLines(
-    await chapter(params.get('chapter')),
-    Number(params.get('index')),
-    Number(params.get('radius')),
-  );
 }

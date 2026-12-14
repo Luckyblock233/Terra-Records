@@ -1,3 +1,5 @@
+@import './archive-motion.css';
+
 .archiveDirectory {
   --archive-entry-offset: translateX(-64px);
   --catalog-gutter: clamp(18px, 2.5vw, 32px);

@@ -1,4 +1,4 @@
-import { readData } from '../../lib/static-data.js';
+import figureSource from '../../../config/figure-source.json' with { type: 'json' };
 
 const missingFigure = { status: 'missing', message: '固定资源快照中未找到精确对应的立绘。' };
 
@@ -61,8 +61,8 @@ async function readFigurePaths() {
 }
 
 function loadFigureCatalog() {
-  catalogPromise ??= Promise.all([readData('figure-source.json'), readFigurePaths()])
-    .then(([source, listing]) => createFigureCatalog(source, listing))
+  catalogPromise ??= readFigurePaths()
+    .then((listing) => createFigureCatalog(figureSource, listing))
     .catch((error) => {
       catalogPromise = undefined;
       throw error;

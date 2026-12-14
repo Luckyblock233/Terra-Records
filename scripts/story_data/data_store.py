@@ -1,6 +1,7 @@
-"""Select immutable reader datasets through a small, atomically written pointer."""
+"""Shared paths, checksums and readers for generated data and legacy snapshots."""
 
 from pathlib import Path
+import hashlib
 import json
 import re
 
@@ -12,6 +13,14 @@ ACTIVE = ROOT / "data/active-reader.json"
 
 def read_json(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as file:
+        while block := file.read(1024 * 1024):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def projection_dir(root):
@@ -38,13 +47,3 @@ def dataset_dir(snapshot=""):
         if catalog.is_file() and read_json(catalog)["snapshot"]["id"] == snapshot:
             return directory
     raise ValueError("此数据快照不可用，请刷新阅读器")
-
-
-def descriptor():
-    base = dataset_dir()
-    catalog = read_json(base / "catalog.json")
-    return {
-        "snapshot": catalog["snapshot"],
-        "dataBase": base.relative_to(ROOT).as_posix(),
-        "chapters": len(catalog["chapters"]),
-    }

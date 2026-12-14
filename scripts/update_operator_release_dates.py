@@ -3,15 +3,11 @@
 from collections import defaultdict
 from datetime import date
 from html import unescape
-from pathlib import Path
-from tempfile import NamedTemporaryFile
 from urllib.parse import urlencode
-import json
-import os
 import unicodedata
 
 from story_data.data_store import ROOT, projection_dir, read_json
-from story_data.data_updates import UpdateError, fetch_json
+from story_data.data_updates import UpdateError, fetch_json, report_update, write_snapshot
 
 API = "https://prts.wiki/api.php"
 PAGE = "干员上线时间一览"
@@ -82,20 +78,6 @@ def matching_dates(operators, source):
     return matched
 
 
-def write_snapshot(path, data):
-    temporary = NamedTemporaryFile(
-        mode="w", encoding="utf-8", newline="\n", dir=path.parent, delete=False
-    )
-    candidate = Path(temporary.name)
-    try:
-        with temporary:
-            json.dump(data, temporary, ensure_ascii=False, indent=2)
-            temporary.write("\n")
-        candidate.replace(path)
-    finally:
-        candidate.unlink(missing_ok=True)
-
-
 def update_release_dates(root=ROOT, get_json=fetch_json):
     path = root / "config/operator-release-dates.json"
     lock = read_json(root / "config/data-source.json")
@@ -128,12 +110,4 @@ def update_release_dates(root=ROOT, get_json=fetch_json):
 
 
 if __name__ == "__main__":
-    result = update_release_dates()
-    details = json.dumps(result, ensure_ascii=False)
-    print(details)
-    if os.environ.get("GITHUB_OUTPUT"):
-        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-            output.write(f"changed={str(result['changed']).lower()}\n")
-    if os.environ.get("GITHUB_STEP_SUMMARY"):
-        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-            summary.write(f"干员实装日期检查结果\n\n```json\n{details}\n```\n")
+    report_update(update_release_dates(), "干员实装日期检查结果")

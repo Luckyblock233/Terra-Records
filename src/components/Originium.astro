@@ -40,7 +40,6 @@ const viewBox = '0 0 ' + originiumSize + ' ' + originiumSize;
     overflow="visible"
     aria-hidden="true"
     focusable="false"
-    data-originium-body
   >
     <polygon points={outline} fill={paint('core')} stroke="none" opacity="0" data-originium-core />
     <g class="originiumRimBase" opacity={originiumIdleLighting.rimOpacity}>
@@ -94,7 +93,7 @@ const viewBox = '0 0 ' + originiumSize + ' ' + originiumSize;
         0,
         reactsToWordmark ? wordmarkArcSpread : originiumIdleLighting.arcSpread,
       )}
-      data-originium-light
+      data-originium-light={reactsToWordmark || undefined}
     >
       <stop stop-color="white" />
       <stop offset=".25" stop-color="white" stop-opacity=".94" />
@@ -139,27 +138,33 @@ const viewBox = '0 0 ' + originiumSize + ' ' + originiumSize;
           <stop offset=".9" stop-color="white" stop-opacity=".12" />
           <stop offset="1" stop-color="white" stop-opacity="0" />
         </radialGradient>
+        <mask
+          id={`${idPrefix}-engraving-mask`}
+          maskUnits="userSpaceOnUse"
+          x={-bleed}
+          y={-bleed}
+          width={lightSize}
+          height={lightSize}
+          style="mask-type:alpha"
+        >
+          <!-- Keep the moving reflection inside the stone, clear of the orbiting arc. -->
+          <polygon
+            points={pointsAt(0.93)}
+            stroke="none"
+            fill={paint('wordmark-light')}
+            opacity=".7"
+          />
+        </mask>
+        <filter id={`${idPrefix}-engraving`} color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation="2.7" result="bloom" />
+          <feGaussianBlur in="SourceGraphic" stdDeviation=".85" result="facets" />
+          <feMerge>
+            <feMergeNode in="bloom" />
+            <feMergeNode in="facets" />
+          </feMerge>
+        </filter>
       </>
     )}
-    <mask
-      id={`${idPrefix}-engraving-mask`}
-      maskUnits="userSpaceOnUse"
-      x={-bleed}
-      y={-bleed}
-      width={lightSize}
-      height={lightSize}
-      style="mask-type:alpha"
-    >
-      <!-- Keep the moving reflection inside the stone, clear of the orbiting arc. -->
-      {reactsToWordmark && (
-        <polygon
-          points={pointsAt(0.93)}
-          stroke="none"
-          fill={paint('wordmark-light')}
-          opacity=".7"
-        />
-      )}
-    </mask>
     <mask
       id={`${idPrefix}-arc`}
       maskUnits="userSpaceOnUse"
@@ -192,14 +197,6 @@ const viewBox = '0 0 ' + originiumSize + ' ' + originiumSize;
       <feMerge>
         <feMergeNode in="bloom" />
         <feMergeNode in="nearGlow" />
-      </feMerge>
-    </filter>
-    <filter id={`${idPrefix}-engraving`} color-interpolation-filters="sRGB">
-      <feGaussianBlur stdDeviation="2.7" result="bloom" />
-      <feGaussianBlur in="SourceGraphic" stdDeviation=".85" result="facets" />
-      <feMerge>
-        <feMergeNode in="bloom" />
-        <feMergeNode in="facets" />
       </feMerge>
     </filter>
   </defs>
@@ -240,8 +237,23 @@ const viewBox = '0 0 ' + originiumSize + ' ' + originiumSize;
       </g>
     </g>
   )}
-  {!reactsToWordmark && (
-    <g class="originiumRimBase" opacity=".1">
+  {reactsToWordmark ? (
+    <g
+      clip-path={paint('silhouette')}
+      mask={paint('engraving-mask')}
+      opacity="0"
+      data-originium-engravings
+    >
+      <g
+        filter={paint('engraving')}
+        stroke={paint('facet-light')}
+        style="opacity:var(--originium-opacity)"
+      >
+        <use href={`#${idPrefix}-etching-lines`} />
+      </g>
+    </g>
+  ) : (
+    <g opacity=".1">
       <polygon points={rim} stroke-width="1.15" opacity=".12" style="stroke:var(--lens-glow)" />
       <polygon
         points={rim}
@@ -252,25 +264,7 @@ const viewBox = '0 0 ' + originiumSize + ' ' + originiumSize;
       />
     </g>
   )}
-  <g
-    clip-path={paint('silhouette')}
-    mask={paint('engraving-mask')}
-    opacity="0"
-    data-originium-engravings
-  >
-    <g
-      filter={paint('engraving')}
-      stroke={reactsToWordmark ? paint('facet-light') : 'currentColor'}
-      style="opacity:var(--originium-opacity)"
-    >
-      <use href={`#${idPrefix}-etching-lines`} />
-    </g>
-  </g>
-  <g
-    class="originiumRimArc"
-    mask={paint('arc')}
-    opacity={reactsToWordmark ? 0.68 : originiumIdleLighting.arcOpacity}
-  >
+  <g mask={paint('arc')} opacity={reactsToWordmark ? 0.68 : originiumIdleLighting.arcOpacity}>
     <polygon
       points={rim}
       stroke-width="4.6"

@@ -1,8 +1,3 @@
-aside {
-  padding: 25px 20px;
-  overflow-y: auto;
-  background: var(--panel);
-}
 details {
   margin: 14px 0;
   border: 1px solid var(--border);
@@ -10,7 +5,6 @@ details {
   font-size: var(--text-sm);
 }
 summary {
-  cursor: pointer;
   color: var(--muted);
 }
 details p {
@@ -23,77 +17,7 @@ pre {
   font:
     var(--text-sm) / 1.6 Consolas,
     monospace;
-  color: #b3c9cb;
-}
-article.line {
-  position: relative;
-  border-left: 2px solid transparent;
-  padding: 15px 18px;
-  margin: 3px 0;
-  cursor: pointer;
-  border-radius: 3px;
-}
-article.line:hover {
-  background: #192329;
-}
-.line.selected {
-  background: #1f2c2c;
-  border-left-color: var(--accent);
-}
-.line .lineHead {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  font-size: var(--text-sm);
-  color: var(--muted);
-  margin-bottom: 5px;
-}
-.line .speakerName {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--accent);
-}
-.line p {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: var(--text-body);
-  line-height: 2;
-}
-.line.narration p {
-  color: #b5c0c3;
-}
-.line.command,
-.line.branch {
-  border: 1px dashed var(--border);
-  background: #131c21;
-}
-.line.command p,
-.line.branch p {
-  font: var(--text-sm) / 1.7 Consolas;
-  color: var(--muted);
-}
-.line.choice {
-  border: 1px solid #4a4934;
-  background: #24271f;
-}
-.choice button {
-  margin: 5px;
-  max-width: 100%;
-  text-align: left;
-  border-color: #4a4934;
-}
-.result {
-  display: block;
-  width: 100%;
-  text-align: left;
-  margin: 8px 0;
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-.result small {
-  font-size: var(--text-sm);
-  letter-spacing: 0;
+  color: var(--code);
 }
 .empty {
   padding: 60px 0;
@@ -101,20 +25,13 @@ article.line:hover {
   color: var(--muted);
   line-height: 2.5;
 }
-footer {
-  font-size: var(--text-sm);
-  color: var(--muted);
-  border-top: 1px solid var(--border);
-  padding: 20px 0;
-  margin-top: 25px;
-}
 #toast {
   position: fixed;
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--accent);
-  color: #15251a;
+  color: var(--bg);
   padding: 10px 20px;
   border-radius: 5px;
   display: none;
@@ -123,4 +40,25 @@ footer {
 mark {
   background: #66572c;
   color: #fff0b9;
+}
+:root[data-theme='light'] mark {
+  background: #ecdba5;
+  color: #463d21;
+}
+.searchHighlightBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin: 12px 0;
+  border: 1px solid var(--choice-border);
+  border-radius: 5px;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: var(--text-sm);
+}
+.searchHighlightBar button {
+  padding: 5px 8px;
 }

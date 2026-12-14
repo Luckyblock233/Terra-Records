@@ -11,15 +11,9 @@ import {
   selectCatalogGroup,
 } from './catalog-groups.js';
 import { indexStoryChronology, undatedStoryYear } from './chronology.js';
-import { createIcon, decorateDisclosure, setSortDirection } from '../../lib/ui-controls.js';
+import { createIcon, decorateDisclosure, make, setSortDirection } from '../../lib/ui-controls.js';
 
 const $ = (id) => document.getElementById(id);
-function make(tag, className, text) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
-}
 
 function revealIn(scroller, target) {
   if (!target || !scroller.contains(target) || !scroller.clientHeight) return;

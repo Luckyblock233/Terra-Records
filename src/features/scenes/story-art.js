@@ -1,4 +1,4 @@
-export const storyArtworkLabels = { image: '插图', background: '背景' };
+const storyArtworkLabels = { image: '插图', background: '背景' };
 
 export function storyImageCue(line) {
   const prop = line.raw?.prop;

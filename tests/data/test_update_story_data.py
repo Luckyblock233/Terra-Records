@@ -65,6 +65,20 @@ class StoryReleaseTests(TestCase):
         self.assertFalse(update_lock(self.root, self.get_json)["changed"])
         self.assertEqual(before, self.path.read_bytes())
 
+    def test_busy_windows_lock_is_retried_and_preserved_on_failure(self):
+        before = self.path.read_bytes()
+        busy = PermissionError("Windows denied the rename")
+        busy.winerror = 5
+        with (
+            patch("story_data.data_updates.os.replace", side_effect=busy) as replace,
+            patch("story_data.data_updates.sleep"),
+        ):
+            with self.assertRaises(PermissionError):
+                update_lock(self.root, self.get_json)
+        self.assertEqual(replace.call_count, 3)
+        self.assertEqual(before, self.path.read_bytes())
+        self.assertEqual(list(self.path.parent.iterdir()), [self.path])
+
     def test_rate_limit_exhaustion_leaves_lock_unchanged(self):
         before = self.path.read_bytes()
         error = HTTPError(API + "/releases", 429, "rate limited", {"Retry-After": "1"}, None)

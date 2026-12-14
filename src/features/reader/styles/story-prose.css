@@ -1,10 +1,11 @@
 #readerView article.line {
+  position: relative;
+  cursor: pointer;
   padding: 8px 10px;
-  margin: 0;
-  border-radius: 0;
-  background: transparent;
-  border: 0;
   border-left: 1px solid var(--grid-ink);
+}
+.line:focus-visible {
+  outline-offset: -2px;
 }
 #readerView:has(#storyScene:not([hidden], [data-floating])) #content > .line > * {
   clip-path: var(--scene-line-clip, none);
@@ -15,8 +16,7 @@
   column-gap: 14px;
 }
 #readerView .line .lineHead {
-  display: block;
-  margin: 0;
+  font-size: var(--text-sm);
   line-height: 1.9;
   color: var(--muted);
 }
@@ -67,6 +67,7 @@
   padding-block: 12px;
 }
 #readerView .line p {
+  max-width: 65ch;
   margin: 0;
   font-family: var(--reading-font);
   font-size: var(--reading-size);
@@ -100,9 +101,18 @@
 }
 #readerView .line.command p,
 #readerView .line.branch p {
+  color: var(--muted);
   font:
-    var(--text-sm, 12px) / 1.7 Consolas,
+    var(--text-sm) / 1.7 Consolas,
     monospace;
+}
+.choice button {
+  margin: 5px;
+  border-color: var(--choice-border);
+}
+:root[data-density='compact'] .choice button {
+  margin: 2px 4px;
+  padding: 4px 9px;
 }
 :root[data-density='compact'] #readerView article.line {
   padding-block: 3px;

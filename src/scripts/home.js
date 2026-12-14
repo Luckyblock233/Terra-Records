@@ -9,7 +9,7 @@ import {
   frameUpperBodyFromAlpha,
   measurePortraitFraming,
 } from '../features/figures/portrait-framing.js';
-import { readData } from '../lib/static-data.js';
+import { readChapter, readData } from '../lib/static-data.js';
 import { createPageZoomDetector } from '../lib/page-zoom.js';
 import { initWordmarkMotion } from './wordmark-motion.js';
 
@@ -94,7 +94,9 @@ async function updateReadingCard() {
   const canResume = Boolean(chapter || (hasHistory && !readingChapters));
   readLabel.textContent = canResume ? '继续阅读' : '开始阅读';
   resumeLabel.textContent = canResume
-    ? chapter?.title || chapter?.chapterLabel || '从上次停留的位置继续'
+    ? chapter?.title ||
+      [chapter?.eventName, chapter?.code, chapter?.tag].filter(Boolean).join(' · ') ||
+      '从上次停留的位置继续'
     : firstVisitLabel;
 
   const eventName = chapter?.eventName !== chapter?.title ? (chapter?.eventName ?? '') : '';
@@ -120,7 +122,7 @@ async function updateReadingCard() {
   const index = position?.index ?? position?.anchorIndex;
   if (!chapter || !Number.isInteger(index)) return;
   try {
-    const { meta, lines } = await readData(`data/chapters/${encodeURIComponent(chapter.id)}.json`);
+    const { meta, lines } = await readChapter(chapter.id);
     if (request !== cardRequest || meta.sha256 !== chapter.sha256) return;
     const line = lines[index];
     if (line?.index !== index) return;
