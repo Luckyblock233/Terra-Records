@@ -217,7 +217,7 @@ function renderChapterNotes({ meta, brief, summary }) {
   $('noticeTitle').textContent = unreliable ? '分支跳转不可靠' : '分支说明';
   $('noticeDetail').textContent = unreliable
     ? '上游标记 OPTIONTRACE=false，已停用分支跳转。请在源 JSON 中核对。'
-    : '全部分支按原文件顺序展示，点击选项可跳转。';
+    : '本篇含分支选项，全部分支按原文件顺序展示，点击选项可跳转。';
 }
 function renderChapterContext(meta) {
   const siblings = recordRequest ? recordParts : chaptersByEvent.get(meta.eventId);
