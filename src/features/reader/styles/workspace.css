@@ -36,6 +36,15 @@ pre {
   border-radius: 5px;
   display: none;
   z-index: 20;
+  pointer-events: none;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+@media (max-width: 850px) {
+  #toast {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    font-size: var(--text-sm);
+  }
 }
 mark {
   background: #66572c;

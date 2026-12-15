@@ -1,0 +1,281 @@
+---
+import { ArrowLeft, BookOpen, List, RotateCcwClock, Trash } from '@lucide/astro';
+import ChapterEntries from './ChapterEntries.astro';
+import SearchField from '../ui/SearchField.astro';
+import '../../styles/archive-directory.css';
+import { readStoryCatalog } from '../../lib/story-catalog.js';
+import { operatorRecordIds } from '../../features/catalog/catalog-groups.js';
+
+const catalog = Astro.props.reader ? null : (await readStoryCatalog()).catalog;
+---
+
+<ChapterEntries />
+<dialog
+  id="readingHistory"
+  class="archiveDrawer archiveDirectory"
+  aria-labelledby="historyTitle"
+  data-snapshot-id={catalog?.snapshot.id}
+  data-snapshot-published-at={catalog?.snapshot.publishedAt}
+  data-record-ids={catalog ? [...operatorRecordIds(catalog)].join(' ') : undefined}
+>
+  <header class="catalogHeader">
+    <h2 id="historyTitle">
+      <RotateCcwClock class="uiIcon" />
+      阅读历史
+    </h2>
+    <button id="historyClose" type="button" class="uiButton" autofocus>
+      <ArrowLeft class="uiIcon" />
+      返回
+    </button>
+  </header>
+  <div class="historyFilter">
+    <SearchField
+      id="historySearch"
+      aria-label="查找阅读历史"
+      aria-controls="historyEntries"
+      placeholder="活动、篇名、代号"
+      autocomplete="off"
+    />
+    <select id="historyStatus" aria-label="阅读状态" aria-controls="historyEntries">
+      <option value="">全部</option>
+      <option value="reading">在读</option>
+      <option value="read">已读</option>
+    </select>
+  </div>
+  <div id="historyScroll" tabindex="0" role="region" aria-label="阅读记录">
+    <ol id="historyEntries"></ol>
+    <div id="historyEmpty" class="directoryEmpty" hidden>
+      <BookOpen class="uiIcon" />
+      <p role="status"></p>
+    </div>
+  </div>
+  <footer>
+    <p id="historyWarning" role="alert"></p>
+    <p id="historyResult" role="status"></p>
+    <button id="historyClear" type="button" class="uiButton uiButtonQuiet">
+      <Trash class="uiIcon" />
+      清空历史
+    </button>
+  </footer>
+</dialog>
+
+<template id="historyEntry">
+  <li class="historyEntry">
+    <div class="historyCover" aria-hidden="true">
+      <img alt="" loading="lazy" decoding="async" hidden />
+      <BookOpen class="uiIcon" />
+    </div>
+    <div class="historyDetails">
+      <div class="historyHeading">
+        <h3></h3>
+        <span class="historyState"></span>
+        <time></time>
+      </div>
+      <p class="historyChapter"></p>
+      <p class="historyProgress"></p>
+      <p class="historyNotice"></p>
+    </div>
+    <div class="historyActions">
+      <button type="button" class="uiButton" data-action="resume">
+        <BookOpen class="uiIcon" />
+        <span>继续阅读</span>
+      </button>
+      <button type="button" class="uiButton uiButtonQuiet" data-action="catalog">
+        <List class="uiIcon" />
+        <span>目录</span>
+      </button>
+      <button
+        type="button"
+        class="iconButton uiButtonQuiet"
+        data-action="remove"
+        aria-label="删除历史"
+      >
+        <Trash class="uiIcon" />
+      </button>
+    </div>
+    <ol class="catalogLedger" hidden></ol>
+  </li>
+</template>
+
+<script>
+  // Home and reader already own a history store. Other pages load it on first use.
+  if (['operators', 'acknowledgements'].includes(document.documentElement.dataset.page)) {
+    const { initSiteHistory } = await import('../../features/history/site-history.js');
+    initSiteHistory();
+  }
+</script>
+<style>
+  :global(html:has(#readingHistory[open])) {
+    overflow: hidden;
+  }
+  #readingHistory {
+    --directory-width: 720px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .historyFilter,
+  footer,
+  .historyActions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .historyFilter {
+    padding: 14px var(--catalog-gutter);
+    border-block-end: 1px solid var(--border);
+  }
+  #historyStatus {
+    width: auto;
+    min-width: 6em;
+  }
+  #historyScroll {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    outline-offset: -3px;
+  }
+  #historyEntries {
+    margin: 0;
+    padding-inline: var(--catalog-gutter);
+    list-style: none;
+  }
+  .historyEntry {
+    display: grid;
+    grid-template-columns: 20% minmax(0, 1fr);
+    gap: 12px 20px;
+    padding-block: 20px;
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+  .historyEntry + .historyEntry {
+    border-block-start: 1px solid var(--directory-line);
+  }
+  .historyEntry .catalogLedger {
+    grid-column: 1 / -1;
+    border-block-start: 1px solid var(--directory-line);
+  }
+  .historyEntry .catalogLedger :global(.catalogEntry:last-child) {
+    border-block-end: 0;
+  }
+  [data-action='catalog'][aria-expanded='true'] {
+    color: var(--accent);
+    background: var(--active);
+  }
+  .historyCover {
+    grid-row: 1 / 3;
+    display: grid;
+    place-items: center;
+    align-self: start;
+    width: 100%;
+    aspect-ratio: 5 / 6;
+    color: var(--muted);
+    background: var(--panel);
+    border-radius: var(--corner);
+    overflow: hidden;
+  }
+  .historyCover img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+  }
+  .historyCover img:not([hidden]) + :global(.uiIcon) {
+    display: none;
+  }
+  .historyHeading {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+  .historyHeading h3 {
+    margin: 0;
+    font: 750 1.125rem / 1.45 var(--display-font);
+  }
+  .historyHeading time {
+    margin-inline-start: auto;
+  }
+  .historyState,
+  .historyHeading time,
+  .historyProgress,
+  footer {
+    color: var(--muted);
+  }
+  .historyEntry[data-status='read'] .historyState {
+    color: var(--accent);
+  }
+  .historyEntry p {
+    margin: 6px 0 0;
+  }
+  .historyNotice,
+  #historyWarning {
+    color: var(--notice-text);
+  }
+  .historyActions {
+    align-self: end;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .historyActions .uiButton {
+    padding-inline: 9px;
+  }
+  [data-action='resume'] {
+    margin-inline-end: 8px;
+    color: var(--accent);
+    border-color: var(--line-accent);
+    background: var(--active);
+  }
+  [data-action='remove'],
+  #historyClear {
+    margin-inline-start: auto;
+  }
+  #historyClear {
+    flex: none;
+  }
+  footer {
+    max-height: 38dvh;
+    overflow: auto;
+    padding: 12px var(--catalog-gutter) max(12px, env(safe-area-inset-bottom));
+    background: var(--panel);
+    border-block-start: 1px solid var(--border);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+  footer p {
+    margin: 0;
+  }
+  footer p:empty,
+  .historyNotice:empty {
+    display: none;
+  }
+  @media (max-width: 580px) {
+    .historyEntry {
+      grid-template-columns: 23% minmax(0, 1fr);
+      gap: 10px 12px;
+      padding-block: 16px;
+    }
+    .historyCover {
+      grid-row: 1;
+    }
+    .historyActions {
+      grid-column: 1 / -1;
+    }
+    .historyActions .uiButton,
+    #historyClear {
+      gap: 5px;
+      padding-inline: 6px;
+    }
+    [data-action='resume'] {
+      margin-inline-end: 0;
+    }
+    .historyFilter {
+      padding-block: 10px;
+    }
+  }
+  @media (max-height: 540px) {
+    .historyFilter,
+    footer {
+      padding-block: 5px;
+    }
+  }
+</style>

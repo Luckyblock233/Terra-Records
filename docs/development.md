@@ -2,7 +2,7 @@
 
 Node.js 24+、npm、Python 3.10+。运行 `npm ci`、`npm run data:bootstrap`、`npm run dev`。生产校验运行 `npm test`、`python -m unittest discover -s tests -p "test_*.py"` 和 `npm run build`。使用 `npm run preview` 检查完整仓库子路径。
 
-提交 main 自动发布 GitHub Pages。剧情数据由 CI 按 config/data-source.json 重新下载并校验，不提交生成数据。阅读进度按剧情快照分别保存。
+提交 main 自动发布 GitHub Pages。剧情数据由 CI 按 config/data-source.json 重新下载并校验，不提交生成数据。阅读历史由浏览器保管，跨快照恢复依赖篇章 ID 和源文件 SHA-256。
 
 全站导航在 `src/components/SiteHeader.astro`，页面外壳和文档排版在 `src/layouts/`。阅读界面和干员资料组件分别位于 `src/components/reader/` 和 `src/components/operators/`。阅读交互及其样式在 `src/features/reader/`，目录、场景和搜索各有独立的功能目录。跨页面共用的变量和基础样式在 `src/styles/`。
 
@@ -11,6 +11,17 @@ Node.js 24+、npm、Python 3.10+。运行 `npm ci`、`npm run data:bootstrap`、
 `npm run format` 支持 Astro 组件。生产构建后运行 `node scripts/check-online.mjs`，检查页面导航、阅读控件、静态数据和部署子路径。
 
 更新 `config/figure-source.json` 的立绘快照后，可用 `python scripts/figures.py --path-list-from <资源仓库路径>` 从对应 Git 目录树重建 `config/figure-paths.txt`。资源仓库可用 `--filter=blob:none` 获取目录树。浏览器使用这份清单定位图片，PNG 仍从固定版本的上游仓库加载。
+
+## 阅读历史验收
+
+`npm test` 包括阅读位置、状态、旧键迁移和剧情组自动完成测试。使用真实数据构建后，还可以在能解析 `playwright` 包的环境中运行下面两个独立脚本。默认使用 Playwright 的 Chromium，也可用 `CHROME_PATH` 指定本机 Chrome 可执行文件。无需改动项目的运行依赖。
+
+```sh
+node tests/browser/history-storage.mjs
+node tests/browser/reading-history.mjs
+```
+
+前者用隔离的浏览器环境和真实 IndexedDB 事务测试双标签页、迁移、配额回滚及旧快照写入保护。后者默认在浏览器请求时读取本地 `dist/`，也可传入带子路径的预览地址作为参数。它会阻止第三方图片请求，外部资源可用性需另行检查。
 
 ## 正文人名白名单
 

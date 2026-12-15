@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { openHistory } from '../../src/features/history/history-store.js';
 import {
   firstFullyVisibleReadingIndex,
   initPlayerName,
   readReadingHistory,
   stepReadingIndex,
   resolveReadingPosition,
-  saveReadingPosition,
 } from '../../src/features/reader/reading-session.js';
 
 test('player names allow eight Han characters, sixteen ASCII letters or digits, or a mix', (t) => {
@@ -207,16 +207,17 @@ test('reading history uses the saved position and only the last chapter from leg
     delete globalThis.localStorage;
   }
 });
-test('selection is persisted immediately with snapshot and source hash',()=>{
-  let written;
-  globalThis.localStorage={setItem:(key,value)=>{written={key,value:JSON.parse(value)}}};
-  try {
-    saveReadingPosition('snapshot',chapters[1],9,14,-27);
-    assert.equal(written.key,'terra-reading-position-snapshot');
-    assert.equal(written.value.index,9);
-    assert.equal(written.value.anchorIndex,14);
-    assert.equal(written.value.anchorOffset,-27);
-    assert.equal(written.value.sourceHash,'hash-2');
-    assert.equal(written.value.chapterId,'two');
-  } finally {delete globalThis.localStorage}
+test('selection is persisted immediately with snapshot and source hash', async () => {
+  const snapshot = { id: '1'.repeat(64), publishedAt: '2026-01-01T00:00:00Z' };
+  const meta = { ...chapters[1], id:'a'.repeat(24), sha256:'b'.repeat(64), eventId:'group', title:'篇目' };
+  const store = await openHistory(snapshot, [meta]);
+  await store.save({ chapterId: meta.id, index: 9, anchorIndex: 14, anchorOffset: -27, percent: 61 });
+  const written = store.get(meta.id);
+  assert.equal(written.snapshotId, snapshot.id);
+  assert.equal(written.index,9);
+  assert.equal(written.anchorIndex,14);
+  assert.equal(written.anchorOffset,-27);
+  assert.equal(written.sourceHash, meta.sha256);
+  assert.equal(written.chapterId, meta.id);
+  assert.equal(store.latest().chapterId, meta.id);
 });

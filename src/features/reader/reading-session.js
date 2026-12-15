@@ -70,34 +70,17 @@ export function resolveReadingPosition(
   return { chapterId: initial, index: null };
 }
 
-export function readReadingHistory(snapshotId) {
+export function readReadingHistory(snapshotId, storage) {
   let last, previous;
   try {
+    storage ??= globalThis.localStorage;
     // Older versions kept the last chapter separately from the paragraph position.
-    last = localStorage.getItem(`terra-source-notes-${snapshotId}-last`);
-    previous = JSON.parse(localStorage.getItem(readingPositionKey(snapshotId)) || 'null');
+    last = storage.getItem(`terra-source-notes-${snapshotId}-last`);
+    previous = JSON.parse(storage.getItem(readingPositionKey(snapshotId)) || 'null');
   } catch {
     // A chapter-only entry can still be used if the saved position is malformed.
   }
   return { last, previous };
-}
-
-export function saveReadingPosition(snapshotId, meta, index, anchorIndex, anchorOffset) {
-  try {
-    localStorage.setItem(
-      readingPositionKey(snapshotId),
-      JSON.stringify({
-        chapterId: meta.id,
-        index,
-        anchorIndex,
-        anchorOffset,
-        sourceHash: meta.sha256,
-        updatedAt: new Date().toISOString(),
-      }),
-    );
-  } catch {
-    /* Reading remains available when site storage is disabled. */
-  }
 }
 
 function firstRowAfter(rows, edge) {
@@ -189,10 +172,23 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
     return main.getBoundingClientRect().top;
   }
 
-  function updateProgress() {
+  // The last sentence can already be visible while there is still blank padding below it.
+  // Use its actual edge so text size, docked artwork and mobile layout are all accounted for.
+  function atTextEnd() {
+    const last = rows[rows.length - 1];
+    return Boolean(
+      last && last.getBoundingClientRect().bottom <= main.getBoundingClientRect().bottom + 1,
+    );
+  }
+
+  function percentage(atEnd = atTextEnd()) {
     const max = main.scrollHeight - main.clientHeight;
-    const percent =
-      max > 1 ? Math.min(100, Math.max(0, Math.round((100 * main.scrollTop) / max))) : 100;
+    if (atEnd || max <= 1) return 100;
+    return Math.min(99, Math.max(0, Math.round((100 * main.scrollTop) / max)));
+  }
+
+  function updateProgress() {
+    const percent = percentage();
     bar.value = percent;
     label.textContent = `${percent}%`;
   }
@@ -205,14 +201,21 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
     return firstFullyVisibleReadingIndex(rows, viewport, floatingWindow);
   }
 
-  function flush() {
+  function flush(options = {}) {
     clearTimeout(timer);
     timer = undefined;
     if (!rows.length || !isTracking()) return;
-    if (main.scrollTop < 1) return saveAnchor(null);
+    const atEnd = atTextEnd();
+    const progressOptions = { ...options, atEnd };
+    if (main.scrollTop < 1) return saveAnchor(null, null, percentage(atEnd), progressOptions);
     const index = visibleIndex();
     const row = document.getElementById(`line-${index}`);
-    saveAnchor(index, row.getBoundingClientRect().top - visibleEdge());
+    return saveAnchor(
+      index,
+      row.getBoundingClientRect().top - visibleEdge(),
+      percentage(atEnd),
+      progressOptions,
+    );
   }
 
   function refresh() {
@@ -251,7 +254,10 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
     window.addEventListener(event, () => {
       if (rows.length && isTracking()) requestAnimationFrame(updateProgress);
     });
-  window.addEventListener('pagehide', flush);
+  window.addEventListener('pagehide', () => flush());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) flush();
+  });
   return { refresh, restore, flush, visibleIndex, fullyVisibleIndex };
 }
 
@@ -494,7 +500,7 @@ export function initReadingSession({
     if (!siteHome.contains(event.relatedTarget)) closeSiteNav();
   });
   siteNav.addEventListener('click', (event) => {
-    if (!event.target.closest('a')) return;
+    if (!event.target.closest('a, [data-open-history]')) return;
     if (narrow.matches) setRailCollapsed(true);
     else closeSiteNav();
   });
@@ -584,9 +590,9 @@ export function initReadingSession({
       notify(event.key === 'ArrowDown' ? '已到当前可见文本的最后一段' : '已到当前可见文本的第一段');
       return;
     }
-    selectLine(index);
     const row = document.getElementById('line-' + index);
     row?.focus({ preventScroll: true });
     row?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    selectLine(index);
   });
 }

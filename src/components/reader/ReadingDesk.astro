@@ -1,15 +1,30 @@
 ---
 import ScenePreview from './ScenePreview.astro';
-import { ArrowLeft, ChevronDown, MoveLeft, MoveRight, X, RotateCcw } from '@lucide/astro';
+import {
+  ArrowLeft,
+  BookOpen,
+  ChevronDown,
+  MoveLeft,
+  MoveRight,
+  X,
+  RotateCcw,
+  RotateCcwClock,
+} from '@lucide/astro';
 
 const { record = false } = Astro.props;
 ---
 
 <div class="readerHeader">
   <div class="readerHeaderBody">
-    <button id="backToSearch" type="button" class="returnToResults" hidden>
-      <ArrowLeft class="uiIcon" /> 返回搜索结果
-    </button>
+    <div id="readingContext" hidden>
+      <button id="backToSearch" type="button" class="returnToResults" hidden>
+        <ArrowLeft class="uiIcon" /> 返回搜索结果
+      </button>
+      <span id="readingContextLabel" role="status"></span>
+      <button id="adoptReadingPosition" type="button" class="returnToResults" hidden>
+        <BookOpen class="uiIcon" /> 从这里继续阅读
+      </button>
+    </div>
     <div id="readerTools">
       <div class="readerDock">
         <div class="readerLocator">
@@ -19,7 +34,22 @@ const { record = false } = Astro.props;
             <span id="breadcrumbPhase" hidden></span>
           </p>
         </div>
-        <div>
+        <div class="readerDockActions">
+          {!record && (
+            <button
+              id="openReaderHistory"
+              class="iconButton uiButtonQuiet"
+              type="button"
+              data-open-history
+              aria-controls="readingHistory"
+              aria-haspopup="dialog"
+              aria-label="阅读历史"
+              title="阅读历史"
+              disabled
+            >
+              <RotateCcwClock class="uiIcon" />
+            </button>
+          )}
           <div
             class="readerPaging"
             id="readerPaging"

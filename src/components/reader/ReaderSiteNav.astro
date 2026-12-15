@@ -1,6 +1,6 @@
 ---
 import { sitePath } from '../../lib/routes.js';
-import { Compass, Search, Users, Heart } from '@lucide/astro';
+import { Compass, Search, Users, Heart, RotateCcwClock } from '@lucide/astro';
 
 const { record = false } = Astro.props;
 
@@ -31,6 +31,18 @@ const links = [
         <span>{label}</span>
       </a>
     ))}
+    {!record && (
+      <button
+        type="button"
+        data-open-history
+        aria-haspopup="dialog"
+        aria-controls="readingHistory"
+        disabled
+      >
+        <RotateCcwClock class="uiIcon" />
+        <span>阅读历史</span>
+      </button>
+    )}
   </nav>
 </div>
 
@@ -61,22 +73,24 @@ const links = [
     display: grid;
     gap: 2px;
   }
-  .readerSiteNav a {
+  .readerSiteNav :is(a, button) {
     display: flex;
     align-items: center;
     gap: 10px;
     min-height: 44px;
     padding: 6px 10px;
+    border: 0;
+    background: transparent;
     border-radius: var(--control-radius);
     color: var(--text);
     text-decoration: none;
     font-size: var(--text-sm);
   }
-  .readerSiteNav :is(a:hover, a:focus-visible) {
+  .readerSiteNav :is(a, button):is(:hover, :focus-visible) {
     background: var(--active);
     color: var(--accent);
   }
-  .readerSiteNav a:focus-visible {
+  .readerSiteNav :is(a, button):focus-visible {
     outline-offset: -2px;
   }
   @media (width > 850px) {
@@ -100,14 +114,21 @@ const links = [
   }
   @media (max-width: 850px) {
     .readerSiteNav {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
       gap: 4px;
       padding-block-end: 10px;
     }
-    .readerSiteNav a {
+    .readerSiteNav :is(a, button) {
       justify-content: center;
       gap: 6px;
       padding-inline: 4px;
+    }
+    .readerSiteNav:has([data-open-history]) :is(a, button) {
+      flex-direction: column;
+      gap: 4px;
+      padding-inline: 0;
+      font-size: clamp(0.75rem, 4vw, var(--text-sm));
     }
   }
   @media (max-width: 360px) {

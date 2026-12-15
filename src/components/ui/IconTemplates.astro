@@ -37,8 +37,10 @@ const icons = {
 };
 ---
 
-{Object.entries(icons).map(([name, Icon]) => (
-  <template id={`ui-icon-${name}`}>
-    <Icon class="uiIcon" />
-  </template>
-))}
+{Object.entries(Astro.props.catalogOnly ? { 'chevron-right': ChevronRight } : icons).map(
+  ([name, Icon]) => (
+    <template id={`ui-icon-${name}`}>
+      <Icon class="uiIcon" />
+    </template>
+  ),
+)}

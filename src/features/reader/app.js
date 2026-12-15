@@ -1,3 +1,7 @@
+import { browserEntry, rememberDeparture } from '../history/pending.js';
+import { openHistory } from '../history/history-store.js';
+import { initHistoryDialog } from '../history/history-dialog.js';
+import { observeReading, resolveVisit } from '../history/reading-context.js';
 import { readChapter, readData } from '../../lib/static-data.js';
 import { initReaderNavigation, showView } from './navigation.js';
 import { createCharacterMatcher } from './character-mentions.js';
@@ -28,9 +32,7 @@ import {
 import {
   initReadingProgress,
   initReadingSession,
-  readReadingHistory,
   resolveReadingPosition,
-  saveReadingPosition,
 } from './reading-session.js';
 const $ = (id) => document.getElementById(id);
 const workspace = $('readerView');
@@ -56,6 +58,29 @@ let searchHighlight = '';
 let searchReturn;
 let readerReturn;
 let resumePosition = null;
+let readingHistory;
+let temporary = false;
+let warned = false;
+let visitId;
+function updateReadingContext() {
+  $('readingContext').hidden = !temporary && $('backToSearch').hidden;
+  $('readingContextLabel').textContent = temporary ? '临时查阅' : '';
+  $('adoptReadingPosition').hidden = !temporary;
+}
+async function adoptReading() {
+  if (!current || !temporary || loadingChapter) return;
+  if (!isProse()) clearFilters();
+  temporary = false;
+  activity.reset();
+  const visit = visitId;
+  const saved = await readingProgress.flush({ force: true });
+  if (visitId !== visit) return;
+  temporary = !saved;
+  updateReadingContext();
+  rememberReaderEntry();
+  if (saved) toast(readingHistory.warning || '已设为阅读进度');
+}
+$('adoptReadingPosition').onclick = adoptReading;
 function updateSearchHighlight() {
   $('searchHighlightBar').hidden = !searchHighlight;
   $('searchHighlightLabel').textContent = searchHighlight
@@ -168,11 +193,6 @@ function renderContent() {
   readingProgress.refresh();
   scenePreview.refresh();
 }
-function rememberPosition(index, anchorIndex, anchorOffset) {
-  resumePosition = { chapterId: current.meta.id, index, anchorIndex, anchorOffset };
-  if (!recordRequest)
-    saveReadingPosition(catalog.snapshot.id, current.meta, index, anchorIndex, anchorOffset);
-}
 function selectLine(index, { preserveLocation = false, fromScroll = false } = {}) {
   const line = index === null ? null : current.lines[index];
   if (!line && !(fromScroll && index === null)) return null;
@@ -186,7 +206,10 @@ function selectLine(index, { preserveLocation = false, fromScroll = false } = {}
   if (!recordRequest && !preserveLocation)
     history.replaceState(history.state, '', `${location.pathname}#${current.meta.id}/${index}`);
   scenePreview.refresh();
-  rememberPosition(index, resumePosition?.anchorIndex, resumePosition?.anchorOffset);
+  if (!loadingChapter && isProse()) {
+    activity.select();
+    readingProgress.flush();
+  }
 }
 function jump(index, selectionOptions) {
   if (!current || !Number.isInteger(index) || index < 0 || index >= current.lines.length) return;
@@ -196,8 +219,8 @@ function jump(index, selectionOptions) {
   const target = current.lines[index];
   if (target && !hasStoryContent(target)) $('mode').value = 'all';
   renderContent();
-  selectLine(index, selectionOptions);
   $('line-' + index)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  selectLine(index, selectionOptions);
 }
 function renderChapterNotes({ meta, brief, summary }) {
   const intro = plain(brief).trim();
@@ -253,7 +276,12 @@ function renderChapterContext(meta) {
     button.disabled = !chapter;
     if (recordRequest) button.hidden = !chapter;
     button.title = chapter?.title ?? '';
-    button.onclick = chapter ? () => navigate(chapter.id) : null;
+    button.onclick = chapter
+      ? () => {
+          if (control === 'next') readingProgress.flush({ next: true });
+          navigate(chapter.id);
+        }
+      : null;
   }
   if (recordRequest) $('readerPaging').hidden = $('prev').hidden && $('next').hidden;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -277,6 +305,9 @@ async function navigate(
   {
     keyword = '',
     fromSearch = false,
+    temporary: lookup = false,
+    restored = false,
+    changed = false,
     anchorIndex,
     anchorOffset,
     preserveLocation = false,
@@ -295,15 +326,23 @@ async function navigate(
   if (openRecordChapter(id, index, { keyword })) return;
   readingProgress.flush();
   showView('reader');
-  $('backToSearch').hidden = !fromSearch;
-  if (!recordRequest && !preserveLocation && !fromSearch && history.state?.searchResult)
-    history.replaceState(null, '');
+
   const version = ++request;
   loadingChapter = true;
   try {
     const c = await readChapter(id);
     if (version !== request) return;
+    if (c.meta.id !== id || c.meta.sha256 !== byId.get(id).sha256)
+      throw Error('剧情数据已更新，请刷新页面后重试。');
     current = c;
+    visitId = performance.timeOrigin + ':' + version;
+    temporary = lookup;
+    activity.reset();
+    $('backToSearch').hidden = !fromSearch;
+    updateReadingContext();
+    if (!recordRequest && !preserveLocation && !fromSearch && !restored)
+      history.replaceState(null, '');
+    if (!recordRequest) $('mode').value = 'read';
     selected = null;
     selectedByScroll = false;
     resumePosition = { chapterId: id, index: null };
@@ -325,21 +364,37 @@ async function navigate(
       readingMain.scrollTop = 0;
       if (!recordRequest && !preserveLocation)
         history.replaceState(null, '', location.pathname + '#' + id);
-      rememberPosition(null);
+    }
+    if (Number.isInteger(anchorIndex) && document.fonts?.status === 'loading') {
+      await document.fonts.ready;
+      if (version !== request) return;
     }
     readingProgress.restore(anchorIndex, anchorOffset);
-    if (anchorIndex !== undefined) {
-      scenePreview.refresh();
-      rememberPosition(selected?.index ?? null, anchorIndex, anchorOffset);
+    if (anchorIndex !== undefined) scenePreview.refresh();
+    loadingChapter = false;
+    const updated = changed || readingHistory?.status(id) === 'changed';
+    if (updated && !temporary) toast('本篇剧情已更新，原阅读位置可能发生变化。');
+    readingProgress.flush({ force: !updated && !restored && !preserveLocation });
+    if (!preserveLocation && !recordRequest && !isProse()) {
+      resumePosition.index = selected?.index ?? null;
+      saveBrowserPosition();
     }
   } catch (e) {
-    toast('读取章节失败：' + e.message);
+    if (version !== request) return;
+    loadingChapter = false;
+    const message = '读取章节失败：' + e.message;
+    if (fromSearch && history.state?.searchResult) history.back();
+    else recoverReaderAddress(message);
+    toast(message);
   } finally {
     if (version === request) loadingChapter = false;
   }
 }
 for (const id of ['mode', 'speaker', 'find'])
-  $(id).addEventListener(id === 'find' ? 'input' : 'change', renderContent);
+  $(id).addEventListener(id === 'find' ? 'input' : 'change', () => {
+    activity.reset();
+    renderContent();
+  });
 for (const id of ['brief', 'notice', 'storySummary'])
   $(id).addEventListener('toggle', () => window.dispatchEvent(new Event('reader:layoutchange')));
 function clearFilters() {
@@ -368,11 +423,36 @@ const isReading = () =>
   !recordReader?.isOpen() &&
   document.documentElement.dataset.view === 'reader' &&
   (!recordRequest || window.parent === window || window.frameElement?.getClientRects().length > 0);
+const activity = observeReading(
+  readingMain,
+  () =>
+    isReading() &&
+    isProse() &&
+    !temporary &&
+    !recordRequest &&
+    !document.querySelector('dialog[open]'),
+);
+function resumeChapter(id) {
+  const saved = readingHistory.get(id);
+  if (!byId.has(id) || recordOwners.has(id)) return;
+  const target = resolveReadingPosition(catalog.chapters, '#' + id, saved);
+  return navigate(id, target.index, target);
+}
+function selectCatalogChapter(id, index) {
+  if (Number.isInteger(index)) return navigate(id, index, { temporary: true });
+  if (isReading() && id === current?.meta.id) {
+    if (temporary) return adoptReading();
+    return;
+  }
+  return resumeChapter(id);
+}
 const chapterCatalog = recordRequest
   ? null
   : initChapterCatalog({
+      getHistory: () => readingHistory,
       getPosition: () => ({ chapterId: current?.meta.id, index: selected?.index }),
-      onSelect: navigate,
+      onResume: resumeChapter,
+      onSelect: selectCatalogChapter,
       eventsById,
       chaptersByEvent,
       chaptersById: byId,
@@ -380,16 +460,40 @@ const chapterCatalog = recordRequest
 const readingProgress = initReadingProgress({
   isProse,
   isTracking: () => isReading() && isProse(),
-  saveAnchor: (anchorIndex, anchorOffset) => {
-    const index = selected?.index ?? null;
-    if (
-      index !== resumePosition?.index ||
-      anchorIndex !== resumePosition?.anchorIndex ||
-      anchorOffset !== resumePosition?.anchorOffset
-    )
-      rememberPosition(index, anchorIndex, anchorOffset);
+  saveAnchor: (anchorIndex, anchorOffset, percent, { force = false, next = false, atEnd }) => {
+    resumePosition = {
+      chapterId: current.meta.id,
+      index: selected?.index ?? null,
+      anchorIndex,
+      anchorOffset,
+      percent,
+    };
+    if (!recordRequest && location.hash.slice(1).split('/')[0] === current.meta.id)
+      saveBrowserPosition();
+    const { active, complete } = activity.consume(atEnd, next);
+    if (temporary || !readingHistory || !(active || force)) return;
+    return readingHistory.save(resumePosition, complete).then(
+      () => true,
+      (error) => {
+        if (!warned || force) toast(error.message);
+        warned = true;
+        return false;
+      },
+    );
   },
 });
+if (!recordRequest) {
+  // Record the last scroll before opening a modal suppresses reading activity.
+  for (const id of ['catalogToggle', 'railGroupCatalog'])
+    $(id).addEventListener('click', () => readingProgress.flush(), { capture: true });
+  window.addEventListener('pagehide', () => {
+    rememberDeparture();
+    readingHistory?.checkpoint();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) readingHistory?.checkpoint();
+  });
+}
 const scenePreview = initReaderScenePreview({
   visibleIndex: readingProgress.visibleIndex,
   fullyVisibleIndex: readingProgress.fullyVisibleIndex,
@@ -420,11 +524,16 @@ initReadingSession({
 function rememberReaderEntry() {
   if (!isReading() || !current || resumePosition?.chapterId !== current.meta.id) return;
   readingProgress.flush();
+  saveBrowserPosition();
+}
+function saveBrowserPosition() {
   history.replaceState(
     {
       ...history.state,
       readerPosition: {
         ...resumePosition,
+        visitId,
+        temporary,
         entryHash: location.hash,
         fromScroll: selectedByScroll && selected?.index === resumePosition.index,
         sourceHash: current.meta.sha256,
@@ -434,7 +543,6 @@ function rememberReaderEntry() {
   );
 }
 function pushReaderLocation(hash) {
-  if (location.hash === hash) return;
   rememberReaderEntry();
   history.pushState(null, '', location.pathname + hash);
 }
@@ -466,8 +574,12 @@ function resumeReader() {
       '',
       location.pathname + '#' + current.meta.id + (selected ? '/' + selected.index : ''),
     );
+    rememberReaderEntry();
     return;
   }
+  const latest = readingHistory?.latest();
+  if (latest?.availability === 'missing') return toast('上次阅读的篇章在当前版本不可用。');
+  if (latest) return resumeChapter(latest.chapterId);
   if (resumePosition) navigate(resumePosition.chapterId, resumePosition.index, resumePosition);
 }
 function openSearch(query = '', field = 'all', push = true) {
@@ -485,18 +597,19 @@ function openSearch(query = '', field = 'all', push = true) {
   $('globalQuery').focus({ preventScroll: true });
   $('searchView').scrollTop = 0;
 }
-function rememberSearchResults(button) {
+function rememberSearchResults(button, query) {
+  history.replaceState({ query, field: $('searchField').value }, '');
   searchReturn = { url: location.href, scrollTop: $('searchView').scrollTop, button };
 }
 function openSearchResult(id, index, query, button = document.activeElement) {
   if (openRecordChapter(id, index, { keyword: query, trigger: button })) return;
-  rememberSearchResults(button);
+  rememberSearchResults(button, query);
   history.pushState(
     { searchResult: searchReturn.url, searchKeyword: query },
     '',
     `${location.pathname}#${id}/${index}`,
   );
-  navigate(id, index, { keyword: query, fromSearch: true });
+  navigate(id, index, { keyword: query, fromSearch: true, temporary: true });
 }
 function openSearchFromUrl() {
   if (searchReturn?.url === location.href) {
@@ -507,7 +620,12 @@ function openSearchFromUrl() {
     return;
   }
   const params = new URLSearchParams(location.search);
-  openSearch(params.get('q') || '', params.get('field') === 'text' ? 'text' : 'all', false);
+  const field = history.state?.field ?? params.get('field');
+  openSearch(
+    history.state?.query || params.get('q') || '',
+    field === 'text' ? 'text' : 'all',
+    false,
+  );
 }
 function openRecordChapter(id, index, options = {}) {
   const owner = recordOwners.get(id);
@@ -522,7 +640,7 @@ const operatorLibrary = initOperatorLibrary(
     if (openRecordChapter(id, index, { trigger })) return;
     readingProgress.flush();
     pushReaderLocation(`#${id}/${index}`);
-    navigate(id, index);
+    navigate(id, index, { temporary: true });
   },
   {
     openImage,
@@ -554,6 +672,7 @@ function openSpeakerFromUrl(route) {
         ? '#' + current.meta.id + (selected ? '/' + selected.index : '')
         : '';
     history.replaceState(history.state, '', location.pathname + background);
+    if (!search) rememberReaderEntry();
   });
 }
 $('backToSearch').onclick = () => history.back();
@@ -584,15 +703,24 @@ if (recordRequest) {
 } else {
   initReaderNavigation({ read: resumeReader, search: openSearch, leave: rememberReaderEntry });
 }
-function resolveReaderLocation(hash, saved, legacyId) {
-  const entry = history.state?.readerPosition;
-  const useEntry = entry?.chapterId === hash.slice(1).split('/')[0];
-  return resolveReadingPosition(catalog.chapters, hash, useEntry ? entry : saved, legacyId, {
-    resumeEntry: useEntry,
-  });
+function recoverReaderAddress(message) {
+  if (!current) {
+    $('content').textContent = message;
+    return;
+  }
+  // A failed deep link must never leave the old text under the new chapter's address.
+  const hash = '#' + current.meta.id + (selected ? '/' + selected.index : '');
+  if (location.hash !== hash) {
+    history.replaceState(null, '', location.pathname + hash);
+    rememberReaderEntry();
+  }
+}
+function resolveReaderLocation(hash) {
+  const id = hash.slice(1).split('/')[0];
+  return resolveVisit(catalog.chapters, hash, browserEntry(), readingHistory.get(id));
 }
 function restoreHistory() {
-  if (recordReader.restoreHistory() || redirectOperatorBookmark() || !catalog) return;
+  if (recordReader.restoreHistory() || redirectOperatorBookmark() || !readingHistory) return;
   const hash = location.hash;
   const route = speakerRouteFromUrl();
   if (route) return openSpeakerFromUrl(route);
@@ -600,7 +728,11 @@ function restoreHistory() {
   if (hash === '#home') return location.assign(sitePath());
   if (!hash || hash === '#reader') return resumeReader();
   if (hash === '#search') return openSearchFromUrl();
-  if (!byId.has(hash.slice(1).split('/')[0])) return;
+  if (!byId.has(hash.slice(1).split('/')[0])) {
+    const message = '当前版本未收录此篇。';
+    recoverReaderAddress(message);
+    return toast(message);
+  }
   if (
     document.documentElement.dataset.view === 'search' &&
     readerReturn?.address === location.href &&
@@ -609,7 +741,7 @@ function restoreHistory() {
     return showCurrentReader();
   const target = resolveReaderLocation(hash);
   if (openRecordChapter(target.chapterId, target.index, { direct: true })) return;
-  const fromSearch = !!searchReturn && history.state?.searchResult === searchReturn.url;
+  const fromSearch = Boolean(history.state?.searchResult);
   navigate(target.chapterId, target.index, {
     ...target,
     keyword: fromSearch ? history.state.searchKeyword : '',
@@ -644,7 +776,6 @@ async function loadReader() {
   for (const operator of catalog.operators ?? [])
     for (const id of operator.recordChapters ?? [])
       if (byId.has(id)) recordOwners.set(id, operator);
-  chapterCatalog?.setData(catalog);
   if (recordRequest) {
     const { chapterId, index, keyword } = recordRequest;
     recordOwner = recordOwners.get(chapterId);
@@ -653,9 +784,31 @@ async function loadReader() {
     await navigate(chapterId, index, { keyword });
     return;
   }
-  const { last, previous } = readReadingHistory(catalog.snapshot.id);
   const readerChapters = catalog.chapters.filter((chapter) => !recordOwners.has(chapter.id));
-  resumePosition = resolveReadingPosition(readerChapters, '', previous, last);
+  readingHistory = await openHistory(
+    catalog.snapshot,
+    readerChapters.map((chapter) => ({
+      ...chapter,
+      eventName: eventsById.get(chapter.eventId)?.name,
+    })),
+    new Set(recordOwners.keys()),
+  );
+  chapterCatalog.setData(catalog);
+  initHistoryDialog({
+    store: readingHistory,
+    onResume: resumeChapter,
+    currentChapter: () => (isReading() ? current?.meta.id : null),
+    onSelect: selectCatalogChapter,
+    beforeOpen: () => readingProgress.flush(),
+  });
+  const latest = readingHistory.latest();
+  const previous = latest && readingHistory.get(latest.chapterId);
+  resumePosition = resolveReadingPosition(
+    readerChapters,
+    previous ? '#' + previous.chapterId : '',
+    previous,
+  );
+  const group = new URLSearchParams(location.search).get('catalog');
   if (speakerRouteFromUrl()) {
     await navigate(resumePosition.chapterId, resumePosition.index, {
       ...resumePosition,
@@ -665,14 +818,30 @@ async function loadReader() {
     window.dispatchEvent(new Event('archive:ready'));
     if (route) openSpeakerFromUrl(route);
   } else if (byId.has(location.hash.slice(1).split('/')[0])) {
-    const initial = resolveReaderLocation(location.hash, previous, last);
+    const initial = resolveReaderLocation(location.hash);
+    if (history.state?.searchResult) {
+      initial.fromSearch = true;
+      initial.keyword = history.state.searchKeyword;
+    }
     if (!openRecordChapter(initial.chapterId, initial.index, { direct: true }))
       await navigate(initial.chapterId, initial.index, initial);
   } else if (location.hash === '#search' || new URLSearchParams(location.search).has('q')) {
     window.dispatchEvent(new Event('archive:ready'));
     openSearchFromUrl();
+  } else if (location.hash && /^#[a-f0-9]{24}(?:\/\d+)?$/.test(location.hash)) {
+    $('content').textContent = '当前版本未收录此篇。请通过章节目录选择其他篇章。';
   } else {
-    await navigate(resumePosition.chapterId, resumePosition.index, resumePosition);
+    const missing = latest?.availability === 'missing';
+    if (missing && !group) {
+      $('content').textContent =
+        '上次阅读的篇章在当前版本不可用，请通过阅读历史或章节目录选择其他篇章。';
+      return;
+    }
+    await navigate(resumePosition.chapterId, resumePosition.index, {
+      ...resumePosition,
+      restored: Boolean(group),
+    });
+    if (group) chapterCatalog.openEvent(group);
   }
 }
 try {

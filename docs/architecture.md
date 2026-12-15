@@ -12,6 +12,15 @@ Python 工具将 `data/raw/` 中经过校验的发布包转换到 `data/generate
 
 首次检索时，Web Worker 复用阅读器已加载的目录，按顺序读取索引分片。同一分片中连续的同章记录共用一个篇章 ID。查询只返回当前页结果和全局计数，结果来源和上下文从对应章节读取，保留源索引及分支标记。立绘使用固定 Git tree 精确匹配。
 
-浏览器 localStorage 按剧情快照保存阅读位置，单独保存显示设置。首页内容直接写在 src/pages/index.astro 中，由 Astro 构建为静态页面。
+## 个人阅读历史
 
-catalog.snapshot 仅包含 id（剧情包 SHA-256，用于校验及隔离个人记录）、releaseTag、releaseUrl 和 publishedAt。首页以北京时间显示剧情 Release 的发布时间，来源弹窗显示版本号与发布链接；完整构建来源保留在下载的原始 manifest.json 和 release.json 中。
+- `src/features/history/records.js` 处理普通剧情的篇章状态、剧情组统计和旧键迁移。以 `chapterId` 为主键，记录 `eventId`、来源快照、源文件 SHA-256、选中下标、独立滚动锚点及像素偏移、百分比、阅读时间、状态和状态变更时间。只保留篇名和组名作为目录缺失时的兜底。站点使用的 `reading-covers.json` 和阅读页的 `catalog.json` 共用篇章标识及校验字段，秘录不参与统计。
+- `SiteLayout` 挂载共用的阅读历史弹窗。首页预加载历史以显示续读卡片，干员资料和致谢页首次打开时才加载。阅读器直接使用当前读写进度的存储实例。历史列表就地展开组内篇目，复用章节目录的 `chapter-entries.js` 和状态按钮，展开和收起均不触发页面导航。
+- `history-store.js` 和 `database.js` 维护浏览器 IndexedDB 的 `terra-reading-history`，其中 `chapters` 存放篇章记录，`meta` 保存迁移标记、快照发布时间和删除时间。普通保存只在同一个事务内读写当前一篇。按 `updatedAt` 倒序推导全局及各组的最后阅读位置，单独标记状态不改变顺序。每次根据当前目录计算已读数，只计算哈希匹配的篇章。
+- 首次初始化枚举 `terra-reading-position-<快照>` 和 `terra-source-notes-<快照>-last`，按篇择新。旧版只有篇章 ID 的记录只定位篇首。迁移标记和记录一起提交，自动迁移保留旧键，用户删除或清空历史成功后才清理对应的位置键。清空时保留迁移标记。使用 BroadcastChannel 通知其他标签页重读变动记录，窗口重新获得焦点时也会校准。检测到已使用发布时间更晚的数据包时，旧标签页停止写入。
+- `reading-context.js` 区分主动阅读和临时查阅。选中位置使用源数组下标，滚动锚点独立保存。浏览器的 `history.state` 还保留本次访问、地址片段、图文自动选中及查阅状态。滚动停止 140 毫秒后保存，页面隐藏时立即刷新。为防止卸载中断异步写入，`pending.js` 仅将尚未写完的正式进度暂存到 localStorage，下一次成功处理后清理。sessionStorage 补存本标签页最后一个浏览器条目的锚点，分享地址不会带走这些状态。
+- `reading-session.js` 用最后一段正文的底边判断是否到达篇末，忽略容器底部留白。只有正常正文阅读中的主动滚动、点选或短篇翻到下篇才触发完成判断。剧情组状态由当前目录实时计算，不单独写入。组内全部篇章已读时才显示「已读」，新增或修改篇章后自动重算。
+
+## 剧情快照
+
+catalog.snapshot 仅包含 id（剧情包 SHA-256，用于校验及记录进度来源）、releaseTag、releaseUrl 和 publishedAt。首页以北京时间显示剧情 Release 的发布时间，来源弹窗显示版本号与发布链接；完整构建来源保留在下载的原始 manifest.json 和 release.json 中。

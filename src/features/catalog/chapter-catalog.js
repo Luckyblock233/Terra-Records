@@ -11,7 +11,8 @@ import {
   selectCatalogGroup,
 } from './catalog-groups.js';
 import { indexStoryChronology, undatedStoryYear } from './chronology.js';
-import { createIcon, decorateDisclosure, make, setSortDirection } from '../../lib/ui-controls.js';
+import { chapterRow, refreshChapterStatus } from './chapter-entries.js';
+import { decorateDisclosure, make, setSortDirection } from '../../lib/ui-controls.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -25,7 +26,9 @@ function revealIn(scroller, target) {
 
 export function initChapterCatalog({
   getPosition,
+  getHistory,
   onSelect,
+  onResume,
   eventsById,
   chaptersByEvent,
   chaptersById,
@@ -56,6 +59,8 @@ export function initChapterCatalog({
   const title = $('catalogGroupTitle');
   const context = $('catalogGroupContext');
   const count = $('catalogGroupCount');
+  const resume = $('catalogResume');
+  const statusError = $('catalogStatusError');
   const narrow = matchMedia('(max-width: 760px)');
   let catalog;
   let recordIds;
@@ -67,14 +72,40 @@ export function initChapterCatalog({
   let storyChronology;
   let renderedPosition;
   let selectedButton;
+  let displayedGroup;
   let opener = trigger;
   let indexReturnScroll = 0;
 
   function choose(id, index) {
-    const position = getPosition();
     dialog.close();
-    if (id === position.chapterId && index === undefined) return;
     onSelect(id, index);
+  }
+
+  // Keep focus and the catalog's scroll offset when another tab updates a chapter.
+  function refreshHistory() {
+    if (!dialog.open) return;
+    const store = getHistory();
+    refreshChapterStatus(entries, store);
+    // Dated chronology groups span multiple events, so they have no single resume target.
+    const first = displayedGroup?.entries[0];
+    const amount = displayedGroup?.entries.length ?? 0;
+    const dated = first?.index !== undefined;
+    const group = first && !dated && store.group(first.chapter.eventId);
+    count.hidden = !amount;
+    count.textContent =
+      group && amount === group.total
+        ? `已读 ${group.read} / ${group.total} 篇`
+        : `${amount} ${dated ? '条纪年定位' : '篇'}`;
+    resume.hidden = !group?.updatedAt || group.availability === 'missing';
+    if (resume.hidden) return;
+    const action = group.availability === 'changed' ? '从头阅读' : '续读';
+    const label = [action, group.code, group.tag, group.title].filter(Boolean).join(' · ');
+    $('catalogResumeLabel').textContent = label;
+    resume.title = label;
+    resume.onclick = () => {
+      dialog.close();
+      onResume(group.chapterId);
+    };
   }
 
   function updateControls() {
@@ -106,43 +137,6 @@ export function initChapterCatalog({
       !search.value.trim() && !typeControl.value && sort === 'source' && order === 'asc';
   }
 
-  function chapterRow(entry, isCurrent) {
-    const { chapter, index, label, reference } = entry;
-    const row = make('li', 'catalogEntry');
-    const button = make('button', 'catalogChapter');
-    button.type = 'button';
-    const fallback = chapterTypeLabels[chapter.type] ?? chapter.type;
-    const code = label || chapter.code || chapter.tag || fallback;
-    const metadata = label
-      ? [chapter.code, eventsById.get(chapter.eventId)?.name, chapter.tag]
-      : [chapter.tag !== code && (chapter.tag || fallback)];
-    const description = make('span', 'catalogChapterTitle', chapter.title);
-    const descriptionMeta = metadata.filter(Boolean).join(' · ');
-    const inlineMeta = !label && descriptionMeta.length <= 6;
-    if (!inlineMeta && descriptionMeta)
-      description.append(make('small', 'catalogChapterMeta', descriptionMeta));
-    const marker = make('span', 'catalogChapterMarker', isCurrent ? '在读' : '');
-    if (!isCurrent) marker.append(createIcon('chevron-right'));
-    marker.setAttribute('aria-hidden', 'true');
-    button.append(make('span', 'catalogChapterCode', code), description);
-    if (inlineMeta && descriptionMeta)
-      button.append(make('span', 'catalogChapterMeta', descriptionMeta));
-    button.append(marker);
-    if (isCurrent) button.setAttribute('aria-current', 'true');
-    button.onclick = () => choose(chapter.id, index);
-    row.append(button);
-    if (typeof reference?.url === 'string' && reference.url.startsWith('https://')) {
-      const link = make('a', 'chronologyReference uiLink', '年表参考');
-      link.append(createIcon('external-link'));
-      link.href = reference.url;
-      link.title = reference.title;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      row.append(link);
-    }
-    return row;
-  }
-
   function showGroup(group, button, position) {
     selectedButton?.removeAttribute('aria-current');
     selectedButton = button;
@@ -156,22 +150,22 @@ export function initChapterCatalog({
     title.textContent = group?.label ?? '没有匹配的篇章';
     context.textContent = [group?.category, group?.date].filter(Boolean).join(' · ');
     context.hidden = !context.textContent;
-    const amount = group?.entries.length ?? 0;
-    count.textContent = amount
-      ? `${amount} ${group.entries[0].index === undefined ? '篇' : '条纪年定位'}`
-      : '';
-    count.hidden = !count.textContent;
+    displayedGroup = group;
     if (group?.entries.length) {
       const ledger = make('ol', 'catalogLedger');
       const related = group.entries.filter(({ chapter }) => chapter.id === position.chapterId);
       const current = related.find(({ index }) => index === position.index) ?? related[0];
-      for (const entry of group.entries) ledger.append(chapterRow(entry, entry === current));
+      const options = { store: getHistory(), choose, statusError, eventsById };
+      for (const entry of group.entries)
+        ledger.append(chapterRow(entry, entry === current, options));
       entries.replaceChildren(ledger);
     } else {
       entries.replaceChildren(
         make('p', 'hint', group ? '暂无关联章节。' : '试试其他关键词或筛选条件。'),
       );
     }
+    statusError.hidden = true;
+    refreshHistory();
     scroll.scrollTop = 0;
     revealIn(scroll, entries.querySelector('[aria-current]'));
   }
@@ -183,16 +177,16 @@ export function initChapterCatalog({
     if (moveFocus || narrow.matches) title.focus({ preventScroll: true });
   }
 
-  function showReadingGroup() {
+  function showReadingGroup(event) {
     const position = getPosition();
     const chapter = chaptersById.get(position.chapterId);
-    const event = eventsById.get(chapter?.eventId);
+    event ??= eventsById.get(chapter?.eventId);
     if (!event) return;
     const chapters = chaptersByEvent.get(event.id).filter(({ id }) => !recordIds.has(id));
     const group = catalogEventGroup(event, chapters);
     openGroup(group, readingShortcut, position, true);
   }
-  readingShortcut.onclick = showReadingGroup;
+  readingShortcut.onclick = () => showReadingGroup();
 
   function moveGroup(delta) {
     const index = activeGroup + delta;
@@ -289,6 +283,7 @@ export function initChapterCatalog({
 
   function setData(data) {
     catalog = data;
+    getHistory().subscribe(refreshHistory);
     recordIds = operatorRecordIds(catalog);
     const chapters = catalog.chapters.filter((chapter) => !recordIds.has(chapter.id));
     if (catalog.storylines?.length) {
@@ -312,25 +307,26 @@ export function initChapterCatalog({
     trigger.disabled = false;
   }
 
-  function openCatalog(source) {
+  function openCatalog(source, targetEvent) {
     if (!catalog || dialog.open) return;
     opener = source;
     const position = getPosition();
     const chapter = chaptersById.get(position.chapterId);
     const event = eventsById.get(chapter?.eventId);
-    const readingGroupOnly = source === railGroup && Boolean(event);
+    const readingGroupOnly = Boolean(targetEvent || (source === railGroup && event));
     dialog.dataset.scope = readingGroupOnly ? 'reading-group' : 'all';
     dialog.dataset.step = 'groups';
-    $('chapterPanelTitle').textContent = readingGroupOnly ? '当前篇章目录' : '章节目录';
+    $('chapterPanelTitle').textContent = source === railGroup ? '当前篇章目录' : '章节目录';
+    statusError.hidden = true;
     dialog.showModal();
     opener.setAttribute('aria-expanded', 'true');
     readingShortcut.hidden = !event || recordIds.has(chapter.id);
     if (event) {
-      $('catalogCurrentMeta').textContent = `在读 · ${event.name}`;
+      $('catalogCurrentMeta').textContent = `当前 · ${event.name}`;
       $('catalogCurrentTitle').textContent = chapter.title;
     }
     if (readingGroupOnly) {
-      showReadingGroup();
+      showReadingGroup(targetEvent);
       // The full catalog must restore its own filters and selection on the next open.
       renderedPosition = undefined;
       return;
@@ -341,7 +337,15 @@ export function initChapterCatalog({
       (sortControl.value === 'chronology' && renderedPosition.index !== position.index)
     ) {
       renderIndex(position);
-    } else revealIn(indexScroll, selectedButton);
+    } else {
+      refreshHistory();
+      revealIn(indexScroll, selectedButton);
+    }
+  }
+  function openEvent(eventId) {
+    const event = eventsById.get(eventId);
+    if (event && chaptersByEvent.get(eventId)?.some(({ id }) => !recordIds.has(id)))
+      openCatalog(trigger, event);
   }
   trigger.onclick = () => openCatalog(trigger);
   railGroup.onclick = () => openCatalog(railGroup);
@@ -414,5 +418,5 @@ export function initChapterCatalog({
     if (!event.isComposing) refresh();
   });
   search.addEventListener('compositionend', refresh);
-  return { setData };
+  return { setData, openEvent };
 }
