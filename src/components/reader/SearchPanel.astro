@@ -1,56 +1,170 @@
 ---
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Link2,
+  RotateCcw,
+  Search,
+  TextSearch,
+  UserRound,
+  UsersRound,
+} from '@lucide/astro';
 import SearchField from '../ui/SearchField.astro';
-import { Search, ChevronLeft, ChevronRight } from '@lucide/astro';
+import coverSource from '../../../config/story-cover-source.json';
+import { readStoryCatalog } from '../../lib/story-catalog.js';
+import { loadStoryArtworkResolver } from '../../features/scenes/story-art.js';
+import { createStoryCoverResolver } from '../../features/scenes/story-covers.js';
+
+const { catalog } = await readStoryCatalog();
+const coverFor = createStoryCoverResolver(
+  coverSource,
+  await loadStoryArtworkResolver(),
+  catalog.events,
+);
+const examples = [
+  { eventId: 'act21side', term: '叙拉古', first: '德克萨斯', second: '拉普兰德' },
+  { eventId: 'act25side', term: '莱茵生命', first: '塞雷娅', second: '赫默' },
+  { eventId: 'act33side', term: '卡兹戴尔', first: '阿米娅', second: '凯尔希' },
+].map((example) => ({ ...example, ...coverFor({ eventId: example.eventId, refs: [] }) }));
 ---
 
 <section id="searchView" class="pageShell" hidden aria-labelledby="searchTitle">
-  <div class="searchPageHead">
-    <h1 id="searchTitle" tabindex="-1">
-      全文检索
-    </h1>
-  </div>
-  <section id="searchPane">
-    <div class="corpusForm">
-      <label>
-        全库关键词
-        <SearchField id="globalQuery" placeholder="输入关键词…" maxlength="100" />
-      </label>
-      <label>
-        检索字段
-        <select id="searchField">
-          <option value="all">正文与发言标签</option>
-          <option value="text">仅正文 / 选项</option>
-          <option value="speaker">仅发言标签</option>
-        </select>
-      </label>
-      <button id="searchGo" class="primary uiButton" type="button">
-        <Search class="uiIcon" />
-        <span>查询全库</span>
-      </button>
-      <span id="searchStatus" class="hint" role="status">
-        输入关键词可查找对白、发言标签和剧情选项。
-      </span>
-    </div>
-
-    <div class="searchFilterRow">
-      <label>
-        关键词所在篇章
-        <select id="searchChapter" disabled>
-          <option value="">全部命中篇章</option>
-        </select>
-      </label>
-      <div class="searchPager">
-        <button id="searchPrev" class="uiButton" type="button" disabled>
-          <ChevronLeft class="uiIcon" />
-          <span>上一页</span>
+  <div id="searchPane">
+    <header class="searchPageHead">
+      <h1 id="searchTitle" tabindex="-1">
+        全文检索
+      </h1>
+      <div class="searchModes" role="group" aria-label="检索方式">
+        <button
+          id="searchKeywordMode"
+          type="button"
+          aria-pressed="true"
+          aria-controls="keywordFields"
+        >
+          <TextSearch class="uiIcon" />
+          关键词
         </button>
-        <span id="searchPage">—</span>
-        <button id="searchNext" class="uiButton" type="button" disabled>
-          <span>下一页</span>
-          <ChevronRight class="uiIcon" />
+        <button id="searchPairMode" type="button" aria-pressed="false" aria-controls="pairFields">
+          <UsersRound class="uiIcon" />
+          双人剧情
         </button>
       </div>
+    </header>
+    <form id="corpusForm" role="search" aria-label="剧情检索" autocomplete="off">
+      <div id="keywordFields" class="queryFields">
+        <SearchField
+          id="globalQuery"
+          aria-label="全库关键词"
+          placeholder="搜索台词、人物、地点或选项"
+          maxlength="100"
+        />
+        <select id="searchField" aria-label="检索字段">
+          <option value="all">全部字段</option>
+          <option value="text">正文与选项</option>
+          <option value="speaker">发言标签</option>
+        </select>
+      </div>
+      <div id="pairFields" class="queryFields" hidden>
+        <div class="pairInputs">
+          {['pairFirst', 'pairSecond'].map((id, i) => (
+            <>
+              {i === 1 && <Link2 class="uiIcon pairLink" />}
+              <div class="speakerPicker">
+                <UserRound class="uiIcon" />
+                <input
+                  id={id}
+                  type="search"
+                  aria-label={i ? '第二位发言人' : '第一位发言人'}
+                  placeholder={i ? '第二位发言人' : '第一位发言人'}
+                  aria-describedby="searchHint"
+                  autocomplete="off"
+                />
+                <ul id={id + 'Options'} role="listbox" aria-label="发言人候选" hidden></ul>
+              </div>
+            </>
+          ))}
+        </div>
+        <select id="pairDistance" aria-label="发言间距" aria-describedby="searchHint">
+          <option value="chapter">同篇发言</option>
+          <option value="near">相隔 5 条以内</option>
+          <option value="adjacent">紧邻发言</option>
+        </select>
+      </div>
+      <button id="searchGo" class="primary uiButton" type="submit">
+        <span>检索</span>
+        <ArrowRight class="uiIcon" />
+      </button>
+    </form>
+    <div class="searchHelp">
+      <span id="searchHint"></span>
+      <div id="searchStatus" role="status" aria-live="polite" aria-atomic="true"></div>
+      <button id="searchReset" type="button" class="uiButton uiButtonQuiet" hidden>
+        <RotateCcw class="uiIcon" />
+        重置
+      </button>
+    </div>
+    <section id="searchExamples" aria-labelledby="exampleTitle" hidden>
+      <h2 id="exampleTitle">检索示例</h2>
+      <div class="searchExamples">
+        {examples.map(({ term, first, second, eventName, cover }) => (
+          <article>
+            <div class="exampleCover">
+              {cover && <img alt="" data-cover={cover} decoding="async" hidden />}
+              <h3>{eventName}</h3>
+            </div>
+            <button type="button" data-term={term} aria-label={'检索关键词 ' + term}>
+              <Search class="uiIcon" />
+              <span>{term}</span>
+              <ArrowUpRight class="uiIcon" />
+            </button>
+            <button
+              type="button"
+              data-first={first}
+              data-second={second}
+              aria-label={'检索双人剧情 ' + first + '和' + second}
+            >
+              <UsersRound class="uiIcon" />
+              <span>
+                {first}
+                <span class="pairJoin">与</span>
+                {second}
+              </span>
+              <ArrowUpRight class="uiIcon" />
+            </button>
+          </article>
+        ))}
+      </div>
+    </section>
+    <div id="searchFilterRow" hidden>
+      <select id="searchChapter" aria-label="筛选命中篇章">
+        <option value="">全部篇章</option>
+      </select>
+      <nav class="searchPager" aria-label="结果翻页">
+        <button
+          id="searchPrev"
+          class="iconButton"
+          type="button"
+          aria-label="上一页"
+          title="上一页"
+          disabled
+        >
+          <ChevronLeft class="uiIcon" />
+        </button>
+        <span id="searchPage"></span>
+        <button
+          id="searchNext"
+          class="iconButton"
+          type="button"
+          aria-label="下一页"
+          title="下一页"
+          disabled
+        >
+          <ChevronRight class="uiIcon" />
+        </button>
+      </nav>
     </div>
     <div id="results"></div>
-  </section>
+  </div>
 </section>

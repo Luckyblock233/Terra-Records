@@ -1,188 +1,747 @@
+:root[data-view='search'] {
+  scrollbar-gutter: auto;
+}
 #searchView {
+  --search-top: clamp(24px, 4vh, 44px);
   height: calc(100dvh - var(--app-header-height));
   overflow: auto;
+  padding-top: var(--search-top);
+  scrollbar-gutter: stable;
+  scroll-padding-top: 90px;
+}
+#searchPane {
+  max-width: 1080px;
+  margin-inline: auto;
+  --rule: color-mix(in srgb, var(--border) 68%, transparent);
+}
+.searchPageHead,
+.searchModes,
+.searchModes button,
+.pairInputs,
+.searchHelp,
+#searchStatus,
+#searchFilterRow,
+.searchPager,
+.searchGroup,
+.lineNumber {
+  display: flex;
+  align-items: center;
 }
 .searchPageHead {
-  border-bottom: 2px solid var(--line-accent);
-  padding-block: 12px 18px;
-}
-.searchPageHead h1 {
-  width: fit-content;
-  margin: 0;
-  font: 900 clamp(30px, 5vw, 54px) / 1.15 var(--display-font);
-  overflow-wrap: anywhere;
-}
-.corpusForm {
-  display: grid;
-  grid-template-columns: minmax(180px, 1fr) 220px auto;
-  gap: 14px;
-  align-items: end;
-  padding: 22px clamp(14px, 3vw, 30px) 16px;
-  border: 1px solid var(--border);
-  border-top: 0;
-  border-radius: 0 0 var(--popover-radius) var(--popover-radius);
-  margin-bottom: 20px;
-  background: var(--panel);
-}
-.corpusForm label {
-  margin: 0;
-}
-.corpusForm label select {
-  margin-top: 7px;
-}
-.corpusForm :is(input, select, button) {
-  min-height: 46px;
-}
-#searchPane select {
-  font-size: var(--text-sm);
-}
-#searchStatus {
-  grid-column: 1 / -1;
-}
-.searchFilterRow {
-  display: flex;
-  gap: 24px;
-  align-items: end;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 20px;
-  padding-block: 6px 16px;
-  border-bottom: 1px solid var(--border);
 }
-.searchFilterRow label {
-  max-width: 650px;
-  flex: 1;
+#searchTitle {
   margin: 0;
+  font: 900 clamp(30px, 4vw, 42px) / 1.3 var(--display-font);
+  letter-spacing: 0.04em;
 }
-.searchFilterRow select {
-  margin-top: 6px;
+.searchModes {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
 }
-.searchPager {
+.searchModes button {
+  gap: 8px;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 19px;
+  font-size: var(--text-body);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+}
+.searchModes button[aria-pressed='true'] {
+  background: var(--active);
+  border-color: var(--line-accent);
+  color: var(--accent);
+  font-weight: 750;
+}
+#corpusForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: stretch;
+}
+.queryFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 178px;
+  background: var(--field);
+  border: 1px solid var(--line-accent);
+  border-radius: 10px;
+  align-items: center;
+  min-height: 60px;
+}
+.queryFields:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.queryFields input,
+.queryFields select {
+  background-color: transparent;
+  border: 0;
+  min-width: 0;
+  height: 56px;
+  box-shadow: none;
+  font-size: var(--text-body);
+}
+.queryFields input {
+  font: 550 18px/1.6 var(--ui-font);
+  background: none;
+}
+.queryFields input:focus {
+  outline: none;
+}
+.queryFields select {
+  border-radius: 0;
+  padding-left: 20px;
+  border-left: 1px solid var(--border);
+  height: 36px;
+  padding-block: 0;
+  background-position: right 18px center;
+}
+#globalQuery {
+  padding-left: 56px;
+}
+.queryFields .uiSearchFieldIcon {
+  left: 20px;
+  width: 22px;
+  height: 22px;
+}
+#searchGo {
+  padding: 0 clamp(25px, 3.5vw, 42px);
+  gap: 14px;
+  font: 750 18px / 1.5 var(--ui-font);
+  border-radius: 10px;
+}
+#searchGo .uiIcon {
+  width: 21px;
+  height: 21px;
+}
+.speakerPicker {
+  min-width: 0;
+  flex: 1;
+  position: relative;
+  color: var(--accent);
+}
+.speakerPicker:nth-child(3) {
+  color: var(--gold);
+}
+.speakerPicker .uiIcon {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.speakerPicker input {
+  padding-left: 46px;
+}
+.pairLink {
+  color: var(--muted);
+}
+.speakerPicker ul {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 6px;
+  margin: 0;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  width: max(100%, 240px);
+  max-height: min(365px, 45dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: var(--popover-shadow);
+  z-index: 6;
+  border-radius: var(--popover-radius);
+}
+.speakerPicker li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  z-index: 3;
+  gap: 10px;
+  cursor: pointer;
+  padding: 9px 12px;
+  color: var(--text);
+  border-radius: var(--corner);
+  overflow-wrap: anywhere;
 }
-.searchPager button {
-  padding: 6px 8px;
+.speakerPicker small {
+  flex: none;
+}
+.speakerPicker li:is(:hover, [aria-selected='true']) {
+  color: var(--accent);
+  background: var(--active);
+}
+.searchHelp {
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 42px;
+  padding-top: 8px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+#searchReset {
+  flex: none;
+  min-height: 36px;
+  padding: 4px;
+  gap: 6px;
+}
+#searchReset .uiIcon {
+  width: 16px;
+  height: 16px;
+}
+#searchExamples {
+  margin-top: clamp(30px, 6vh, 68px);
+}
+#exampleTitle {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 20px;
+  line-height: 1.6;
+  font-weight: 750;
+  margin-bottom: 18px;
+}
+#exampleTitle::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--border);
+}
+.searchExamples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.searchExamples article {
+  --cover-color: #804f43;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.searchExamples article:nth-child(2) {
+  --cover-color: #30545e;
+}
+.searchExamples article:nth-child(3) {
+  --cover-color: #504967;
+}
+.exampleCover {
+  position: relative;
+  aspect-ratio: 2.1;
+  margin-bottom: 6px;
+  border-radius: var(--control-radius);
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 32px, #ffffff0c 33px 34px),
+    linear-gradient(35deg, #151812, var(--cover-color));
+}
+.exampleCover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.exampleCover h3 {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 35px 18px 14px;
+  color: #fff;
+  font: 750 22px/1.45 var(--display-font);
+  letter-spacing: 0.04em;
+  background: linear-gradient(transparent, #0b0f0cbd 90%);
+  text-shadow: 0 1px 4px #0008;
+}
+.searchExamples button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 55px;
+  padding: 10px 6px;
+  text-align: left;
+  font-size: var(--text-body);
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--rule);
+  background: transparent;
+}
+.searchExamples button .uiIcon:first-child {
+  color: var(--accent);
+}
+.searchExamples button .uiIcon:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  width: 16px;
+}
+.searchExamples button:hover .uiIcon {
+  color: var(--accent);
+}
+.pairJoin {
+  color: var(--muted);
+  font-weight: 500;
+  margin-inline: 0.55em;
+  font-size: var(--text-sm);
+}
+#searchStatus:empty,
+.searchHelp:has(#searchStatus:not(:empty)) #searchHint {
+  display: none;
+}
+#searchStatus {
+  gap: 6px 18px;
+  flex-wrap: wrap;
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+#searchStatus strong {
+  color: var(--text);
+  font-size: var(--text-body);
+}
+#searchStatus[data-state='error'] {
+  color: var(--notice-text);
+}
+#searchStatus[data-state='loading']::before {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #searchStatus[data-state='loading']::before {
+    animation: searchSpin 800ms linear infinite;
+  }
+  @keyframes searchSpin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+}
+#searchFilterRow {
+  position: sticky;
+  top: calc(-1 * var(--search-top));
+  z-index: 3;
+  background: var(--bg);
+  justify-content: space-between;
+  gap: 18px;
+  padding-block: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+#searchChapter {
+  min-width: 0;
+  max-width: 560px;
+  text-overflow: ellipsis;
+  padding-block: 8px;
+  font-size: var(--text-sm);
+}
+.searchPager {
+  gap: 12px;
+  flex: none;
+}
+#searchPage {
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  text-align: center;
+  min-width: 56px;
 }
 .searchPager button:disabled {
   background: transparent;
 }
-.searchPager span {
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-#searchPane .searchGroup {
-  margin-top: 20px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--border);
-  border-inline-start: 2px solid var(--line-accent);
+.searchGroup {
+  gap: 7px 16px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-body);
+  font-weight: 700;
+  margin: 16px 0 0;
+  border-left: 3px solid var(--accent);
   background: var(--panel);
+  padding: 12px 18px;
+}
+.groupEvent {
   color: var(--accent);
-  font: 700 var(--text-body) / 1.3 var(--display-font);
+}
+.searchGroup small {
+  margin-left: auto;
+  font-weight: 500;
 }
 .searchHit {
-  margin-bottom: 18px;
+  --name-width: clamp(100px, 12vw, 150px);
+  padding: 8px 0 4px;
+  border-bottom: 1px solid var(--rule);
 }
-#searchPane .result {
-  display: block;
+#searchPane :is(.result, .contextLine) {
+  display: grid;
+  grid-template-columns: var(--name-width) minmax(0, 1fr) auto;
+  align-items: baseline;
   width: 100%;
-  text-align: left;
-  margin: 8px 0 0;
-  padding: 18px 22px;
-  overflow-wrap: anywhere;
-  border-inline-start: 1px solid var(--border);
+  border: none;
   border-radius: var(--corner);
-  background: var(--field);
-}
-#searchPane .result strong {
-  display: block;
-  margin-top: 5px;
-  font-size: var(--text-sm);
-}
-.resultHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--muted);
-}
-#searchPane .result p {
+  gap: 15px;
+  padding: 12px 20px;
+  background: transparent;
+  text-align: left;
   font-size: var(--text-body);
-  font-family: var(--reading-font);
-  line-height: 1.8;
-  white-space: pre-wrap;
-  margin: 10px 0;
-}
-#searchPane .searchSource {
-  white-space: pre-wrap;
+  font-weight: 500;
   overflow-wrap: anywhere;
-  line-height: 1.65;
-  font-family: var(--mono-font);
 }
-#searchPane .searchContext {
-  margin-top: 0;
-  background: var(--field);
-  border-top: 0;
-  padding: 12px 22px;
+#searchPane :is(.result, .contextLine):is(:hover, :focus-visible) {
+  background: var(--hover);
+  color: var(--text);
 }
-#searchPane .searchContext > summary {
+.searchHit strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+.searchHit [data-person='1'] strong {
+  color: var(--gold);
+}
+.quoteText {
+  font: 500 var(--reading-size) / 1.85 var(--reading-font);
+  white-space: pre-wrap;
+}
+.lineNumber {
   font-size: var(--text-sm);
+  align-self: start;
+  gap: 7px;
+  padding-top: 4px;
+}
+.lineNumber svg {
+  width: 16px;
+  height: 16px;
+}
+.searchHit button:hover .lineNumber {
   color: var(--accent);
 }
-#searchPane .contextBody {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+.lineGap,
+.contextGap {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px 0 calc(var(--name-width) + 35px);
 }
-#searchPane .contextLine {
-  display: block;
-  width: 100%;
-  text-align: left;
+.lineGap::after,
+.contextGap::after {
+  content: '';
+  border-bottom: 1px dashed var(--rule);
+  flex: 1;
+}
+#searchPane .searchContext,
+#searchPane .searchSource {
+  border: 0;
   margin: 0;
-  padding: 12px;
-  align-self: start;
+  padding: 0;
 }
-.contextLine small {
-  font:
-    var(--text-sm) / 1.6 Consolas,
-    monospace;
+.searchContext > summary {
+  justify-content: start;
+  gap: 6px;
+  padding: 0 20px;
+  color: var(--muted);
 }
-.contextLine strong {
-  display: block;
-  margin: 4px 0;
-}
-#searchPane .contextLine p {
-  font-family: var(--reading-font);
-  line-height: 1.85;
-  white-space: pre-wrap;
-  margin: 0;
+.searchContext > summary small {
+  margin-left: auto;
+  text-align: right;
   overflow-wrap: anywhere;
 }
-.contextLine.contextHit {
-  border-left: 3px solid var(--accent);
+.searchContext summary:hover,
+.searchContext[open] > summary {
+  color: var(--accent);
+}
+.searchContext > summary .uiIcon {
+  width: 16px;
+  height: 16px;
+  color: inherit;
+}
+.searchContext[open] > summary .uiIcon {
+  transform: rotate(180deg);
+}
+.searchContext .hint {
+  margin: 10px 18px;
+}
+.searchContext .uiButton {
+  margin: 10px 18px;
+}
+.contextBody {
+  background: var(--panel);
+  border-radius: var(--control-radius);
+  padding-block: 8px;
+}
+#searchPane .contextLine {
+  padding-block: 8px;
+}
+.contextLine .quoteText {
+  font-size: var(--text-body);
+}
+#searchPane .contextLine.contextHit {
   background: var(--active);
+  box-shadow: inset 3px 0 var(--line-accent);
 }
-#searchPane .contextMore {
-  margin: 12px 0 0;
+#searchPane .searchSource {
+  padding: 8px 18px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
 }
-@media (max-width: 850px) {
-  .corpusForm {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .corpusForm > label:first-child {
-    grid-column: 1/-1;
-  }
-  .searchFilterRow {
-    align-items: stretch;
-    flex-direction: column;
+
+@media (max-width: 930px) {
+  .searchExamples {
     gap: 14px;
   }
-  .searchFilterRow label {
-    max-width: none;
+  .searchExamples button {
+    gap: 7px;
   }
-  #searchPane .contextBody {
+  .queryFields {
+    grid-template-columns: minmax(0, 1fr) 154px;
+  }
+  .queryFields select {
+    padding-left: 14px;
+    background-position: right 10px center;
+  }
+  .speakerPicker input {
+    padding-left: 12px;
+  }
+  .speakerPicker > svg {
+    display: none;
+  }
+  .speakerPicker input {
+    font-size: var(--text-body);
+  }
+}
+@media (max-width: 760px) {
+  #searchView {
+    --search-top: 18px;
+  }
+  #searchTitle {
+    font-size: 28px;
+  }
+  .searchPageHead {
+    margin-bottom: 14px;
+  }
+  .searchModes {
+    padding: 3px;
+  }
+  .searchModes button {
+    padding: 5px 12px;
+    min-height: 38px;
+    font-size: var(--text-sm);
+    gap: 5px;
+  }
+  #corpusForm {
+    grid-template-columns: minmax(0, 1fr) minmax(98px, 32%);
+    grid-template-rows: auto 46px;
+    gap: 10px;
+  }
+  .queryFields {
+    display: contents;
+  }
+  .queryFields:focus-within {
+    box-shadow: none;
+  }
+  .queryFields .uiSearchField,
+  .pairInputs {
+    grid-column: 1/-1;
+    min-height: 50px;
+    border-radius: var(--control-radius);
+    background: var(--field);
+    border: 1px solid var(--line-accent);
+  }
+  .queryFields input {
+    height: 50px;
+    font-size: var(--text-body);
+  }
+  .queryFields input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+  }
+  .queryFields select {
+    border-radius: var(--control-radius);
+    height: 100%;
+    border: 1px solid var(--border);
+    background-color: var(--field);
+  }
+  #globalQuery {
+    padding-left: 44px;
+  }
+  .queryFields .uiSearchFieldIcon {
+    left: 14px;
+    width: 20px;
+    height: 20px;
+  }
+  #searchGo {
+    font-size: var(--text-body);
+    gap: 8px;
+    padding: 0;
+    border-radius: var(--control-radius);
+  }
+  .pairInputs {
+    position: relative;
+  }
+  .speakerPicker {
+    position: static;
+  }
+  .speakerPicker ul {
+    width: 100%;
+  }
+  #searchExamples {
+    margin-top: 22px;
+  }
+  #exampleTitle {
+    font-size: 18px;
+    margin: 0 0 12px;
+  }
+  .searchExamples {
     grid-template-columns: 1fr;
+  }
+  .searchExamples article {
+    grid-template-columns: clamp(100px, 32%, 190px) minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .exampleCover {
+    grid-row: span 2;
+    aspect-ratio: auto;
+    margin-bottom: 0;
+  }
+  .exampleCover h3 {
+    font-size: var(--text-body);
+    padding: 25px 9px 7px;
+  }
+  .searchExamples button {
+    min-height: 50px;
+    padding: 8px 0;
+  }
+  .searchHelp {
+    padding-top: 8px;
+  }
+  #searchStatus {
+    gap: 2px 10px;
+  }
+  #searchFilterRow {
+    gap: 12px;
+    padding-block: 6px 10px;
+  }
+  #searchChapter {
+    height: 44px;
+    padding-inline-start: 8px;
+    padding-inline-end: 26px;
+    background-position: right 7px center;
+  }
+  .searchPager {
+    gap: 4px;
+  }
+  #searchPage {
+    min-width: 48px;
+  }
+  .searchGroup {
+    margin-top: 16px;
+    gap: 4px 10px;
+    padding: 9px 12px;
+  }
+  .searchGroup .groupTitle {
+    width: 100%;
+    order: 1;
+  }
+  .groupEvent {
+    font-size: var(--text-sm);
+  }
+  #searchPane :is(.result, .contextLine) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    padding: 10px;
+  }
+  .lineNumber {
+    grid-area: 1/2;
+    padding: 0;
+  }
+  .quoteText {
+    grid-column: 1/-1;
+    font-size: var(--text-body);
+  }
+  .searchContext > summary {
+    padding: 0 10px;
+  }
+  .searchContext > summary small {
+    font-size: 13px;
+    text-wrap: balance;
+  }
+  .searchContext > summary span {
+    flex: none;
+  }
+  .searchContext .hint,
+  .searchContext .uiButton {
+    margin: 8px 10px;
+  }
+  .lineGap,
+  .contextGap {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 500px) {
+  #searchView {
+    padding-inline: 16px;
+  }
+  .searchPageHead {
+    gap: 6px;
+  }
+  #searchTitle {
+    font-size: 24px;
+    letter-spacing: 0;
+  }
+  .searchModes button {
+    padding-inline: 9px;
+  }
+  .searchModes .uiIcon {
+    width: 16px;
+    height: 16px;
+  }
+  .pairJoin {
+    margin-inline: 5px;
+  }
+  .searchExamples button {
+    font-size: var(--text-sm);
+  }
+}
+@media (max-width: 375px) {
+  #searchView {
+    padding-inline: 12px;
+  }
+  #searchTitle {
+    font-size: 22px;
+  }
+  .searchModes button {
+    padding-inline: 8px;
+  }
+  .searchModes .uiIcon,
+  .searchExamples button .uiIcon:last-child {
+    display: none;
+  }
+  .searchExamples article {
+    column-gap: 8px;
+    grid-template-columns: 30% minmax(0, 1fr);
+  }
+  .searchExamples button {
+    gap: 6px;
+  }
+  .searchExamples .uiIcon {
+    width: 16px;
+  }
+  .exampleCover h3 {
+    font-size: var(--text-sm);
+  }
+  .speakerPicker input {
+    padding-inline: 6px;
+  }
+  .pairLink {
+    width: 14px;
+  }
+  .searchPager button {
+    min-width: 36px;
+    width: 36px;
   }
 }

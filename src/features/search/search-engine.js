@@ -10,16 +10,74 @@ export function appendSearchShard(records, shard) {
   }
 }
 
-export function queryRecords(records, catalog, params) {
-  const query = (params.q || '').trim();
+function literalMatches(records, query, field) {
   if (!query || query.length > 100) throw Error('请输入 1–100 个字符');
   const needle = query.toLowerCase();
-  const field = params.field || 'all';
-  const matches = records.filter(
+  return records.filter(
     (r) =>
       (field !== 'speaker' && r[3].toLowerCase().includes(needle)) ||
       (field !== 'text' && r[2].toLowerCase().includes(needle)),
   );
+}
+
+const pairDistances = new Map([
+  ['chapter', Infinity],
+  ['near', 5],
+  ['adjacent', 0],
+]);
+
+function pairMatches(records, { people, distance }) {
+  const names = Array.isArray(people)
+    ? people.map((name) => (typeof name === 'string' ? name.trim() : ''))
+    : [];
+  if (names.length !== 2 || !names[0] || !names[1]) throw Error('请输入两名发言人的完整标签');
+  if (names[0] === names[1]) throw Error('请选择两名不同的发言人');
+  const maxGap = pairDistances.get(distance);
+  if (maxGap === undefined) throw Error('请选择有效的发言间距');
+
+  const matches = [];
+  let chapter, counts, previous, closest;
+  let gap = 0;
+  // Shards are already joined in source order. Commands omitted from the index do not add distance.
+  for (const row of records) {
+    const [id, index, speaker, text] = row;
+    if (chapter !== id) {
+      chapter = id;
+      // All hits in this chapter share the final totals, even those before the last speech.
+      counts = [0, 0];
+      previous = null;
+      closest = null;
+      gap = 0;
+    }
+    if (!text.trim()) continue;
+    const person = names.indexOf(speaker.trim());
+    if (person < 0) {
+      gap++;
+      continue;
+    }
+    counts[person]++;
+    if (previous && previous.person !== person && gap <= maxGap) {
+      const details = { partner: { index, speaker, text }, gap, counts };
+      if (distance !== 'chapter') matches.push([...previous.row, details]);
+      else if (!closest || gap < closest.gap) {
+        if (closest) matches.pop();
+        matches.push([...previous.row, details]);
+        closest = details;
+      }
+    }
+    // Keep the last line of a turn, so A A B B yields only the inner A → B pair.
+    previous = { row, person };
+    gap = 0;
+  }
+  return matches;
+}
+
+export function queryRecords(records, catalog, params) {
+  const pair = params.mode === 'pair';
+  const query = pair ? '' : (params.q || '').trim();
+  const matches = pair
+    ? pairMatches(records, params)
+    : literalMatches(records, query, params.field);
   const counts = new Map();
   matches.forEach((r) => counts.set(r[0], (counts.get(r[0]) || 0) + 1));
   const events = new Map(catalog.events.map((e) => [e.id, e.name]));
@@ -42,11 +100,17 @@ export function queryRecords(records, catalog, params) {
     chapters,
     start: total ? offset + 1 : 0,
     end: Math.min(total, offset + 50),
-    results: visible
-      .slice(offset, offset + 50)
-      .map((r) => ({ ...meta.get(r[0]), chapter: r[0], index: r[1], speaker: r[2], text: r[3] })),
+    results: visible.slice(offset, offset + 50).map(([chapter, index, speaker, text, details]) => ({
+      ...meta.get(chapter),
+      chapter,
+      index,
+      speaker,
+      text,
+      ...details,
+    })),
   };
 }
+
 export function contextLines(doc, index, radius) {
   const readable = doc.lines.filter((l) => hasStoryContent(l) || l.index === index);
   const center = readable.findIndex((l) => l.index === index);

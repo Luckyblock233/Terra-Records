@@ -25,6 +25,8 @@ node tests/browser/reading-history.mjs
 
 ## 阅读模式验收
 
+构建后运行 `node tests/browser/corpus-search.mjs`，检查关键词与双人检索的发言人补全、发言间距、分页、篇章筛选、原文定位和返回。测试读取本地构建数据，浏览器环境与阅读历史验收相同。
+
 构建后运行 `node tests/browser/reader-view-modes.mjs`，可在桌面和手机视口检查 IS-2 第 88 句的图文切换、画面比例、从顶栏和工具区进入专注模式、退出后的布局恢复及章首定位。环境要求与上面的阅读历史脚本相同。默认用 16∶9 和 4∶3 的测试图，设置环境变量 `READER_LIVE_ART=1` 可改用项目配置的远程背景与立绘。
 
 ## 正文人名白名单
