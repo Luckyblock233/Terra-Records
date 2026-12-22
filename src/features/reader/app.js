@@ -734,7 +734,7 @@ function resolveReaderLocation(hash) {
   const id = hash.slice(1).split('/')[0];
   return resolveVisit(catalog.chapters, hash, browserEntry(), readingHistory.get(id));
 }
-function restoreHistory() {
+function restoreHistory({ revealReference = false } = {}) {
   if (recordReader.restoreHistory() || redirectOperatorBookmark() || !readingHistory) return;
   const hash = location.hash;
   const route = speakerRouteFromUrl();
@@ -749,12 +749,16 @@ function restoreHistory() {
     return toast(message);
   }
   if (
+    !revealReference &&
     document.documentElement.dataset.view === 'search' &&
     readerReturn?.address === location.href &&
     readerReturn.chapter === current
   )
     return showCurrentReader();
-  const target = resolveReaderLocation(hash);
+  // A repeated source link requests the explicit line, even if this entry has scrolled away.
+  const target = revealReference
+    ? resolveVisit(catalog.chapters, hash)
+    : resolveReaderLocation(hash);
   if (openRecordChapter(target.chapterId, target.index, { direct: true })) return;
   const fromSearch = Boolean(history.state?.searchResult);
   navigate(target.chapterId, target.index, {
@@ -765,6 +769,10 @@ function restoreHistory() {
 }
 if (!recordRequest) {
   let historyTimer;
+  window.addEventListener('references:reveal', () => {
+    clearTimeout(historyTimer);
+    restoreHistory({ revealReference: true });
+  });
   for (const event of ['popstate', 'hashchange']) {
     window.addEventListener(event, () => {
       clearTimeout(historyTimer);

@@ -140,13 +140,19 @@ export function removeReference(collection, itemId, now = new Date().toISOString
 
 export function restoreReference(collection, item, index, now = new Date().toISOString()) {
   if (!isReferenceItem(item)) throw new Error('无法恢复无效的引用。');
+  const key = referenceKey(item);
+  const existing = collection.items.find((entry) => referenceKey(entry) === key);
+  // A fresh, unedited capture of the same passage can be replaced by the original.
+  // Do not discard a newer source or an annotation written after the removal.
   if (
-    collection.items.some(
-      (entry) => entry.id === item.id || referenceKey(entry) === referenceKey(item),
-    )
+    collection.items.some((entry) => entry.id === item.id) ||
+    (existing &&
+      (existing.quote !== item.quote ||
+        existing.source.snapshotId !== item.source.snapshotId ||
+        (existing.annotation && existing.annotation !== item.annotation)))
   )
     return { collection, restored: false };
-  const items = [...collection.items];
+  const items = collection.items.filter((entry) => entry !== existing);
   const target = Math.max(
     0,
     Math.min(Number.isInteger(index) ? index : items.length, items.length),

@@ -155,11 +155,8 @@ export function createStoryLine(
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'referenceCaptureButton';
-    button.title = '加入引用清单';
-    button.setAttribute(
-      'aria-label',
-      `将${line.speaker ? `「${line.speaker}」的` : '这段'}原文加入引用清单`,
-    );
+    button.title = line.speaker ? `收藏「${line.speaker}」的台词` : '收藏这段原文';
+    button.setAttribute('aria-label', button.title);
     button.append(createIcon('bookmark-plus'));
     button.onclick = (event) => {
       event.stopPropagation();

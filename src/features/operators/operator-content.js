@@ -13,9 +13,9 @@ function appendEntry(section, { text }, forms) {
 function appendCapture(body, label, collect) {
   const button = element('button', 'uiButton uiButtonQuiet referenceCaptureButton');
   button.type = 'button';
-  button.title = `收藏引用：${label}`;
-  button.setAttribute('aria-label', `收藏引用：${label}`);
-  button.append(createIcon('bookmark-plus'), element('span', '', '收藏引用'));
+  button.title = `收藏「${label}」`;
+  button.setAttribute('aria-label', button.title);
+  button.append(createIcon('bookmark-plus'), element('span', '', '收藏'));
   button.onclick = (event) => {
     event.stopPropagation();
     collect();
@@ -71,7 +71,7 @@ export function renderOperatorContent(detail, kind, { onReference } = {}) {
         if (onReference) {
           body.dataset.referenceKind = 'archive';
           body.dataset.referenceKey = entry.pointer;
-          appendCapture(body, `${detail.name} · ${record.title}`, () =>
+          appendCapture(body, [detail.name, record.title, ...forms].join(' · '), () =>
             onReference({ kind: 'archive', detail, record, entry }),
           );
         }

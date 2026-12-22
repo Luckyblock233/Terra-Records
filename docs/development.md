@@ -29,7 +29,10 @@ node tests/browser/reading-history.mjs
 
 ## 引用清单验收
 
-`npm test` 中的 `references.test.mjs` 覆盖混合来源、命名清单、排序、移除恢复、批注、定位链接和 Markdown 转义。构建后运行 `node tests/browser/reference-collections.mjs` 可执行真实浏览器验收；也可以先启动预览服务器，再把 `/Terra-Records/` 地址作为参数传入。脚本用独立浏览器存储新建并命名清单，检查收藏时选择目标清单，再收藏剧情、隐藏档案栏目中的条目和模组正文；随后写入两条批注、调整顺序、刷新、移除后撤销，逐条检查出处定位，下载 Markdown 并打开其中三条公开链接，同时检查 320 像素视口。环境要求与阅读历史浏览器脚本相同。
+`npm test` 中的 `references.test.mjs` 覆盖三类来源、清单操作、批注、出处链接和 Markdown 转义。以下两个脚本使用与阅读历史验收相同的 Playwright 环境。
+
+- `node tests/browser/reference-storage.mjs` 用合成数据和真实 IndexedDB 检查双标签页并发写入、去重、事务回滚、删除保护和漏收广播后的同步。无需构建站点。
+- 用真实数据构建后运行 `node tests/browser/reference-collections.mjs`，默认读取 `dist/`，也可传入带 `/Terra-Records/` 的预览地址。核对左侧来源类型，确认收起时原文最多两行，下方依次显示发言人（如有）、出处和一行批注。多条同时展开后，全文仍在出处上方。检查收藏、批注、排序、移除与撤销、重复定位、保存失败或切换清单时的导出行为，以及秘录浮窗和 320 像素视口。脚本会下载 Markdown，核对顺序，并将三条公开链接映射到本地验证出处。
 
 ## 正文人名白名单
 

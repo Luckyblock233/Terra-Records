@@ -1,6 +1,7 @@
 import {
   appendReference,
   createCollectionRecord,
+  DEFAULT_COLLECTION_NAME,
   isCollectionRecord,
   moveReference,
   removeReference,
@@ -19,6 +20,79 @@ function requestResult(request) {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error('引用清单读写失败。'));
   });
+}
+
+// A queue orders writes in this tab only. Keep the read, synchronous edit and write under
+// one IndexedDB lock so another tab's committed changes are included even without a broadcast.
+function writeCollection(db, id, update) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const records = tx.objectStore(STORE_NAME);
+    let previous, result, failure;
+    tx.oncomplete = () => resolve({ previous, result });
+    tx.onabort = () => reject(failure ?? tx.error ?? new Error('引用清单保存失败。'));
+
+    function abort(error) {
+      failure = error;
+      tx.abort();
+    }
+
+    // Check only new names, in the same transaction as the write. Existing duplicate
+    // names from older versions must not prevent edits to their contents.
+    function saveWithNewName(collection) {
+      const scan = records.openCursor();
+      scan.onsuccess = () => {
+        try {
+          const cursor = scan.result;
+          if (!cursor) {
+            if (previous) records.put(collection);
+            else records.add(collection);
+            return;
+          }
+          if (cursor.primaryKey !== id && cursor.value.name === collection.name)
+            throw new Error('清单名称已存在，请换个名称。');
+          cursor.continue();
+        } catch (error) {
+          abort(error);
+        }
+      };
+    }
+
+    function apply(current) {
+      try {
+        previous = current;
+        result = update(current);
+        if (result.collection === current) return;
+        if (!result.collection) records.delete(id);
+        else if (result.collection.name !== current?.name) saveWithNewName(result.collection);
+        else records.put(result.collection);
+      } catch (error) {
+        abort(error);
+      }
+    }
+
+    if (id === null) return apply(null);
+    const read = records.get(id);
+    read.onsuccess = () => {
+      // A deleted collection must never be recreated by a stale tab.
+      if (isCollectionRecord(read.result)) apply(read.result);
+    };
+  });
+}
+
+function sameCollection(left, right) {
+  // Two updates can share a millisecond. Existing item contents other than notes are immutable.
+  return (
+    left === right ||
+    (left &&
+      right &&
+      left.updatedAt === right.updatedAt &&
+      left.name === right.name &&
+      left.items.length === right.items.length &&
+      left.items.every(
+        (item, i) => item.id === right.items[i].id && item.annotation === right.items[i].annotation,
+      ))
+  );
 }
 
 function openDatabase() {
@@ -49,7 +123,7 @@ function openDatabase() {
 
 export function referenceStorageMessage(error) {
   if (error?.name === 'QuotaExceededError')
-    return '浏览器存储空间不足，未能保存引用清单。请导出后清理浏览器数据。';
+    return '浏览器存储空间不足。请先复制未保存的批注，腾出空间后重试。';
   if (error?.name === 'SecurityError' || error?.name === 'InvalidStateError')
     return '浏览器不允许使用本地存储，无法保存引用清单。';
   return error?.message || '引用清单保存失败，请重试。';
@@ -130,61 +204,72 @@ export async function openReferenceStore() {
     return current;
   }
 
-  function putRecord(record) {
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME, 'readwrite');
-      transaction.oncomplete = () => resolve();
-      transaction.onabort = transaction.onerror = () =>
-        reject(transaction.error ?? new Error('引用清单保存失败。'));
-      transaction.objectStore(STORE_NAME).put(record);
-    });
-  }
-
-  function deleteRecord(id) {
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME, 'readwrite');
-      transaction.oncomplete = () => resolve();
-      transaction.onabort = transaction.onerror = () =>
-        reject(transaction.error ?? new Error('引用清单保存失败。'));
-      transaction.objectStore(STORE_NAME).delete(id);
-    });
-  }
-
   async function refreshFromStorage() {
     await serialize(async () => {
-      const rows = await requestResult(
-        db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll(),
-      );
+      const rows = (
+        await requestResult(db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll())
+      ).filter(isCollectionRecord);
+      if (
+        rows.length === collections.size &&
+        rows.every((row) => sameCollection(collections.get(row.id), row))
+      )
+        return;
       collections.clear();
-      for (const row of rows) if (isCollectionRecord(row)) collections.set(row.id, row);
+      for (const row of rows) collections.set(row.id, row);
       resolveActive();
       publish({ type: 'external' });
     });
   }
 
-  try {
-    channel = new BroadcastChannel(CHANNEL_NAME);
-    channel.onmessage = () => {
-      void refreshFromStorage().catch(() => {
-        publish({ type: 'storage-error' });
-      });
-    };
-  } catch {
-    // Older browsers and restored pages can still refresh manually on focus.
+  function refreshOnChange() {
+    void refreshFromStorage().catch(() => publish({ type: 'storage-error' }));
   }
 
-  function mutate(collectionId, update, { broadcast = true } = {}) {
-    return serialize(async () => {
-      const current = collections.get(collectionId);
-      if (!current) throw new Error('这份引用清单已不存在，请重新选择清单。');
-      const result = update(current);
-      if (result.collection !== current) {
-        await putRecord(result.collection);
-        collections.set(collectionId, result.collection);
+  function onPageShow(event) {
+    if (event.persisted) refreshOnChange();
+  }
+
+  try {
+    channel = new BroadcastChannel(CHANNEL_NAME);
+    channel.onmessage = refreshOnChange;
+  } catch {
+    // Recheck on focus even when BroadcastChannel is unavailable.
+  }
+  window.addEventListener('focus', refreshOnChange);
+  window.addEventListener('pageshow', onPageShow);
+
+  async function commit(id, update, change) {
+    const { previous, result } = await writeCollection(db, id, update);
+    if (!result) {
+      if (collections.delete(id)) {
+        resolveActive();
+        publish({ type: 'external' });
       }
-      if (broadcast) announce({ type: 'changed', collectionId });
-      return result;
-    });
+      if (change.type === 'deleted') return;
+      throw new Error('这份引用清单已不存在，请重新选择清单。');
+    }
+
+    const { collection } = result;
+    const collectionId = id ?? collection.id;
+    const stale = previous && !sameCollection(collections.get(id), previous);
+    if (collection) {
+      collections.set(collectionId, collection);
+      if (!previous) rememberActive(collectionId);
+    } else {
+      collections.delete(collectionId);
+      if (activeId === collectionId) rememberActive(fallbackActive());
+    }
+    if (collection !== previous) {
+      announce({ ...change, collectionId, ...(result.itemId && { itemId: result.itemId }) });
+    }
+    // No-op edits and local annotation saves may otherwise hide a concurrent update.
+    if (stale && (collection === previous || change.type === 'annotation'))
+      publish({ type: 'external' });
+    return result;
+  }
+
+  function mutate(id, update, change) {
+    return serialize(() => commit(id, update, change));
   }
 
   const store = {
@@ -204,103 +289,66 @@ export async function openReferenceStore() {
     },
     async createCollection(name) {
       const record = createCollectionRecord(name);
-      await serialize(async () => {
-        await putRecord(record);
-        collections.set(record.id, record);
-        rememberActive(record.id);
-        announce({ type: 'created', collectionId: record.id });
-      });
+      await mutate(null, () => ({ collection: record }), { type: 'created' });
       return record;
     },
     async renameCollection(id, name) {
-      const result = await mutate(id, (current) =>
-        renameReferenceCollection(current, name, new Date().toISOString()),
-      );
+      const result = await mutate(id, (current) => renameReferenceCollection(current, name), {
+        type: 'changed',
+      });
       return result.collection;
     },
     async deleteCollection(id) {
-      await serialize(async () => {
-        if (!collections.has(id)) return;
-        await deleteRecord(id);
-        collections.delete(id);
-        if (activeId === id) rememberActive(fallbackActive());
-        announce({ type: 'deleted', collectionId: id });
-      });
+      await mutate(id, () => ({ collection: null }), { type: 'deleted' });
     },
     async addReference(reference, requestedCollectionId = null) {
-      return serialize(async () => {
-        let id = requestedCollectionId ?? resolveActive();
-        let collection = id ? collections.get(id) : null;
-        if (requestedCollectionId && !collection)
-          throw new Error('所选引用清单已不存在，请重新选择清单。');
-        if (!collection) {
-          collection = createCollectionRecord('我的引用清单');
-          await putRecord(collection);
-          collections.set(collection.id, collection);
-          rememberActive(collection.id);
-          id = collection.id;
-        }
-        const now = new Date().toISOString();
-        const result = appendReference(collection, reference, { now });
-        if (result.added) {
-          await putRecord(result.collection);
-          collections.set(id, result.collection);
-          announce({ type: 'added', collectionId: id, itemId: result.itemId });
-        }
-        return { collectionId: id, itemId: result.itemId, added: result.added };
-      });
+      const result = await serialize(() =>
+        commit(
+          requestedCollectionId ?? resolveActive(),
+          (current) =>
+            appendReference(current ?? createCollectionRecord(DEFAULT_COLLECTION_NAME), reference),
+          { type: 'added' },
+        ),
+      );
+      return { collectionId: result.collection.id, itemId: result.itemId, added: result.added };
     },
     async moveItem(collectionId, itemId, direction) {
       const result = await mutate(
         collectionId,
-        (current) => moveReference(current, itemId, direction, new Date().toISOString()),
-        { broadcast: false },
+        (current) => moveReference(current, itemId, direction),
+        { type: 'moved', itemId },
       );
-      if (result.moved) announce({ type: 'moved', collectionId, itemId });
       return result.moved;
     },
     async removeItem(collectionId, itemId) {
-      const result = await mutate(
-        collectionId,
-        (current) => removeReference(current, itemId, new Date().toISOString()),
-        { broadcast: false },
-      );
-      if (result.removed) announce({ type: 'removed', collectionId, itemId });
-      return result;
+      return mutate(collectionId, (current) => removeReference(current, itemId), {
+        type: 'removed',
+        itemId,
+      });
     },
     async restoreItem(collectionId, item, index) {
       const result = await mutate(
         collectionId,
-        (current) => restoreReference(current, item, index, new Date().toISOString()),
-        { broadcast: false },
+        (current) => restoreReference(current, item, index),
+        { type: 'restored', itemId: item.id },
       );
-      if (result.restored) announce({ type: 'restored', collectionId, itemId: item.id });
       return result.restored;
     },
     async setAnnotation(collectionId, itemId, annotation) {
-      let changed = false;
-      await serialize(async () => {
-        const current = collections.get(collectionId);
-        if (!current) throw new Error('这份引用清单已不存在，请重新选择清单。');
-        const result = updateReferenceAnnotation(
-          current,
-          itemId,
-          annotation,
-          new Date().toISOString(),
-        );
-        changed = result.changed;
-        if (!changed) return;
-        await putRecord(result.collection);
-        collections.set(collectionId, result.collection);
-        announce({ type: 'annotation', collectionId, itemId, source: 'local' });
-      });
-      return changed;
+      const result = await mutate(
+        collectionId,
+        (current) => updateReferenceAnnotation(current, itemId, annotation),
+        { type: 'annotation', itemId, source: 'local' },
+      );
+      return result.changed;
     },
     refresh: refreshFromStorage,
     flush() {
       return writeTail;
     },
     close() {
+      window.removeEventListener('focus', refreshOnChange);
+      window.removeEventListener('pageshow', onPageShow);
       try {
         channel?.close();
       } catch {

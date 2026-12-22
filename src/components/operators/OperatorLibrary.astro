@@ -18,8 +18,9 @@ import '../../features/operators/operator-content.css';
 
 interface Props {
   standalone?: boolean;
+  record?: boolean;
 }
-const { standalone = false } = Astro.props;
+const { standalone = false, record = false } = Astro.props;
 const Surface = standalone ? 'main' : 'dialog';
 ---
 
@@ -35,21 +36,21 @@ const Surface = standalone ? 'main' : 'dialog';
     </a>
     {!standalone && (
       <div class="operatorDialogActions">
-        <button
-          id="openOperatorReferences"
-          class="uiButton"
-          type="button"
-          data-open-references
-          aria-controls="referenceCollections"
-          aria-haspopup="dialog"
-          aria-label="引用清单"
-          title="引用清单"
-          disabled
-        >
-          <NotebookPen class="uiIcon" />
-          <span>引用清单</span>
-          <span class="referenceCount" data-reference-count hidden></span>
-        </button>
+        {!record && (
+          <button
+            id="openOperatorReferences"
+            class="uiButton"
+            type="button"
+            data-open-references
+            aria-controls="referenceCollections"
+            aria-haspopup="dialog"
+            aria-label="引用清单"
+            title="引用清单"
+          >
+            <NotebookPen class="uiIcon" />
+            <span>引用清单</span>
+          </button>
+        )}
         <button id="operatorClose" class="uiButton" type="button">
           <X class="uiIcon" />
           <span>关闭</span>

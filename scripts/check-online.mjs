@@ -48,6 +48,14 @@ for (const [name, html] of Object.entries(pages)) {
       `${name}: missing type on ${label}`,
     );
     assert.match(content, /<svg\b[^>]*\baria-hidden="true"/, `${name}: missing SVG on ${label}`);
+    if (/\bdata-open-references\b/.test(attributes)) {
+      assert.doesNotMatch(attributes, /\bdisabled\b/, `${name}: disabled #${label}`);
+      assert.doesNotMatch(
+        content,
+        /data-reference-count|referenceCount/,
+        `${name}: badge on #${label}`,
+      );
+    }
     assert.ok(
       /\baria-(?:label|labelledby)="[^"]+"/.test(attributes) ||
         content.replace(/<[^>]*>/g, '').trim(),
@@ -86,13 +94,19 @@ for (const name of ['home', 'reader', 'operators', 'acknowledgements']) {
     'referenceCollections',
     'referenceItems',
     'referencesExport',
+    'referenceDeleteDialog',
+    'referenceDeleteCancel',
+    'referenceDeleteConfirm',
     'referenceCaptureDialog',
     'referenceCaptureSelect',
     'referenceCaptureSubmit',
   ])
     assert.ok(pages[name].includes(`id="${id}"`), `${name}: missing #${id}`);
 }
-assert.doesNotMatch(pages.record, /id="(?:openReferences|referenceCollections|referenceItems)"/);
+assert.doesNotMatch(
+  pages.record,
+  /data-open-references|id="(?:referenceCollections|referenceItems)"/,
+);
 assert.match(pages.reader, /id="openReaderReferences"/);
 assert.match(pages.home, /id="referenceNameDialog"/);
 assert.match(pages.reader, /id="openOperatorReferences"/);

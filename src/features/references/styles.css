@@ -1,353 +1,358 @@
-.referenceDirectory {
-  --directory-width: 760px;
-  inset: 0 0 0 auto;
-  border-inline-end: 0;
-  border-inline-start: 1px solid var(--line-accent);
+html:has(#referenceCollections[open]) {
+  overflow: hidden;
 }
-.referenceDirectory[open] {
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+.archiveDirectory.referenceDirectory {
+  --directory-width: 720px;
 }
-
-.referenceHeaderActions {
+.archiveDirectory.referenceDirectory[open] {
+  grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.referenceManager,
+.referenceItemActions,
+.referenceCaptureDestination {
   display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.referenceManager .uiButton,
+.referenceItemActions .uiButton,
+.referenceCaptureDestination .uiButton {
   flex: none;
-  align-items: center;
-  gap: 8px;
-}
-.referenceHeaderActions .uiButton {
-  min-height: 44px;
+  gap: 6px;
+  padding-inline: 9px;
   white-space: nowrap;
 }
-
 .referenceManager {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: 8px;
-  padding: 12px var(--catalog-gutter);
-  border-bottom: 1px solid var(--border);
-  background: var(--panel);
+  padding: 14px var(--catalog-gutter);
+  border-block-end: 1px solid var(--border);
 }
-.referenceManager .uiButton {
-  padding-inline: 10px;
-  white-space: nowrap;
+.referenceManager select,
+.referenceCaptureDestination select {
+  flex: 1;
+  min-width: 0;
+  margin-inline-end: 6px;
+  text-overflow: ellipsis;
 }
 #referenceCollectionSelect {
-  width: 100%;
-  min-height: 40px;
   font-weight: 600;
+  min-height: 44px;
 }
 
 #referencesScroll {
+  grid-row: 3;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   outline-offset: -3px;
-  padding: 0 var(--catalog-gutter) 24px;
-}
-.referenceSummary {
-  min-height: 1.8em;
-  margin: 14px 0 8px;
 }
 .referenceItems {
-  display: grid;
-  gap: 16px;
   margin: 0;
-  padding: 0;
+  padding: 0 var(--catalog-gutter);
   list-style: none;
 }
-.referenceItem {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--popover-radius);
-  background: var(--surface);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--bg) 60%, transparent);
+.referenceItem + .referenceItem {
+  border-block-start: 1px solid var(--directory-line);
 }
-.referenceItemHeader {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 5px 7px 5px 14px;
-  border-bottom: 1px solid var(--border);
-  background: var(--panel);
+.referenceDetails {
+  --kind-width: 56px;
+  --column-gap: 16px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
 }
-.referenceIndex {
-  color: var(--accent);
-  font: 750 var(--text-sm) / 1.3 var(--system-sans);
-  letter-spacing: 0.05em;
+.referenceDetails > .referenceToggle {
+  display: grid;
+  grid-template-columns: var(--kind-width) minmax(0, 1fr) auto;
+  gap: var(--column-gap);
+  padding: 16px 0;
+  color: var(--text);
+  border-radius: var(--control-radius);
+}
+.referenceDetails[open] > .referenceToggle {
+  align-items: start;
+}
+.referenceDetails[open] > .referenceToggle > .uiIcon {
+  position: sticky;
+  top: 14px;
+  margin-block-start: 6px;
 }
 .referenceKind {
-  padding: 2px 9px;
-  border: 1px solid var(--line-accent);
-  border-radius: 999px;
-  background: var(--active);
-  color: var(--accent);
+  display: grid;
+  width: 100%;
+  white-space: nowrap;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  aspect-ratio: 5 / 6;
+  border-radius: var(--corner);
+  background: var(--panel);
+  color: var(--muted);
   font-size: var(--text-sm);
-  line-height: 1.45;
 }
-.referenceItem[data-kind='archive'] .referenceKind {
-  border-color: color-mix(in srgb, var(--gold) 70%, var(--border));
-  color: var(--gold);
+.referenceKind .uiIcon {
+  width: 20px;
+  height: 20px;
 }
-.referenceItem[data-kind='module'] .referenceKind {
-  border-color: var(--border);
-  background: var(--field);
-  color: var(--text);
-}
-.referenceItemActions {
-  display: flex;
-  gap: 1px;
-  margin-inline-start: auto;
-}
-.referenceItemActions button {
-  width: 34px;
-  height: 34px;
-  min-height: 0;
-  padding: 7px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
-.referenceItemActions button:enabled:hover,
-.referenceItemActions button:enabled:focus-visible {
-  color: var(--accent);
+.referenceToggle:hover .referenceKind,
+.referenceDetails[open] .referenceKind {
   background: var(--active);
+  color: var(--accent);
 }
-.referenceOriginal {
-  padding: 14px 16px 12px;
+.referenceToggle:hover > .uiIcon:last-child {
+  color: var(--accent);
 }
-.referenceLabel {
-  display: block;
-  margin: 0 0 6px;
-  color: var(--muted);
-  font: 650 var(--text-sm) / 1.4 var(--ui-font);
-  letter-spacing: 0.06em;
+.referenceOverview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  overflow-wrap: anywhere;
 }
 .referenceQuote {
   margin: 0;
-  padding: 2px 0 2px 14px;
-  border-inline-start: 3px solid var(--line-accent);
-  color: var(--text);
-  font: var(--reading-size) / 1.85 var(--reading-font);
+  font: 500 var(--reading-size) / 1.7 var(--reading-font);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.referenceSpeaker,
+.referenceOverview .referenceQuote {
+  font-weight: 600;
+  user-select: text;
+}
+.referenceDetails:not([open]) .referenceQuote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+}
+.referenceAttribution {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.referenceOrigin {
+  text-wrap: balance;
+}
 .referenceCitation {
-  margin: 10px 0 0;
   color: var(--muted);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 .referenceSpeaker {
-  color: var(--text);
-}
-.referenceSourceLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  margin-top: 3px;
   color: var(--accent);
+  font-weight: 600;
+}
+@media (min-width: 581px) {
+  .referenceSpeaker:not([hidden]) + .referenceTitle::before,
+  .referenceOrigin .referenceCitation:not(:empty)::before {
+    content: ' · ';
+  }
+}
+.referenceNotePreview {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
   font-size: var(--text-sm);
-  text-underline-offset: 4px;
 }
-.referenceSourceLink .uiIcon {
-  width: 16px;
-  height: 16px;
+.referenceNotePreview span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.referenceAnnotation {
-  margin: 0 12px 12px;
-  padding: 11px 14px 9px;
-  border: 1px solid color-mix(in srgb, var(--gold) 60%, var(--border));
-  border-inline-start: 3px solid var(--gold);
-  border-radius: var(--control-radius);
-  background: var(--bg);
-}
-.referenceAnnotation .referenceLabel {
+.referenceNotePreview .uiIcon {
+  width: 15px;
+  height: 15px;
   color: var(--gold);
 }
-.referenceAnnotation textarea {
+.referenceDetails:not([open]) .referenceAdded,
+.referenceDetails[open] :is(.referenceNotePreview, .referenceUnsaved) {
+  display: none;
+}
+.referenceBody {
+  padding-inline-start: calc(var(--kind-width) + var(--column-gap));
+  padding-bottom: 16px;
+}
+.referenceNoteHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 5px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.referenceAnnotationLabel {
+  flex: none;
+  color: var(--gold);
+  font-weight: 650;
+}
+.referenceBody textarea {
   display: block;
   width: 100%;
-  min-height: 78px;
-  margin: 0;
-  padding: 9px 10px;
+  field-sizing: content;
+  min-height: 3em;
+  max-height: 10em;
   resize: vertical;
+  padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: var(--control-radius);
   background: var(--field);
   color: var(--text);
-  font: var(--text-body) / 1.7 var(--ui-font);
+  font: 500 var(--text-body) / 1.6 var(--ui-font);
 }
-.referenceAnnotation textarea:focus {
+.referenceBody textarea:focus {
   border-color: var(--accent);
-  outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
-  outline-offset: 2px;
+  outline: 2px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  outline-offset: 1px;
 }
-.referenceSave {
-  min-height: 1.45em;
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
+.referenceItemActions {
+  margin-top: 12px;
 }
-.referenceSave[data-state='saved'] {
+.referenceSourceLink {
+  margin-inline-end: 8px;
+  border: 1px solid var(--line-accent);
+  border-radius: var(--control-radius);
+  background: var(--active);
   color: var(--accent);
+  font-size: var(--text-sm);
+  text-decoration: none;
 }
-.referenceSave[data-state='error'] {
-  color: var(--notice-text);
+.referenceSourceLink:hover {
+  background: var(--hover);
 }
+.referenceItemActions [data-reference-action='remove'] {
+  margin-inline-start: auto;
+}
+
 .referenceEmpty {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: clamp(28px, 9vh, 72px) 12px;
   text-align: center;
+  padding: clamp(42px, 14vh, 120px) var(--catalog-gutter);
   color: var(--muted);
 }
 .referenceEmpty > .uiIcon {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto;
   color: var(--accent);
 }
 .referenceEmpty h3 {
-  margin: 3px 0 0;
+  margin: 12px 0 4px;
   color: var(--text);
-  font: 700 var(--text-body) / 1.5 var(--display-font);
 }
 .referenceEmpty p {
-  max-width: 36em;
   margin: 0;
+  font-size: var(--text-sm);
+}
+#referenceCreateFirst {
+  margin-top: 18px;
 }
 .referenceFooter {
-  display: grid;
-  gap: 3px;
-  padding: 8px var(--catalog-gutter) max(10px, env(safe-area-inset-bottom));
+  grid-row: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px var(--catalog-gutter) max(12px, env(safe-area-inset-bottom));
+  max-height: 38dvh;
+  overflow: auto;
   border-top: 1px solid var(--border);
   background: var(--panel);
   color: var(--muted);
   font-size: var(--text-sm);
-}
-.referenceFooter p {
-  margin: 0;
-}
-.referenceFooterStatus {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 34px;
-}
-#referenceStatus {
-  flex: 1;
-  min-width: 0;
   overflow-wrap: anywhere;
 }
-#referenceStatus[data-state='success'] {
-  color: var(--accent);
+#referenceStatus {
+  margin: 0;
 }
-#referenceStatus[data-state='error'] {
-  color: var(--notice-text);
+#referencesExport {
+  flex: none;
+  margin-inline-start: auto;
 }
 #referenceUndo {
   flex: none;
-  min-height: 34px;
+  padding-inline: 6px;
+  color: var(--accent);
 }
-.referencePrivacy {
-  font-size: 0.8125rem;
-  line-height: 1.6;
+#referenceStatus:empty,
+#referenceStatus:not(:empty) + .referencePrivacy,
+.referenceDialog [role='alert']:empty {
+  display: none;
 }
-
-.referenceNameDialog {
-  width: min(440px, calc(100vw - 28px));
-  max-height: calc(100dvh - 24px);
-  max-width: none;
-  padding: 0;
-  overflow: auto;
-  border: 1px solid var(--line-accent);
-  border-radius: var(--popover-radius);
-  background: var(--bg);
-  color: var(--text);
-  box-shadow: var(--popover-shadow);
-}
-.referenceNameDialog::backdrop {
-  background: rgb(0 0 0 / 45%);
-}
-#referenceNameForm,
-#referenceCaptureForm {
-  padding: 20px;
-}
-#referenceNameForm h2,
-#referenceCaptureForm h2 {
-  margin: 0 0 14px;
-  font: 750 var(--text-heading) / 1.35 var(--display-font);
-}
-#referenceNameForm input,
-#referenceCaptureForm input {
-  width: 100%;
-  min-height: 44px;
-}
-#referenceNameError {
-  min-height: 1.5em;
-  margin: 6px 0 0;
-  color: var(--notice-text);
-  font-size: var(--text-sm);
-}
-#referenceCaptureError {
-  min-height: 1.5em;
-  margin: 6px 0 0;
+.referenceUnsaved,
+.referenceDirectory [data-state='error'],
+.referenceDialog [role='alert'] {
   color: var(--notice-text);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
-.referenceCaptureDialog {
-  width: min(540px, calc(100vw - 28px));
-}
-.referenceCapturePreview {
-  margin: 0 0 15px;
-  padding: 11px 13px;
+
+.referenceDialog {
+  width: min(400px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  padding: 0;
   border: 1px solid var(--border);
-  border-radius: var(--control-radius);
+  border-radius: var(--popover-radius);
   background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--popover-shadow);
+  overscroll-behavior: contain;
 }
-.referenceCaptureHeading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px 9px;
+.referenceDialog::backdrop {
+  background: rgb(0 0 0 / 42%);
 }
-.referenceCaptureHeading .referenceCitation {
-  margin: 0;
-}
-#referenceCaptureQuote {
-  max-height: 8.6em;
-  margin-top: 9px;
-  padding-right: 4px;
-  overflow: auto;
-  font-size: calc(var(--reading-size) - 2px);
-  line-height: 1.7;
-}
-.referenceCaptureDestination {
+.referenceDialog form {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: clamp(18px, 4vw, 24px);
 }
-#referenceCaptureSelect {
-  width: 100%;
-  min-height: 44px;
+.referenceDialog h2 {
+  margin: 0;
+  font: 700 1.25rem / 1.4 var(--display-font);
 }
-.referenceCaptureDestination .uiButton {
-  min-height: 44px;
+.referenceDialog p {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
-#referenceCaptureNewFields {
-  margin-top: 2px;
-}
-.referenceNameActions {
+.referenceDialogActions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 4px;
+}
+.referenceDialogActions button {
+  min-width: 76px;
+}
+#referenceDeleteConfirm {
+  background: #a43c31;
+  border-color: transparent;
+  color: white;
+}
+#referenceDeleteDescription {
+  text-wrap: balance;
+}
+#referenceDeleteConfirm:enabled:hover {
+  background: #8b3027;
+}
+#referenceCaptureDialog {
+  width: min(480px, calc(100vw - 28px));
+}
+.referenceCapturePreview {
+  padding-inline-start: 14px;
+  border-inline-start: 2px solid var(--line-accent);
+}
+#referenceCaptureQuote {
+  max-height: 7em;
+  overflow: auto;
+}
+#referenceCaptureCitation {
+  margin-top: 6px;
 }
 
 .referenceNotice {
@@ -370,7 +375,7 @@
   font-size: var(--text-sm);
 }
 .referenceNotice > span {
-  flex: 1 1 12em;
+  flex: 1 1 auto;
   min-width: 0;
   padding-block: 5px;
   overflow-wrap: anywhere;
@@ -419,83 +424,67 @@
   opacity: 1;
 }
 
-[data-open-references] {
-  position: relative;
-}
-.referenceCount {
-  position: absolute;
-  inset: 1px 0 auto auto;
-  min-width: 16px;
-  height: 16px;
-  padding-inline: 4px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--bg);
-  font: 750 10px / 16px var(--system-sans);
-  letter-spacing: 0;
-  text-align: center;
-  pointer-events: none;
-}
-
-@media (max-width: 760px) {
-  .referenceDirectory {
-    --catalog-gutter: 14px;
-  }
+@media (max-width: 580px) {
   .referenceManager {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
     padding-block: 10px;
   }
-  #referenceCollectionSelect {
-    grid-column: 1 / -1;
-    min-height: 44px;
-    font-size: var(--text-body);
+  .referenceManager :is(#referenceRename, #referenceDelete),
+  .referenceItemActions button {
+    min-width: 44px;
   }
-  .referenceManager .uiButton {
-    gap: 5px;
-    min-width: 0;
-    padding-inline: 4px;
+  .referenceManager :is(#referenceRename, #referenceDelete) span,
+  .referenceItemActions button span,
+  .referenceFormat {
+    display: none;
   }
-  .referenceHeaderActions {
-    gap: 5px;
+  .referenceDetails {
+    --kind-width: 48px;
+    --column-gap: 10px;
   }
-  .referenceHeaderActions .uiButton {
-    gap: 4px;
-    padding-inline: 8px;
+  .referenceDetails > .referenceToggle {
+    padding-block: 14px;
   }
-  .referenceOriginal {
-    padding: 12px 13px 10px;
+  .referenceKind {
+    align-self: start;
   }
-  .referenceAnnotation {
-    margin-inline: 9px;
-    margin-bottom: 9px;
-    padding-inline: 11px;
+  .referenceOrigin {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 10px;
   }
+  .referenceBody {
+    padding-inline-start: 0;
+  }
+  .referenceFooter {
+    padding-block-start: 8px;
+    padding-block-end: max(8px, env(safe-area-inset-bottom));
+  }
+  #referencesExport {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 360px) {
+  #referenceCreate {
+    min-width: 44px;
+  }
+  #referenceCreate span {
+    display: none;
+  }
+  .referenceSourceLink {
+    margin-inline-end: 0;
+  }
+}
+@media (max-height: 540px) {
+  .referenceManager,
+  .referenceFooter {
+    padding-block: 5px;
+  }
+}
+@media (max-width: 760px) {
   .referenceQuote {
     font-size: calc(var(--reading-size) - 1px);
   }
-  .referenceItemActions button {
-    width: 38px;
-    height: 38px;
-  }
   .referenceNotice {
-    width: auto;
     min-width: min(300px, calc(100vw - 24px));
-  }
-}
-
-@media (max-width: 420px) {
-  .referenceHeader h2 .uiIcon {
-    display: none;
-  }
-  .referenceHeaderActions .uiButton .uiIcon {
-    display: none;
-  }
-  .referenceHeaderActions .uiButton {
-    padding-inline: 8px;
-  }
-  .referenceFooterStatus {
-    align-items: flex-start;
-    flex-wrap: wrap;
   }
 }

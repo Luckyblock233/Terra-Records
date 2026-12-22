@@ -15,6 +15,7 @@ import {
 } from '../../src/features/references/model.js';
 import {
   absoluteReferenceUrl,
+  citationParts,
   citationText,
   createArchiveReference,
   createModuleReference,
@@ -176,6 +177,26 @@ test('removing and restoring a single reference keeps its original position', ()
   assert.equal(restoreReference(restored.collection, removed.removed, 0, now).restored, false);
 });
 
+test('undo restores the original note and position without overwriting a new note or source', () => {
+  const original = { ...createReferenceItem(story), annotation: '原批注' };
+  const other = createReferenceItem(archive);
+  const recaptured = createReferenceItem(story);
+  const collection = { ...createCollectionRecord('清单'), items: [other, recaptured] };
+  const restored = restoreReference(collection, original, 0);
+  assert.equal(restored.restored, true);
+  assert.deepEqual(restored.collection.items, [original, other]);
+  for (const next of [
+    { ...recaptured, annotation: '后来写的批注' },
+    { ...recaptured, quote: '变动的原文' },
+    { ...recaptured, source: { ...recaptured.source, snapshotId: 'new' } },
+  ]) {
+    const changed = { ...collection, items: [other, next] };
+    const result = restoreReference(changed, original, 0);
+    assert.equal(result.restored, false);
+    assert.equal(result.collection, changed);
+  }
+});
+
 test('captured references keep source metadata while using normalized display text', () => {
   assert.equal(story.quote, '第一句\n第二句');
   assert.deepEqual(story.source, {
@@ -204,6 +225,51 @@ test('captured references keep source metadata while using normalized display te
   assert.equal(citationText(story), '莱茵生命 · IS-2 荣誉之人 · 行动前');
   assert.equal(citationText(archive), '干员档案 · 能天使 · 基础档案');
   assert.equal(citationText(moduleReference), '干员模组 · 能天使 · 能天使的杰作');
+});
+
+test('reference cards show the event or operator with a separate source description', () => {
+  assert.deepEqual(citationParts(story), { title: '莱茵生命', detail: 'IS-2 荣誉之人 · 行动前' });
+  assert.deepEqual(citationParts(archive), { title: '能天使', detail: '基础档案' });
+  assert.deepEqual(citationParts(moduleReference), { title: '能天使', detail: '能天使的杰作' });
+  assert.deepEqual(citationParts({ kind: 'story', source: { eventId: 'event', tag: '幕间' } }), {
+    title: 'event',
+    detail: '幕间',
+  });
+});
+
+test('same-titled archives retain their applicable forms in citations and Markdown', () => {
+  const operator = {
+    id: 'caster',
+    name: '阿米娅',
+    forms: [
+      { id: 'caster', name: '术师' },
+      { id: 'guard', name: '近卫' },
+      { id: 'medic', name: '医疗' },
+    ],
+  };
+  const items = [['caster', 'guard'], ['medic']].map((forms, index) =>
+    createReferenceItem(
+      createArchiveReference({
+        snapshotId,
+        detail: operator,
+        record: archiveSection,
+        entry: { text: '档案正文', pointer: `/archive/${index}`, forms },
+      }),
+    ),
+  );
+  const citations = [
+    '干员档案 · 阿米娅 · 基础档案 · 术师、近卫',
+    '干员档案 · 阿米娅 · 基础档案 · 医疗',
+  ];
+  assert.deepEqual(items.map(citationText), citations);
+  assert.equal(citationParts(items[1]).detail, '基础档案 · 医疗');
+  const markdown = formatCollectionMarkdown({ name: '形态对照', items });
+  for (const citation of citations) assert.ok(markdown.includes(`**出处**：${citation}`));
+
+  const legacy = (item) => ({ ...item, source: { ...item.source, formNames: undefined } });
+  assert.equal(citationText(legacy(archive)), citationText(archive));
+  assert.equal(citationText(legacy(items[1])), '干员档案 · 阿米娅 · 基础档案 · medic');
+  assert.equal(referenceHref(legacy(items[1])), referenceHref(items[1]));
 });
 
 test('source links keep the deployment base and round-trip operator targets', () => {

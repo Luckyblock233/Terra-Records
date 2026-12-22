@@ -30,6 +30,8 @@ export function createStoryReference({ catalog, chapter, line }) {
 
 export function createArchiveReference({ snapshotId, detail, record, entry }) {
   if (!snapshotId || !detail?.id || !record || !entry) throw new Error('档案数据尚未加载完成。');
+  const formIds = [...(entry.forms ?? [])];
+  const formNames = new Map((detail.forms ?? []).map(({ id, name }) => [id, name]));
   return {
     kind: 'archive',
     quote: entry.text,
@@ -40,7 +42,8 @@ export function createArchiveReference({ snapshotId, detail, record, entry }) {
       operatorName: detail.name,
       sectionTitle: record.title ?? '',
       pointer: entry.pointer,
-      formIds: [...(entry.forms ?? [])],
+      formIds,
+      formNames: formIds.map((id) => formNames.get(id) || id),
     },
   };
 }
@@ -63,21 +66,34 @@ export function createModuleReference({ snapshotId, detail, module: record }) {
   };
 }
 
-export function citationText(item) {
+export function citationParts(item) {
   const { kind, source = {} } = item;
   if (kind === 'story') {
     const chapter = [source.code, source.chapterTitle].filter(Boolean).join(' ');
-    return [source.eventName || source.eventId, chapter, source.tag].filter(Boolean).join(' · ');
+    return {
+      title: source.eventName || source.eventId,
+      detail: [chapter, source.tag].filter(Boolean).join(' · '),
+    };
   }
-  if (kind === 'archive')
-    return [referenceKindLabels.archive, source.operatorName, source.sectionTitle]
-      .filter(Boolean)
-      .join(' · ');
-  if (kind === 'module')
-    return [referenceKindLabels.module, source.operatorName, source.moduleName]
-      .filter(Boolean)
-      .join(' · ');
-  return '';
+  if (kind === 'archive') {
+    const forms = source.formNames ?? source.formIds ?? [];
+    const formLabel =
+      forms.length === 1 && [source.operatorName, source.operatorId].includes(forms[0])
+        ? ''
+        : forms.join('、');
+    return {
+      title: source.operatorName,
+      detail: [source.sectionTitle, formLabel].filter(Boolean).join(' · '),
+    };
+  }
+  if (kind === 'module') return { title: source.operatorName, detail: source.moduleName };
+  return { title: '', detail: '' };
+}
+
+export function citationText(item) {
+  const { title, detail } = citationParts(item);
+  const kind = item.kind === 'story' ? '' : referenceKindLabels[item.kind];
+  return [kind, title, detail].filter(Boolean).join(' · ');
 }
 
 function operatorReferenceToken(source) {

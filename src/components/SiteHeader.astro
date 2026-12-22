@@ -45,10 +45,8 @@ const links = [
         aria-haspopup="dialog"
         aria-label="引用清单"
         title="引用清单"
-        disabled
       >
         <NotebookPen class="uiIcon" />
-        <span class="referenceCount" data-reference-count hidden></span>
       </button>
     )}
     {!record && (
@@ -204,7 +202,7 @@ const links = [
       inset-inline: 7px;
     }
   }
-  @media (max-width: 500px) {
+  @media (max-width: 560px) {
     .appHeader {
       gap: 4px;
       padding-inline: 8px;
@@ -214,7 +212,7 @@ const links = [
       gap: 0;
     }
   }
-  @media (max-width: 450px) {
+  @media (max-width: 520px) {
     .appHeader {
       gap: 0;
     }
@@ -227,12 +225,12 @@ const links = [
     .appNav a[aria-current]::after {
       inset-inline: 4px;
     }
-  }
-  @media (max-width: 460px) {
     .headerAction {
       min-width: 0;
       width: clamp(32px, 9vw, 44px);
     }
+  }
+  @media (max-width: 460px) {
     .headerGithub {
       display: none;
     }

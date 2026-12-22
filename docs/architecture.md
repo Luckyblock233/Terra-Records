@@ -27,8 +27,10 @@ catalog.snapshot 仅包含 id（剧情包 SHA-256，用于校验及记录进度�
 
 ## 引用清单
 
-- `src/features/references/` 负责引用功能。`model.js` 以不可变更新实现命名清单、引用条目、排序、移除恢复和批注；`sources.js` 把剧情正文、干员档案和模组正文转换为带快照信息的引用，并统一生成出处文字和站内链接。
-- 清单保存在独立的 IndexedDB 数据库 `terra-reference-collections`，不改变阅读历史数据库。当前清单 ID 保存在 localStorage，只作为界面偏好。`store.js` 串行化写入、在事务完成后发布更新，并通过 BroadcastChannel 让其他标签页重新读取。
-- 剧情引用沿用 `reader/#篇章ID/段落下标`。干员资料链接用查询参数 `ref` 携带档案 Pointer 或模组 ID，再用原有栏目 hash 打开页面。`operator-library.js` 在当前快照中精确匹配 `data-reference-kind` 与 `data-reference-key`，展开折叠档案并滚动高亮；找不到时只显示提示，不退回相似条目。快照 ID、剧情源文件 SHA-256 与 Pointer 为未来的更新核对保留依据。
-- `markdown.js` 从存储模型生成导出内容，不读取页面 DOM。每条按当前数组顺序输出原文引用块、出处与公开绝对地址，再单独输出批注；文本进行 Markdown 转义，地址来自站点配置而不是本地预览来源。
-- `ReferenceCollections.astro` 是全站共用清单抽屉，`references-dialog.js` 管理收藏目标选择、收藏提示、命名、批注自动保存、排序、撤销移除和下载。每次收藏先在独立对话框中确认已有清单或新建并命名，再把引用写入指定清单。阅读正文收藏按钮由 `createStoryLine` 挂载，干员档案和模组按钮及目标标识由 `renderOperatorContent` 输出。干员秘录 iframe 不提供引用入口。
+- `SiteLayout` 挂载共用抽屉 `ReferenceCollections.astro`。各入口不显示数量角标，`references-dialog.js` 在首次打开清单或收藏时才连接数据库。干员秘录及其资料浮窗不提供入口。
+- 每条引用用独立的 `<details>` 展示，左侧标明来源类型。顶部突出显示原文，收起时最多两行，展开时显示全文。原文下方依次显示发言人（如有）、出处和批注。批注收起时预览一行，展开后可编辑。可同时展开多条，重开或切换清单时全部收起。
+- `src/features/references/sources.js` 从剧情、档案和模组数据提取原文、出处和快照信息。`model.js` 按出处在清单内去重，处理排序、批注和移除恢复。重新收藏同一出处后，撤销移除会检查原文、快照和批注，避免覆盖新内容。
+- 剧情链接沿用 `reader/#篇章ID/段落下标`。干员资料链接用 `ref` 传递档案 Pointer 或模组 ID。`operator-library.js` 精确匹配后展开栏目并高亮目标，找不到时显示提示。重复点击当前地址时，`references:reveal` 触发重新定位。
+- `store.js` 在独立的 IndexedDB 数据库 `terra-reference-collections` 中保存清单，localStorage 只记当前清单 ID。每次修改在同一读写事务内读取最新记录并写回。不同条目的并发修改可以并存，同一条批注以最后提交的内容为准。事务提交后通过 BroadcastChannel 通知其他标签页重读。窗口重新获得焦点或从浏览器缓存恢复时也会重读，数据未变时跳过重绘。
+- 仅在新建或更改清单名称时，在写入事务内检查规范化后的名称是否已被占用。旧版同名清单保留各自的 ID 和内容，仍可编辑、改名或删除。
+- 导出时记住所选清单 ID，等待批注保存完成，再重读清单。只检查该清单中仍存在的条目，保存失败的草稿保留在当前页面，可切回重试。`markdown.js` 按存储顺序导出完整原文、出处和批注，转义 Markdown 特殊字符，并按站点配置生成公开绝对链接。

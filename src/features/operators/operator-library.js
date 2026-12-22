@@ -119,6 +119,7 @@ export function initOperatorLibrary(
   const body = $('operatorBody');
   const speech = $('operatorSpeech');
   const sections = $('operatorSections');
+  const onReference = $('referenceCollections') ? captureReference : undefined;
   const preview = initOperatorPreview(openImage);
   const filters = initOperatorFilters({
     panel: $('operatorFilters'),
@@ -281,6 +282,15 @@ export function initOperatorLibrary(
     window.addEventListener('reader:viewchange', () => close(false));
   }
 
+  function captureReference({ kind, detail, record, entry }) {
+    const snapshotId = catalog.snapshot.id;
+    const reference =
+      kind === 'archive'
+        ? createArchiveReference({ snapshotId, detail, record, entry })
+        : createModuleReference({ snapshotId, detail, module: record });
+    void getReferenceCollections().capture(reference);
+  }
+
   function revealReference(root, target) {
     const entry = [...root.querySelectorAll('[data-reference-kind][data-reference-key]')].find(
       (candidate) =>
@@ -314,26 +324,7 @@ export function initOperatorLibrary(
     try {
       const detail = await loadOperatorProfile(operator.id);
       if (ticket !== version) return;
-      body.replaceChildren(
-        renderOperatorContent(detail, kind, {
-          onReference: ({ kind: sourceKind, detail: owner, record, entry }) => {
-            const reference =
-              sourceKind === 'archive'
-                ? createArchiveReference({
-                    snapshotId: catalog.snapshot.id,
-                    detail: owner,
-                    record,
-                    entry,
-                  })
-                : createModuleReference({
-                    snapshotId: catalog.snapshot.id,
-                    detail: owner,
-                    module: record,
-                  });
-            void getReferenceCollections().capture(reference);
-          },
-        }),
-      );
+      body.replaceChildren(renderOperatorContent(detail, kind, { onReference }));
       status.textContent = '';
       if (target && !revealReference(body, target))
         status.textContent = '当前版本未找到这条引用的出处。';
@@ -534,6 +525,7 @@ export function initOperatorLibrary(
       show({ ...route, reference: route.id ? reference : null }, trigger);
     };
     window.addEventListener('hashchange', () => showLocation());
+    window.addEventListener('references:reveal', () => showLocation(null));
     showLocation(null);
   }
 
