@@ -171,6 +171,27 @@ async function openRecapFromCurrentLine() {
     await page.locator('#operatorSections [data-section="recap"]').getAttribute('aria-current'),
     'page',
   );
+  const sectionTypography = await page
+    .locator('#operatorSections > :is(a, button)')
+    .evaluateAll((links) =>
+      links.map((link) => {
+        const style = getComputedStyle(link);
+        return {
+          section: link.dataset.section,
+          size: style.fontSize,
+          weight: style.fontWeight,
+          family: style.fontFamily,
+          lineHeight: style.lineHeight,
+        };
+      }),
+    );
+  assert.ok(sectionTypography.length > 1);
+  for (const entry of sectionTypography)
+    assert.deepEqual(
+      { ...entry, section: 'all' },
+      { ...sectionTypography[0], section: 'all' },
+      `section typography differs for ${entry.section}`,
+    );
 }
 
 async function closeOperatorDialog() {

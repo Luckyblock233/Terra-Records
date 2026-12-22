@@ -17,6 +17,7 @@
   background: transparent;
   color: var(--text);
   text-align: start;
+  font: inherit;
 }
 .operatorLinks > :is(a, button) > .uiIcon:last-child {
   width: 16px;
