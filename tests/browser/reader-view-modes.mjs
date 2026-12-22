@@ -102,6 +102,20 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
   });
   page.on('pageerror', (error) => errors.push(error.message));
   await page.route('**/*', (route) => serveReader(route, imageWidth));
+  if (width === 320) {
+    // CF-TR-1 has a long stage code, chapter title and phase on the same line.
+    await page.goto('reader/#f3460a59ddf62ef3f60f2d79/220');
+    await page.waitForSelector(
+      'html:not([data-startup]) #readerTools[data-chapter-scrolled] #breadcrumb',
+    );
+    await settle(page);
+    const title = await page.locator('#breadcrumbTitle').boundingBox();
+    const phase = await page.locator('#breadcrumbPhase').boundingBox();
+    const actions = await page.locator('.readerDockActions').boundingBox();
+    assert.ok(title.width > 0 && title.x + title.width <= phase.x);
+    assert.ok(phase.x + phase.width <= actions.x, 'Chapter labels must leave room for the buttons');
+    await page.goto('about:blank');
+  }
   await page.goto('reader/' + hash);
   await page.waitForSelector('html:not([data-startup]) #line-88.selected');
   assert.equal(await page.textContent('#breadcrumbCode'), 'IS-2');
@@ -109,8 +123,24 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
   const activate = (selector) => (mobile ? page.tap(selector) : page.click(selector));
   const focus = '#readerView #readerFocusToggle';
   const scene = '#storySceneToggle';
+  assert.equal((await page.textContent(focus)).trim(), '');
+  assert.equal(await page.getAttribute(focus, 'aria-label'), '专注阅读');
   if (await page.isVisible('#storyScene')) await activate('#storySceneHide');
   await checkPosition(page);
+  if (mobile) {
+    await page.waitForSelector('#readerTools[data-chapter-scrolled] #breadcrumb');
+    const labels = await page
+      .locator('#breadcrumb > span:visible, #mobileReaderBar button span:visible')
+      .evaluateAll((items) =>
+        items.map((item) => {
+          const { fontSize, lineHeight } = getComputedStyle(item);
+          return [item.textContent.trim(), fontSize, lineHeight];
+        }),
+      );
+    assert.equal(labels.length, 7);
+    for (const [label, size, height] of labels)
+      assert.deepEqual([size, height], ['16px', '24px'], `Mobile typography for ${label}`);
+  }
 
   for (const illustrated of [false, true]) {
     if (illustrated) {
@@ -132,10 +162,14 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
       }
     }
     assert.equal(await page.getAttribute(scene, 'aria-checked'), String(illustrated));
+    assert.ok(await page.isVisible(focus + ' .enterFocus'));
+    assert.equal(await page.isVisible(focus + ' .leaveFocus'), false);
     await activate(focus);
     await page.waitForSelector(
       '#readerView[data-focus-mode] #readerFocusToggle[aria-pressed=true]',
     );
+    assert.ok(await page.isVisible(focus + ' .leaveFocus'));
+    assert.equal(await page.isVisible(focus + ' .enterFocus'), false);
     await checkPosition(page);
     for (const selector of [
       '#readerRail',
@@ -151,6 +185,16 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
       );
     }
     if (illustrated) await checkStage(page, true);
+    else {
+      const gap = await page
+        .locator('#readerView')
+        .evaluate(
+          (view) =>
+            view.querySelector('main').getBoundingClientRect().top -
+            view.getBoundingClientRect().top,
+        );
+      assert.ok(Math.abs(gap) <= 1, `Exit button reserved ${gap}px above the text at ${width}px`);
+    }
     if (mobile) await activate(focus);
     else await page.keyboard.press('Escape');
     await page.waitForSelector(

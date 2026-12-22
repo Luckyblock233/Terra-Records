@@ -185,14 +185,9 @@
   pointer-events: auto;
 }
 
-#readerFocusToggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  padding: 0 9px;
-  gap: 6px;
-  font-size: var(--text-sm);
+#readerFocusToggle .uiIcon {
+  width: 22px;
+  height: 22px;
 }
 #readerFocusToggle[aria-pressed='false'] .leaveFocus,
 #readerFocusToggle[aria-pressed='true'] .enterFocus {
@@ -214,16 +209,15 @@
   background: var(--active);
 }
 #readerView[data-focus-mode] > #readerFocusToggle {
-  grid-area: 1 / 2;
-  place-self: start end;
-  margin: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 4px;
+  position: fixed;
+  inset: 0 0 auto auto;
+  margin: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 0;
   z-index: 17;
   background: var(--panel);
   border: 1px solid var(--border);
 }
 @media (min-width: 1070px) {
   #readerView[data-focus-mode] > #readerFocusToggle {
-    position: fixed;
     inset: 6px 6px auto auto;
   }
 }
@@ -444,15 +438,8 @@
     height: var(--breadcrumb-height);
     background: var(--bg);
   }
-  .readerDockActions #readerFocusToggle span,
-  #readerView[data-focus-mode]:has(#storyScene:not([hidden], [data-floating]))
-    #readerFocusToggle
-    span {
-    display: none;
-  }
-  #readerView[data-focus-mode] > #readerFocusToggle {
-    min-height: 44px;
-    min-width: 44px;
+  .readerDockActions #readerFocusToggle {
+    padding-block: 6px;
   }
   #readerView .readerLocator,
   #readerView #readerCoverHeading {
@@ -460,7 +447,7 @@
   }
   #readerView:not([data-record-reader], [data-focus-mode])
     :is(.readerLocator, #readerCoverHeading) {
-    padding-inline-end: 92px;
+    padding-inline-end: 98px;
   }
   #readerView[data-focus-mode] #readerCoverHeading {
     padding-inline-end: 0;
@@ -493,8 +480,18 @@
     align-items: center;
     pointer-events: none;
   }
-  #readerView #breadcrumb {
-    font-size: var(--text-sm);
+  #readerView #breadcrumb,
+  #readerView #mobileReaderBar button {
+    font-size: var(--text-body);
+    line-height: 1.5;
+  }
+  #breadcrumbCode,
+  #breadcrumbPhase {
+    font-size: inherit;
+  }
+  #readerView #breadcrumb,
+  #breadcrumbCode {
+    gap: 0.5em;
   }
   .readerFindPanel {
     gap: 7px;
@@ -528,7 +525,6 @@
   #mobileReaderBar :is(#catalogToggle, #recordReaderBack) {
     gap: 6px;
     min-height: 44px;
-    font-size: var(--text-sm);
   }
   #mobileReaderBar #readerRailToggle {
     grid-column: -2;
