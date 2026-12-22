@@ -20,7 +20,7 @@ test('operator directory links and profile sections round trip at the deployment
   assert.deepEqual(operatorPageRoute(''), { id: null, kind: null });
   assert.equal(operatorPagePath(null, null, '/book/'), '/book/operators/');
   const id = 'char_002_amiya';
-  for (const kind of [null, 'archive', 'modules', 'records', 'speech']) {
+  for (const kind of [null, 'archive', 'modules', 'records', 'speech', 'recap']) {
     const hash = `#${id}${kind ? '/' + kind : ''}`;
     assert.equal(operatorPagePath(id, kind, '/book/'), '/book/operators/' + hash);
     assert.deepEqual(operatorPageRoute(hash), { id, kind });

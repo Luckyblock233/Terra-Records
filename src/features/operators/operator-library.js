@@ -3,10 +3,11 @@ import { initOperatorPreview } from './operator-card.js';
 import { operatorMaterials, selectOperators } from './operator-directory.js';
 import { initOperatorFilters } from './operator-filters.js';
 import { renderSpeakerResults } from './speaker-search.js';
+import { renderReadRecap } from './read-recap-view.js';
 import { readData } from '../../lib/static-data.js';
 import { operatorRecordChapters, operatorRecordParts } from './operator-records.js';
 import { operatorPagePath, operatorPageRoute, sitePath } from '../../lib/routes.js';
-import { createIcon, decorateControl, followsLink } from '../../lib/ui-controls.js';
+import { createIcon, decorateControl, followsLink, make } from '../../lib/ui-controls.js';
 
 const $ = (id) => document.getElementById(id);
 const profiles = new Map();
@@ -14,6 +15,7 @@ const sectionNames = {
   archive: '干员档案',
   modules: '干员模组',
   records: '干员秘录',
+  recap: '已读回顾',
   speech: '历史台词',
 };
 
@@ -58,6 +60,7 @@ function operatorLinks(operator, hasSpeechLink, open) {
     ['archive', operator.hasArchive],
     ['modules', operator.hasModules],
     ['records', operator.recordChapters?.length],
+    ['recap', true],
     ['speech', hasSpeechLink],
   ]) {
     if (!available) continue;
@@ -70,6 +73,7 @@ function operatorLinks(operator, hasSpeechLink, open) {
         archive: 'file-text',
         modules: 'layers',
         records: 'notebook-pen',
+        recap: 'book-open-check',
         speech: 'message-square',
       }[kind],
     );
@@ -92,7 +96,14 @@ function bindOperatorLink(link, open) {
 export function initOperatorLibrary(
   loadCatalog,
   openLine,
-  { standalone = false, openImage, readRecord, recordLinkTarget } = {},
+  {
+    standalone = false,
+    openImage,
+    readRecord,
+    recordLinkTarget,
+    loadHistory,
+    openRecapLine = openLine,
+  } = {},
 ) {
   const dialog = standalone ? null : $('operatorDialog');
   const scroll = standalone ? document.scrollingElement : $('operatorScroll');
@@ -110,6 +121,7 @@ export function initOperatorLibrary(
   const list = $('operatorList');
   const status = $('operatorStatus');
   const body = $('operatorBody');
+  const recap = $('operatorRecap');
   const speech = $('operatorSpeech');
   const sections = $('operatorSections');
   const preview = initOperatorPreview(openImage);
@@ -133,6 +145,8 @@ export function initOperatorLibrary(
   let directoryReturn;
   let subject;
   let version = 0;
+  let recapHistory;
+  let stopRecapSubscription;
 
   function prepareDirectory() {
     loadingCatalog ??= Promise.resolve()
@@ -251,6 +265,9 @@ export function initOperatorLibrary(
     origin = null;
     subject = null;
     version++;
+    stopRecapSubscription?.();
+    stopRecapSubscription = undefined;
+    recapHistory = undefined;
     preview.clear();
     dialog.close();
     if (!restoreFocus) return;
@@ -334,30 +351,83 @@ export function initOperatorLibrary(
     return list;
   }
 
+  function renderRecap(history) {
+    if (!subject || subject.kind !== 'recap') return;
+    renderReadRecap(recap, {
+      catalog,
+      speaker: subject.speaker,
+      history,
+      openLine: openRecapLine,
+    });
+  }
+
+  function subscribeRecap(history) {
+    if (recapHistory === history) return;
+    stopRecapSubscription?.();
+    recapHistory = history;
+    stopRecapSubscription = history.subscribe(() => {
+      if (subject?.kind === 'recap' && (standalone || dialog?.open)) renderRecap(history);
+    });
+  }
+
+  async function showRecap(ticket) {
+    const loading = make('p', 'speakerStatus', '正在读取已读记录…');
+    recap.replaceChildren(loading);
+    try {
+      const history = await loadHistory?.();
+      if (ticket !== version || !subject) return;
+      if (history) subscribeRecap(history);
+      renderRecap(history);
+    } catch (error) {
+      if (ticket !== version || !subject) return;
+      const message = make('p', 'speakerStatus', `已读记录读取失败：${error.message}`);
+      const retry = make('button', 'uiButton uiButtonQuiet', '重试读取已读记录');
+      retry.type = 'button';
+      decorateControl(retry, 'refresh-cw');
+      retry.onclick = () => {
+        if (ticket !== version || subject?.kind !== 'recap') return;
+        showRecap(++version);
+      };
+      recap.replaceChildren(message, retry);
+    }
+  }
+
   function showSection(kind) {
     if (!subject || subject.kind === kind) return;
     if (subject.kind === 'speech') subject.speechScroll = scroll.scrollTop;
+    if (subject.kind === 'recap') subject.recapScroll = scroll.scrollTop;
     subject.kind = kind;
     const ticket = ++version;
     const showSpeech = kind === 'speech';
+    const showRecapSection = kind === 'recap';
     sectionTitle.textContent = sectionNames[kind];
     for (const link of sections.querySelectorAll('a')) {
       if (link.dataset.section === kind) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
-    sections.querySelector('button')?.setAttribute('aria-pressed', String(showSpeech));
+    sections
+      .querySelector('button[data-section="speech"]')
+      ?.setAttribute('aria-pressed', String(showSpeech));
     status.textContent = '';
-    body.hidden = showSpeech;
+    body.hidden = showSpeech || showRecapSection;
     speech.hidden = !showSpeech;
+    recap.hidden = !showRecapSection;
     if (showSpeech) {
       if (!speech.hasChildNodes()) renderSpeakerResults(speech, catalog, subject.speaker, openLine);
+    } else if (showRecapSection) {
+      recap.replaceChildren();
+      void showRecap(ticket);
     } else if (kind === 'records') {
       body.replaceChildren(renderRecords(subject.operator));
     } else {
       body.replaceChildren();
       renderDetail(subject.operator, kind, ticket);
     }
-    scroll.scrollTop = showSpeech ? subject.speechScroll : 0;
+    scroll.scrollTop = showSpeech
+      ? subject.speechScroll
+      : showRecapSection
+        ? subject.recapScroll
+        : 0;
   }
 
   async function show(
@@ -394,6 +464,8 @@ export function initOperatorLibrary(
     sections.replaceChildren();
     sections.hidden = true;
     body.replaceChildren();
+    recap.replaceChildren();
+    recap.hidden = true;
     speech.replaceChildren();
     speech.hidden = true;
     status.textContent = '';
@@ -437,17 +509,29 @@ export function initOperatorLibrary(
     }
     back.hidden = !entry && !id;
     const label = speaker || (entry && speakerForOperator(catalog, entry));
-    subject = { operator: entry, speaker: label, speechScroll: 0 };
+    subject = { operator: entry, speaker: label, speechScroll: 0, recapScroll: 0 };
     const links = operatorLinks(entry, standalone && !!label, (section) => {
       pushRoute(entry.id, section);
       showSection(section);
     });
     if (label && !standalone) {
+      if (!entry) {
+        const recapButton = document.createElement('button');
+        recapButton.type = 'button';
+        recapButton.textContent = sectionNames.recap;
+        decorateControl(recapButton, 'book-open-check');
+        recapButton.append(createIcon('chevron-right'));
+        recapButton.dataset.section = 'recap';
+        recapButton.setAttribute('aria-controls', 'operatorRecap');
+        recapButton.onclick = () => showSection('recap');
+        links.push(recapButton);
+      }
       const history = document.createElement('button');
       history.type = 'button';
       history.textContent = sectionNames.speech;
       decorateControl(history, 'message-square');
       history.append(createIcon('chevron-right'));
+      history.dataset.section = 'speech';
       history.setAttribute('aria-controls', 'operatorSpeech');
       history.onclick = () => showSection('speech');
       links.push(history);
@@ -455,7 +539,11 @@ export function initOperatorLibrary(
     sections.replaceChildren(...links);
     sections.hidden = !links.length;
     const requestedKind = kind === 'speech' && !label ? null : kind;
-    showSection(requestedKind ?? links[0]?.dataset.section ?? (label ? 'speech' : 'archive'));
+    const defaultKind =
+      speaker && links.some((link) => link.dataset.section === 'recap')
+        ? 'recap'
+        : (links[0]?.dataset.section ?? (label ? 'speech' : 'archive'));
+    showSection(requestedKind ?? defaultKind);
     if (entry) {
       const opening = subject;
       loadOperatorProfile(entry.id)

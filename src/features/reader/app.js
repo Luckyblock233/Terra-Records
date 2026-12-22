@@ -64,7 +64,8 @@ let temporary = false;
 let warned = false;
 let visitId;
 function updateReadingContext() {
-  $('readingContext').hidden = !temporary && $('backToSearch').hidden;
+  $('backToRecap').hidden = !temporary || !history.state?.recapReturn || recordRequest;
+  $('readingContext').hidden = !temporary && $('backToSearch').hidden && $('backToRecap').hidden;
   $('readingContextLabel').textContent = temporary ? '临时查阅' : '';
   $('adoptReadingPosition').hidden = !temporary;
 }
@@ -310,6 +311,7 @@ async function navigate(
     temporary: lookup = false,
     restored = false,
     changed = false,
+    fromRecap = false,
     anchorIndex,
     anchorOffset,
     preserveLocation = false,
@@ -342,7 +344,7 @@ async function navigate(
     activity.reset();
     $('backToSearch').hidden = !fromSearch;
     updateReadingContext();
-    if (!recordRequest && !preserveLocation && !fromSearch && !restored)
+    if (!recordRequest && !preserveLocation && !fromSearch && !fromRecap && !restored)
       history.replaceState(null, '');
     if (!recordRequest) $('mode').value = 'read';
     selected = null;
@@ -548,9 +550,9 @@ function saveBrowserPosition() {
     '',
   );
 }
-function pushReaderLocation(hash) {
+function pushReaderLocation(hash, state = null) {
   rememberReaderEntry();
-  history.pushState(null, '', location.pathname + hash);
+  history.pushState(state, '', location.pathname + hash);
 }
 function showSearch(push) {
   readingProgress.flush();
@@ -639,6 +641,14 @@ function openRecordChapter(id, index, options = {}) {
   recordReader.open(byId.get(id), owner, { ...options, index });
   return true;
 }
+function openRecapEntry(id, index) {
+  if (recordRequest) return navigate(id, index);
+  if (openRecordChapter(id, index)) return;
+  readingProgress.flush();
+  operatorLibrary.close(false);
+  pushReaderLocation(`#${id}/${index}`, { recapReturn: true });
+  navigate(id, index, { temporary: true, fromRecap: true });
+}
 const operatorLibrary = initOperatorLibrary(
   () => catalog,
   (id, index, trigger) => {
@@ -652,6 +662,8 @@ const operatorLibrary = initOperatorLibrary(
     openImage,
     readRecord: recordReader?.open,
     recordLinkTarget: recordRequest ? '_blank' : undefined,
+    loadHistory: async () => readingHistory,
+    openRecapLine: openRecapEntry,
   },
 );
 function redirectOperatorBookmark() {
@@ -682,6 +694,7 @@ function openSpeakerFromUrl(route) {
   });
 }
 $('backToSearch').onclick = () => history.back();
+$('backToRecap').onclick = () => history.back();
 function returnFromRecord(event) {
   if (window.parent === window) {
     location.assign(operatorPagePath(recordOwner?.id, recordOwner ? 'records' : undefined));

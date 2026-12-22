@@ -162,6 +162,8 @@ for (const name of ['home', 'reader', 'operators', 'acknowledgements']) {
 }
 assert.doesNotMatch(pages.record, /data-open-history|id="readingHistory"/);
 assert.match(pages.reader, /id="adoptReadingPosition"/);
+assert.match(pages.reader, /id="backToRecap"/);
+for (const name of ['reader', 'operators']) assert.match(pages[name], /id="operatorRecap"/);
 assert.doesNotMatch(
   pages.reader,
   /id="(?:chapterGallery[^"]*|chapterDescriptor|notesBehavior|storySceneCaption|storyMusicToggle)"/,
