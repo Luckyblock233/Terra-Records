@@ -7,6 +7,13 @@ import { readData } from '../../lib/static-data.js';
 import { operatorRecordChapters, operatorRecordParts } from './operator-records.js';
 import { operatorPagePath, operatorPageRoute, sitePath } from '../../lib/routes.js';
 import { createIcon, decorateControl, followsLink } from '../../lib/ui-controls.js';
+import { getReferenceCollections } from '../references/references-dialog.js';
+import {
+  createArchiveReference,
+  createModuleReference,
+  operatorSectionForReference,
+  parseOperatorReferenceQuery,
+} from '../references/sources.js';
 
 const $ = (id) => document.getElementById(id);
 const profiles = new Map();
@@ -114,6 +121,7 @@ export function initOperatorLibrary(
   const body = $('operatorBody');
   const speech = $('operatorSpeech');
   const sections = $('operatorSections');
+  const onReference = $('referenceCollections') ? captureReference : undefined;
   const preview = initOperatorPreview(openImage);
   const filters = initOperatorFilters({
     panel: $('operatorFilters'),
@@ -135,6 +143,7 @@ export function initOperatorLibrary(
   let directoryReturn;
   let subject;
   let version = 0;
+  let referenceTimer;
 
   function setOperatorTitle(name, appellation = '') {
     titleName.textContent = name;
@@ -281,7 +290,40 @@ export function initOperatorLibrary(
     window.addEventListener('reader:viewchange', () => close(false));
   }
 
-  async function renderDetail(operator, kind, ticket) {
+  function captureReference({ kind, detail, record, entry }) {
+    const snapshotId = catalog.snapshot.id;
+    const reference =
+      kind === 'archive'
+        ? createArchiveReference({ snapshotId, detail, record, entry })
+        : createModuleReference({ snapshotId, detail, module: record });
+    void getReferenceCollections().capture(reference);
+  }
+
+  function revealReference(root, target) {
+    const entry = [...root.querySelectorAll('[data-reference-kind][data-reference-key]')].find(
+      (candidate) =>
+        candidate.dataset.referenceKind === target.kind &&
+        candidate.dataset.referenceKey === target.key,
+    );
+    if (!entry) return false;
+    for (
+      let details = entry.closest('details');
+      details;
+      details = details.parentElement.closest('details')
+    )
+      details.open = true;
+    clearTimeout(referenceTimer);
+    entry.classList.add('referenceTarget');
+    entry.tabIndex = -1;
+    requestAnimationFrame(() => {
+      entry.scrollIntoView({ block: 'center', behavior: 'instant' });
+      entry.focus({ preventScroll: true });
+    });
+    referenceTimer = setTimeout(() => entry.classList.remove('referenceTarget'), 3600);
+    return true;
+  }
+
+  async function renderDetail(operator, kind, ticket, target = null) {
     if (!operator) {
       status.textContent = '当前快照未收录这位干员的资料。';
       return;
@@ -290,8 +332,10 @@ export function initOperatorLibrary(
     try {
       const detail = await loadOperatorProfile(operator.id);
       if (ticket !== version) return;
-      body.replaceChildren(renderOperatorContent(detail, kind));
+      body.replaceChildren(renderOperatorContent(detail, kind, { onReference }));
       status.textContent = '';
+      if (target && !revealReference(body, target))
+        status.textContent = '当前版本未找到这条引用的出处。';
     } catch (error) {
       if (ticket !== version) return;
       status.textContent = `资料读取失败：${error.message}`;
@@ -301,7 +345,7 @@ export function initOperatorLibrary(
       decorateControl(retry, 'refresh-cw');
       retry.onclick = () => {
         body.replaceChildren();
-        renderDetail(operator, kind, ticket);
+        renderDetail(operator, kind, ticket, target);
       };
       body.append(retry);
     }
@@ -342,7 +386,7 @@ export function initOperatorLibrary(
     return list;
   }
 
-  function showSection(kind) {
+  function showSection(kind, reference = null) {
     if (!subject || subject.kind === kind) return;
     if (subject.kind === 'speech') subject.speechScroll = scroll.scrollTop;
     subject.kind = kind;
@@ -363,13 +407,13 @@ export function initOperatorLibrary(
       body.replaceChildren(renderRecords(subject.operator));
     } else {
       body.replaceChildren();
-      renderDetail(subject.operator, kind, ticket);
+      renderDetail(subject.operator, kind, ticket, reference);
     }
     scroll.scrollTop = showSpeech ? subject.speechScroll : 0;
   }
 
   async function show(
-    { id, kind, speaker = '', line, chapter },
+    { id, kind, speaker = '', line, chapter, reference = null },
     trigger = document.activeElement,
     onClose,
   ) {
@@ -457,8 +501,12 @@ export function initOperatorLibrary(
     }
     sections.replaceChildren(...links);
     sections.hidden = !links.length;
-    const requestedKind = kind === 'speech' && !label ? null : kind;
-    showSection(requestedKind ?? links[0]?.dataset.section ?? (label ? 'speech' : 'archive'));
+    const referenceKind = operatorSectionForReference(reference);
+    const requestedKind = referenceKind ?? (kind === 'speech' && !label ? null : kind);
+    showSection(
+      requestedKind ?? links[0]?.dataset.section ?? (label ? 'speech' : 'archive'),
+      referenceKind ? reference : null,
+    );
     if (entry) {
       const opening = subject;
       loadOperatorProfile(entry.id)
@@ -474,9 +522,13 @@ export function initOperatorLibrary(
   }
 
   if (standalone) {
-    const showLocation = (trigger) =>
-      show(operatorPageRoute(location.hash) ?? { id: null }, trigger);
+    const showLocation = (trigger) => {
+      const route = operatorPageRoute(location.hash) ?? { id: null, kind: null };
+      const reference = parseOperatorReferenceQuery(location.search);
+      show({ ...route, reference: route.id ? reference : null }, trigger);
+    };
     window.addEventListener('hashchange', () => showLocation());
+    window.addEventListener('references:reveal', () => showLocation(null));
     showLocation(null);
   }
 

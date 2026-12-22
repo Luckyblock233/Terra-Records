@@ -31,6 +31,13 @@ node tests/browser/reading-history.mjs
 
 数据脚本测试覆盖 `appellation` 的投影，包括引号、重音字母、俄文、重复名称和缺失值。构建后运行 `node tests/browser/operator-appellations.mjs` 可检查独立资料页与阅读器资料窗中的小字位置、字号、原样拼写及 320 像素视口下的换行；环境要求与阅读历史浏览器脚本相同。重新生成数据使用 `python scripts/bootstrap.py`，会复用已校验的本地发布包。
 
+## 引用清单验收
+
+`npm test` 中的 `references.test.mjs` 覆盖三类来源、清单操作、批注、出处链接和 Markdown 转义。以下两个脚本使用与阅读历史验收相同的 Playwright 环境。
+
+- `node tests/browser/reference-storage.mjs` 用合成数据和真实 IndexedDB 检查双标签页并发写入、去重、事务回滚、删除保护和漏收广播后的同步。无需构建站点。
+- 用真实数据构建后运行 `node tests/browser/reference-collections.mjs`，默认读取 `dist/`，也可传入带 `/Terra-Records/` 的预览地址。核对左侧来源类型，确认收起时原文最多两行，下方依次显示发言人（如有）、出处和一行批注。多条同时展开后，全文仍在出处上方。检查收藏、批注、排序、移除与撤销、重复定位、保存失败或切换清单时的导出行为，以及秘录浮窗和 320 像素视口。脚本会下载 Markdown，核对顺序，并将三条公开链接映射到本地验证出处。
+
 ## 正文人名白名单
 
 在 `config/character-names.txt` 中每行填写一个人名或别名。在行首加 `#` 可停用此写法，例如 `# 格拉尼`。`##` 用于说明，名字后也可以用空格和 `#` 添加备注。重新构建后，白名单中能查到干员资料或历史台词的名字会显示为正文入口。

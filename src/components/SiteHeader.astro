@@ -1,7 +1,7 @@
 ---
 import { sitePath } from '../lib/routes.js';
 import { homeLabel, siteName } from '../lib/site.js';
-import { Search, Sun, Moon, RotateCcwClock } from '@lucide/astro';
+import { Search, Sun, Moon, RotateCcwClock, NotebookPen } from '@lucide/astro';
 import BrandMark from './ui/BrandMark.astro';
 import GitHubMark from './ui/mark-github.svg';
 interface Props {
@@ -35,6 +35,20 @@ const links = [
     ))}
   </nav>
   <div class="headerActions">
+    {!record && (
+      <button
+        id="openReferences"
+        class="headerAction iconButton"
+        type="button"
+        data-open-references
+        aria-controls="referenceCollections"
+        aria-haspopup="dialog"
+        aria-label="引用清单"
+        title="引用清单"
+      >
+        <NotebookPen class="uiIcon" />
+      </button>
+    )}
     {!record && (
       <button
         id="openHeaderHistory"
@@ -71,7 +85,7 @@ const links = [
       <Moon class="uiIcon themeMoon" />
     </button>
     <a
-      class="headerAction iconButton"
+      class="headerAction iconButton headerGithub"
       href="https://github.com/Luckyblock233/Terra-Records"
       target="_blank"
       rel="noopener noreferrer"
@@ -188,7 +202,7 @@ const links = [
       inset-inline: 7px;
     }
   }
-  @media (max-width: 500px) {
+  @media (max-width: 560px) {
     .appHeader {
       gap: 4px;
       padding-inline: 8px;
@@ -198,7 +212,7 @@ const links = [
       gap: 0;
     }
   }
-  @media (max-width: 450px) {
+  @media (max-width: 520px) {
     .appHeader {
       gap: 0;
     }
@@ -211,11 +225,14 @@ const links = [
     .appNav a[aria-current]::after {
       inset-inline: 4px;
     }
-  }
-  @media (max-width: 460px) {
     .headerAction {
       min-width: 0;
       width: clamp(32px, 9vw, 44px);
+    }
+  }
+  @media (max-width: 460px) {
+    .headerGithub {
+      display: none;
     }
   }
   @media (max-width: 380px) {
