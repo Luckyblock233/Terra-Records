@@ -92,6 +92,78 @@ async function checkStage(page, focused) {
   if (width === 1280 && height === 720) assert.ok(rows >= (focused ? 6 : 4));
 }
 
+async function checkViewer(page, mobile, activate) {
+  const markVisible = () =>
+    page
+      .locator('#storySceneOpen .sceneZoomMark')
+      .evaluate((mark) =>
+        mark.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+      );
+  assert.equal(await markVisible(), false);
+  if (!mobile) {
+    await page.hover('#storySceneOpen');
+    assert.ok(await markVisible());
+    await page.hover('#line-88');
+    assert.equal(await markVisible(), false);
+  }
+
+  // Tapping the picture must still open the viewer without a visible magnifier.
+  await activate('#storySceneOpen');
+  await page.waitForSelector('#figureViewer[open] #figureZoomIn:enabled');
+  const art = page.locator('#figureViewerCanvas img');
+  const fit = await art.boundingBox();
+  const [w, h] = await art.evaluate((img) => [img.naturalWidth, img.naturalHeight]);
+  assert.ok(fit.width > 0 && Math.abs(fit.width - (fit.height * w) / h) < 1);
+  const [width, height] = await page
+    .locator('#figureViewerViewport')
+    .evaluate((viewport) => [viewport.clientWidth, viewport.clientHeight]);
+  assert.ok(Math.abs(fit.width - Math.min(width, (height * w) / h)) < 1);
+  const dimensions = await page.textContent('#figureViewerDimensions');
+  assert.ok(dimensions.replace(/\s/g, '').includes(`${w}×${h}`));
+  const clipped = await page
+    .locator('#figureViewer :is(button, summary, a):visible')
+    .evaluateAll((items) =>
+      items
+        .filter((item) => {
+          const { top, right, bottom, left } = item.getBoundingClientRect();
+          return top < -1 || left < -1 || right > innerWidth + 1 || bottom > innerHeight + 1;
+        })
+        .map((item) => item.id || item.tagName),
+    );
+  assert.deepEqual(clipped, [], 'Viewer controls should fit within the screen');
+
+  await activate('#figureZoomIn');
+  assert.ok((await art.boundingBox()).width > fit.width);
+  if (mobile) await activate('#figureZoomOriginal');
+  else await page.keyboard.press('1');
+  assert.equal((await art.boundingBox()).width, w);
+  if (mobile) await activate('#figureZoomFit');
+  else await page.keyboard.press('0');
+  assert.ok(Math.abs((await art.boundingBox()).width - fit.width) < 1);
+  await activate('#figureViewerTrace summary');
+  assert.ok(await page.isVisible('#figureViewerSource'));
+  if (mobile) await activate('#figureViewerTrace summary');
+  else await page.keyboard.press('Escape');
+  assert.equal(await page.isVisible('#figureViewerSource'), false);
+  assert.ok(await page.isVisible('#figureViewer'));
+  assert.ok(await page.isVisible('#figureViewerClose'));
+  if (mobile) await activate('#figureViewerClose');
+  else await page.keyboard.press('Escape');
+  await page.waitForSelector('#figureViewer', { state: 'hidden' });
+  await checkPosition(page);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'storySceneOpen');
+  if (!mobile) {
+    await activate('#storyScenePlacement');
+    await page.waitForSelector('#storyScene[data-floating]');
+    await page.mouse.move(0, 0);
+    assert.ok(await markVisible());
+    await activate('#storyScenePlacement');
+    await page.mouse.move(0, 0);
+    assert.equal(await markVisible(), false);
+    await checkPosition(page);
+  }
+}
+
 async function checkModes(width, height, mobile, imageWidth = 1600) {
   const page = await browser.newPage({
     baseURL: base.href,
@@ -107,6 +179,20 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
     if (location.protocol.startsWith('http'))
       localStorage.setItem('terra-reader-panels-v1', JSON.stringify({ toolsHidden: true }));
   });
+  if (width === 1280) {
+    // 7-10 has a choice without a jump destination. Keep its original caption and icon.
+    await page.goto('reader/#03e6862e3226f1193396a476/103');
+    await page.waitForSelector('html:not([data-startup]) #line-103 button.uiButton');
+    const choice = page.locator('#line-103 button.uiButton').first();
+    assert.equal(await choice.innerText(), '（迷迭香好凶......！）');
+    assert.ok(await choice.locator('svg').isVisible());
+    const find = page.getByRole('button', { name: '篇内查找', exact: true });
+    assert.equal((await find.textContent()).trim(), '');
+    assert.ok(await find.locator('svg').isVisible());
+    await find.click();
+    assert.ok(await page.isVisible('#readerFindPanel'));
+    await page.goto('about:blank');
+  }
   if (width === 320) {
     // CF-TR-1 has a long stage code, chapter title and phase on the same line.
     await page.goto('reader/#f3460a59ddf62ef3f60f2d79/220');
@@ -176,6 +262,7 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
         assert.ok(sizes.length >= 2 && sizes.every(([w, h]) => w > 0 && h > 0));
         console.log('Loaded artwork sizes', sizes);
       }
+      await checkViewer(page, mobile, activate);
     }
     assert.equal(await page.getAttribute(scene, 'aria-checked'), String(illustrated));
     assert.ok(await page.isVisible(focus + ' .enterFocus'));

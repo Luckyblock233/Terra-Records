@@ -138,7 +138,7 @@ const CurrentEntry = record ? 'div' : 'button';
         </h2>
         <button
           id="readerFindToggle"
-          class="uiButton uiButtonQuiet"
+          class="iconButton uiButtonQuiet"
           type="button"
           aria-label="篇内查找"
           title="篇内查找"
@@ -146,7 +146,6 @@ const CurrentEntry = record ? 'div' : 'button';
           aria-expanded="false"
         >
           <Search class="uiIcon" />
-          <span>查找</span>
         </button>
         <button
           id="clearFilters"
@@ -421,8 +420,6 @@ const CurrentEntry = record ? 'div' : 'button';
   }
   #readerFindToggle {
     margin-inline-start: auto;
-    padding: 4px 8px;
-    gap: 6px;
   }
   #readerFindToggle:is(:hover, [aria-expanded='true'], [data-query-active]) {
     color: var(--accent);

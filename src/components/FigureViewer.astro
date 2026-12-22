@@ -1,22 +1,32 @@
 ---
-import { ChevronDown, ExternalLink, Minus, Plus, Scan, Focus, X } from '@lucide/astro';
+import { ExternalLink, Focus, Image as ImageIcon, Info, Minus, Plus, Scan, X } from '@lucide/astro';
 import '../features/figures/figure-viewer.css';
 ---
 
 <dialog id="figureViewer" class="figureViewer" aria-labelledby="figureViewerTitle">
   <header class="figureViewerHeader">
-    <h2 id="figureViewerTitle">图片查看器</h2>
+    <div class="figureViewerIdentity">
+      <ImageIcon class="uiIcon" />
+      <h2 id="figureViewerTitle">图片查看器</h2>
+      <span id="figureViewerDimensions" hidden></span>
+    </div>
     <div class="figureViewerActions">
       <details id="figureViewerTrace" hidden>
-        <summary class="uiDisclosure">
+        <summary aria-label="图片出处" title="图片出处">
+          <Info class="uiIcon" />
           <span>出处</span>
-          <ChevronDown class="uiIcon" />
         </summary>
-        <p id="figureViewerSource"></p>
+        <dl id="figureViewerSource"></dl>
       </details>
-      <a id="figureViewerOriginal" class="uiLink" target="_blank" rel="noopener noreferrer">
-        <span>原图</span>
+      <a
+        id="figureViewerOriginal"
+        aria-label="打开原图"
+        title="在新标签页打开原图"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         <ExternalLink class="uiIcon" />
+        <span>原图</span>
       </a>
       <button
         id="figureViewerClose"
@@ -66,16 +76,23 @@ import '../features/figures/figure-viewer.css';
       >
         <Plus class="uiIcon" />
       </button>
-      <button id="figureZoomFit" class="uiButton" type="button" disabled>
+      <button
+        id="figureZoomFit"
+        type="button"
+        aria-label="适应窗口"
+        title="适应窗口（0）"
+        aria-keyshortcuts="0"
+        disabled
+      >
         <Scan class="uiIcon" />
         <span>适应窗口</span>
       </button>
       <button
         id="figureZoomOriginal"
-        class="uiButton"
         type="button"
         aria-label="原始尺寸 1 比 1"
-        title="原始尺寸"
+        aria-keyshortcuts="1"
+        title="原始尺寸（1）"
         disabled
       >
         <Focus class="uiIcon" />

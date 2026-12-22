@@ -159,8 +159,8 @@ function renderContent() {
     if (l.kind === 'choice') {
       for (const { label, target } of storyChoices(l)) {
         const destination = storyChoiceDestination(current, target);
-        const detail = mode === 'all' && target ? target : destination ? '' : '仅供查看';
-        const labelText = [plain(label) || '选项', detail].filter(Boolean).join(' · ');
+        const option = plain(label) || '选项';
+        const labelText = mode === 'all' && target ? `${option} · ${target}` : option;
         const caption = make('span');
         appendStoryText(caption, labelText, { playerName });
         if (recordRequest && !destination) {
@@ -170,6 +170,7 @@ function renderContent() {
         }
         const button = make('button', 'uiButton');
         button.type = 'button';
+        if (!destination) button.setAttribute('aria-description', '此选项无法跳转');
         button.append(caption, createIcon(destination ? 'arrow-right' : 'file-text'));
         button.onclick = (event) => {
           event.stopPropagation();

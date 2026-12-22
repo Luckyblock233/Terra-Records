@@ -196,6 +196,14 @@ import '../../features/scenes/scene-cast.css';
     border-radius: var(--control-radius);
     pointer-events: none;
   }
+  .storyScene:not([data-floating]) .sceneZoomMark {
+    display: none;
+  }
+  @media (hover: hover) {
+    .storyScene:not([data-floating]) .storySceneFrame:enabled:hover .sceneZoomMark {
+      display: grid;
+    }
+  }
   .storySceneFrame:hover .sceneZoomMark,
   .storySceneFrame:focus-visible .sceneZoomMark {
     color: var(--accent);

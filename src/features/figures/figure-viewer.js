@@ -6,6 +6,7 @@ export function initFigureViewer() {
   const viewport = $('figureViewerViewport');
   const canvas = $('figureViewerCanvas');
   const closeButton = $('figureViewerClose');
+  const dimensions = $('figureViewerDimensions');
   const zoomIn = $('figureZoomIn');
   const zoomOut = $('figureZoomOut');
   const zoomFit = $('figureZoomFit');
@@ -39,6 +40,8 @@ export function initFigureViewer() {
     viewport.scrollTop =
       imageY * image.height - y + Math.max(0, (viewport.clientHeight - image.height) / 2);
     zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+    zoomFit.setAttribute('aria-pressed', String(fitting));
+    zoomOriginal.setAttribute('aria-pressed', String(!fitting && zoom === 1));
     zoomOut.disabled = zoom <= minimum;
     zoomIn.disabled = zoom >= maxZoom;
     viewport.classList.toggle(
@@ -47,16 +50,16 @@ export function initFigureViewer() {
     );
   }
 
-  function fit() {
+  function updateViewport() {
     if (!image?.naturalWidth || !dialog.open) return;
-    fitting = true;
     fitZoom = Math.min(
-      Math.max(1, viewport.clientWidth - 32) / image.naturalWidth,
-      Math.max(1, viewport.clientHeight - 32) / image.naturalHeight,
-      1,
+      Math.max(1, viewport.clientWidth) / image.naturalWidth,
+      Math.max(1, viewport.clientHeight) / image.naturalHeight,
+      maxZoom,
     );
-    renderZoom(fitZoom);
-    viewport.scrollLeft = viewport.scrollTop = 0;
+    // Keep manual zoom but refresh drag availability on resize.
+    renderZoom(fitting ? fitZoom : zoom);
+    if (fitting) viewport.scrollLeft = viewport.scrollTop = 0;
   }
 
   function changeZoom(factor, point) {
@@ -65,25 +68,43 @@ export function initFigureViewer() {
     renderZoom(zoom * factor, point);
   }
 
+  function setSource(figure) {
+    const source = $('figureViewerSource');
+    source.replaceChildren();
+    const rows = [
+      ['资源', figure.ref && `${figure.field ?? 'figure_art'} · ${figure.ref}`],
+      ['文件', figure.member],
+      [
+        '位置',
+        [figure.pointer, figure.sourceId != null ? `sourceId=${figure.sourceId}` : null]
+          .filter(Boolean)
+          .join(' · '),
+      ],
+    ];
+    for (const [label, value] of rows) {
+      if (!value) continue;
+      const term = document.createElement('dt');
+      const detail = document.createElement('dd');
+      term.textContent = label;
+      detail.textContent = value;
+      source.append(term, detail);
+    }
+    trace.hidden = !source.childElementCount;
+  }
+
   function openImage(figure, trigger = document.activeElement) {
     if (!figure?.url || dialog.open) return;
     returnFocus = trigger;
+    trace.open = false;
     fitZoom = undefined;
+    fitting = true;
+    dimensions.hidden = true;
+    zoomFit.setAttribute('aria-pressed', 'false');
+    zoomOriginal.setAttribute('aria-pressed', 'false');
     zoomIn.disabled = zoomOut.disabled = zoomFit.disabled = zoomOriginal.disabled = true;
     zoomLabel.textContent = '—';
     $('figureViewerTitle').textContent = figure.name;
-    const source = [
-      figure.ref && `${figure.field ?? 'figure_art'} · ${figure.ref}`,
-      figure.member,
-      [figure.pointer, figure.sourceId != null ? `sourceId=${figure.sourceId}` : null]
-        .filter(Boolean)
-        .join(' · '),
-    ]
-      .filter(Boolean)
-      .join('\n');
-    $('figureViewerSource').textContent = source;
-    trace.hidden = !source;
-    trace.open = false;
+    setSource(figure);
     $('figureViewerOriginal').href = figure.url;
     status.textContent = '正在加载图片…';
     status.hidden = false;
@@ -98,8 +119,10 @@ export function initFigureViewer() {
     photo.onload = () => {
       if (image !== photo || !dialog.open) return;
       status.hidden = true;
+      dimensions.textContent = `${photo.naturalWidth} × ${photo.naturalHeight}`;
+      dimensions.hidden = false;
       zoomFit.disabled = zoomOriginal.disabled = false;
-      fit();
+      updateViewport();
     };
     photo.onerror = () => {
       if (image !== photo || !dialog.open) return;
@@ -112,6 +135,15 @@ export function initFigureViewer() {
   }
 
   closeButton.onclick = () => dialog.close();
+  dialog.addEventListener('pointerdown', (event) => {
+    if (trace.open && !trace.contains(event.target)) trace.open = false;
+  });
+  dialog.addEventListener('cancel', (event) => {
+    if (!trace.open) return;
+    event.preventDefault();
+    trace.open = false;
+    trace.querySelector('summary').focus({ preventScroll: true });
+  });
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     drag = null;
@@ -130,13 +162,18 @@ export function initFigureViewer() {
   }
   zoomIn.onclick = () => changeZoom(1.25);
   zoomOut.onclick = () => changeZoom(1 / 1.25);
-  zoomFit.onclick = fit;
+  zoomFit.onclick = () => {
+    fitting = true;
+    updateViewport();
+  };
   zoomOriginal.onclick = () => {
     fitting = false;
     renderZoom(1);
   };
   dialog.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    if (event.key === '0') return zoomFit.click();
+    if (event.key === '1') return zoomOriginal.click();
     if (!['+', '=', '-'].includes(event.key)) return;
     event.preventDefault();
     changeZoom(event.key === '-' ? 1 / 1.25 : 1.25);
@@ -186,7 +223,7 @@ export function initFigureViewer() {
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
     viewport.addEventListener(event, endDrag);
   new ResizeObserver(() => {
-    if (fitting && fitZoom !== undefined) fit();
+    if (fitZoom !== undefined) updateViewport();
   }).observe(viewport);
   return openImage;
 }
