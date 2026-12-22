@@ -24,3 +24,13 @@ Python 工具将 `data/raw/` 中经过校验的发布包转换到 `data/generate
 ## 剧情快照
 
 catalog.snapshot 仅包含 id（剧情包 SHA-256，用于校验及记录进度来源）、releaseTag、releaseUrl 和 publishedAt。首页以北京时间显示剧情 Release 的发布时间，来源弹窗显示版本号与发布链接；完整构建来源保留在下载的原始 manifest.json 和 release.json 中。
+
+## 引用清单
+
+- `SiteLayout` 挂载共用抽屉 `ReferenceCollections.astro`。各入口不显示数量角标，`references-dialog.js` 在首次打开清单或收藏时才连接数据库。干员秘录及其资料浮窗不提供入口。
+- 每条引用用独立的 `<details>` 展示，左侧标明来源类型。顶部突出显示原文，收起时最多两行，展开时显示全文。原文下方依次显示发言人（如有）、出处和批注。批注收起时预览一行，展开后可编辑。可同时展开多条，重开或切换清单时全部收起。
+- `src/features/references/sources.js` 从剧情、档案和模组数据提取原文、出处和快照信息。`model.js` 按出处在清单内去重，处理排序、批注和移除恢复。重新收藏同一出处后，撤销移除会检查原文、快照和批注，避免覆盖新内容。
+- 剧情链接沿用 `reader/#篇章ID/段落下标`。干员资料链接用 `ref` 传递档案 Pointer 或模组 ID。`operator-library.js` 精确匹配后展开栏目并高亮目标，找不到时显示提示。重复点击当前地址时，`references:reveal` 触发重新定位。
+- `store.js` 在独立的 IndexedDB 数据库 `terra-reference-collections` 中保存清单，localStorage 只记当前清单 ID。每次修改在同一读写事务内读取最新记录并写回。不同条目的并发修改可以并存，同一条批注以最后提交的内容为准。事务提交后通过 BroadcastChannel 通知其他标签页重读。窗口重新获得焦点或从浏览器缓存恢复时也会重读，数据未变时跳过重绘。
+- 仅在新建或更改清单名称时，在写入事务内检查规范化后的名称是否已被占用。旧版同名清单保留各自的 ID 和内容，仍可编辑、改名或删除。
+- 导出时记住所选清单 ID，等待批注保存完成，再重读清单。只检查该清单中仍存在的条目，保存失败的草稿保留在当前页面，可切回重试。`markdown.js` 按存储顺序导出完整原文、出处和批注，转义 Markdown 特殊字符，并按站点配置生成公开绝对链接。

@@ -1,0 +1,311 @@
+---
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  BookmarkPlus,
+  BookOpen,
+  Box,
+  Check,
+  ChevronDown,
+  Download,
+  ExternalLink,
+  FileText,
+  NotebookPen,
+  Pencil,
+  PenLine,
+  Plus,
+  RotateCcw,
+  Trash2,
+  X,
+} from '@lucide/astro';
+import { sitePath } from '../lib/routes.js';
+import '../features/references/styles.css';
+
+const siteOrigin = Astro.site?.origin ?? 'https://Luckyblock233.github.io';
+const base = sitePath('');
+---
+
+<dialog
+  id="referenceCollections"
+  class="archiveDrawer archiveDirectory referenceDirectory"
+  aria-labelledby="referencesTitle"
+  data-site-origin={siteOrigin}
+  data-base={base}
+>
+  <header class="catalogHeader referenceHeader">
+    <h2 id="referencesTitle">
+      <NotebookPen class="uiIcon" />
+      引用清单
+    </h2>
+    <button
+      id="referencesClose"
+      class="uiButton"
+      type="button"
+      aria-label="返回并关闭引用清单"
+      autofocus
+    >
+      <ArrowLeft class="uiIcon" />
+      返回
+    </button>
+  </header>
+  <div id="referenceManager" class="referenceManager">
+    <select id="referenceCollectionSelect" aria-label="当前清单" disabled></select>
+    <button
+      id="referenceCreate"
+      class="uiButton"
+      type="button"
+      title="新建清单"
+      aria-label="新建清单"
+    >
+      <Plus class="uiIcon" />
+      <span>新建</span>
+    </button>
+    <button
+      id="referenceRename"
+      class="uiButton uiButtonQuiet"
+      type="button"
+      title="重命名"
+      aria-label="重命名清单"
+      disabled
+    >
+      <Pencil class="uiIcon" />
+      <span>重命名</span>
+    </button>
+    <button
+      id="referenceDelete"
+      class="uiButton uiButtonQuiet"
+      type="button"
+      title="删除清单"
+      aria-label="删除清单"
+      aria-haspopup="dialog"
+      disabled
+    >
+      <Trash2 class="uiIcon" />
+      <span>删除</span>
+    </button>
+  </div>
+  <div id="referencesScroll" tabindex="0" role="region" aria-label="引用">
+    <ol id="referenceItems" class="referenceItems"></ol>
+    <div id="referenceEmpty" class="referenceEmpty" hidden>
+      <BookmarkPlus class="uiIcon" />
+      <h3 id="referenceEmptyText"></h3>
+      <p>可从剧情、档案或模组收藏原文。</p>
+      <button
+        id="referenceCreateFirst"
+        class="uiButton primary"
+        type="button"
+        aria-haspopup="dialog"
+      >
+        <Plus class="uiIcon" />
+        新建清单
+      </button>
+    </div>
+  </div>
+  <footer class="referenceFooter">
+    <p id="referenceStatus" role="status" aria-live="polite"></p>
+    <span class="referencePrivacy">仅保存在当前浏览器</span>
+    <button
+      id="referenceUndo"
+      class="uiButton uiButtonQuiet"
+      type="button"
+      aria-label="撤销移除"
+      hidden
+    >
+      <RotateCcw class="uiIcon" />
+      撤销
+    </button>
+    <button
+      id="referencesExport"
+      class="uiButton uiButtonQuiet"
+      type="button"
+      aria-label="导出 Markdown"
+      disabled
+    >
+      <Download class="uiIcon" />
+      <span>
+        导出 <span class="referenceFormat">Markdown</span>
+      </span>
+    </button>
+  </footer>
+</dialog>
+
+<template id="referenceKind-story">
+  <BookOpen class="uiIcon" />
+  剧情
+</template>
+<template id="referenceKind-archive">
+  <FileText class="uiIcon" />
+  档案
+</template>
+<template id="referenceKind-module">
+  <Box class="uiIcon" />
+  模组
+</template>
+<template id="referenceItemTemplate">
+  <li class="referenceItem">
+    <details class="referenceDetails">
+      <summary class="referenceToggle uiDisclosure">
+        <span class="referenceKind"></span>
+        <span class="referenceOverview">
+          <span class="referenceQuote"></span>
+          <span class="referenceAttribution">
+            <span class="referenceOrigin">
+              <span class="referenceSpeaker" hidden></span>
+              <span class="referenceTitle"></span>
+              <span class="referenceCitation"></span>
+            </span>
+            <time class="referenceAdded"></time>
+          </span>
+          <span class="referenceNotePreview" hidden>
+            <PenLine class="uiIcon" />
+            <span></span>
+          </span>
+          <span class="referenceUnsaved" hidden>
+            未保存
+          </span>
+        </span>
+        <ChevronDown class="uiIcon" />
+      </summary>
+      <div class="referenceBody">
+        <div class="referenceNoteHeading">
+          <label class="referenceAnnotationLabel">我的批注</label>
+          <span class="referenceSave" role="status" aria-live="polite"></span>
+        </div>
+        <textarea data-reference-annotation rows="2" placeholder="写下批注，自动保存…"></textarea>
+        <div class="referenceItemActions">
+          <a class="referenceSourceLink uiButton" data-reference-link href="#">
+            <ExternalLink class="uiIcon" />
+            查看原文
+          </a>
+          <button
+            class="uiButton uiButtonQuiet"
+            type="button"
+            data-reference-action="up"
+            aria-label="上移"
+          >
+            <ArrowUp class="uiIcon" />
+            <span>上移</span>
+          </button>
+          <button
+            class="uiButton uiButtonQuiet"
+            type="button"
+            data-reference-action="down"
+            aria-label="下移"
+          >
+            <ArrowDown class="uiIcon" />
+            <span>下移</span>
+          </button>
+          <button
+            class="uiButton uiButtonQuiet"
+            type="button"
+            data-reference-action="remove"
+            aria-label="移除"
+          >
+            <Trash2 class="uiIcon" />
+            <span>移除</span>
+          </button>
+        </div>
+      </div>
+    </details>
+  </li>
+</template>
+
+<dialog id="referenceNameDialog" class="referenceDialog" aria-labelledby="referenceNameTitle">
+  <form id="referenceNameForm">
+    <h2 id="referenceNameTitle">新建清单</h2>
+    <input
+      id="referenceNameInput"
+      aria-label="清单名称"
+      aria-describedby="referenceNameError"
+      placeholder="清单名称"
+      name="name"
+      type="text"
+      maxlength="60"
+      autocomplete="off"
+      required
+    />
+    <p id="referenceNameError" role="alert"></p>
+    <div class="referenceDialogActions">
+      <button id="referenceNameCancel" class="uiButton uiButtonQuiet" type="button">
+        <X class="uiIcon" />
+        取消
+      </button>
+      <button class="uiButton primary" type="submit">
+        <Check class="uiIcon" />
+        保存
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<dialog
+  id="referenceDeleteDialog"
+  class="referenceDialog"
+  aria-labelledby="referenceDeleteTitle"
+  aria-describedby="referenceDeleteDescription"
+>
+  <form id="referenceDeleteForm">
+    <h2 id="referenceDeleteTitle">删除清单？</h2>
+    <p id="referenceDeleteDescription"></p>
+    <p id="referenceDeleteError" role="alert"></p>
+    <div class="referenceDialogActions">
+      <button id="referenceDeleteCancel" class="uiButton" type="button" autofocus>
+        <X class="uiIcon" />
+        取消
+      </button>
+      <button id="referenceDeleteConfirm" class="uiButton" type="submit">
+        <Trash2 class="uiIcon" />
+        删除
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="referenceCaptureDialog" class="referenceDialog" aria-labelledby="referenceCaptureTitle">
+  <form id="referenceCaptureForm">
+    <h2 id="referenceCaptureTitle">收藏引用</h2>
+    <div class="referenceCapturePreview">
+      <blockquote id="referenceCaptureQuote" class="referenceQuote"></blockquote>
+      <p id="referenceCaptureCitation" class="referenceCitation"></p>
+    </div>
+    <div id="referenceCaptureDestination" class="referenceCaptureDestination">
+      <select id="referenceCaptureSelect" aria-label="选择清单"></select>
+      <button id="referenceCaptureNew" class="uiButton uiButtonQuiet" type="button">
+        <Plus class="uiIcon" />
+        新建
+      </button>
+    </div>
+    <div id="referenceCaptureNewFields" hidden>
+      <input
+        id="referenceCaptureNewName"
+        aria-describedby="referenceCaptureError"
+        name="newCollectionName"
+        type="text"
+        maxlength="60"
+        autocomplete="off"
+        aria-label="清单名称"
+        placeholder="清单名称"
+      />
+    </div>
+    <p id="referenceCaptureError" role="alert"></p>
+    <div class="referenceDialogActions">
+      <button id="referenceCaptureCancel" class="uiButton uiButtonQuiet" type="button">
+        <X class="uiIcon" />
+        取消
+      </button>
+      <button id="referenceCaptureSubmit" class="uiButton primary" type="submit">
+        <BookmarkPlus class="uiIcon" />
+        收藏
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<div id="referenceNotice" class="referenceNotice" role="status" aria-live="polite" hidden></div>
+
+<script>
+  import { initReferenceCollections } from '../features/references/references-dialog.js';
+
+  initReferenceCollections();
+</script>

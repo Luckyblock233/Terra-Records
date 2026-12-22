@@ -27,6 +27,13 @@ node tests/browser/reading-history.mjs
 
 构建后运行 `node tests/browser/reader-view-modes.mjs`，可在桌面和手机视口检查 IS-2 第 88 句的图文切换、画面比例、从顶栏和工具区进入专注模式、退出后的布局恢复及章首定位。环境要求与上面的阅读历史脚本相同。默认用 16∶9 和 4∶3 的测试图，设置环境变量 `READER_LIVE_ART=1` 可改用项目配置的远程背景与立绘。
 
+## 引用清单验收
+
+`npm test` 中的 `references.test.mjs` 覆盖三类来源、清单操作、批注、出处链接和 Markdown 转义。以下两个脚本使用与阅读历史验收相同的 Playwright 环境。
+
+- `node tests/browser/reference-storage.mjs` 用合成数据和真实 IndexedDB 检查双标签页并发写入、去重、事务回滚、删除保护和漏收广播后的同步。无需构建站点。
+- 用真实数据构建后运行 `node tests/browser/reference-collections.mjs`，默认读取 `dist/`，也可传入带 `/Terra-Records/` 的预览地址。核对左侧来源类型，确认收起时原文最多两行，下方依次显示发言人（如有）、出处和一行批注。多条同时展开后，全文仍在出处上方。检查收藏、批注、排序、移除与撤销、重复定位、保存失败或切换清单时的导出行为，以及秘录浮窗和 320 像素视口。脚本会下载 Markdown，核对顺序，并将三条公开链接映射到本地验证出处。
+
 ## 正文人名白名单
 
 在 `config/character-names.txt` 中每行填写一个人名或别名。在行首加 `#` 可停用此写法，例如 `# 格拉尼`。`##` 用于说明，名字后也可以用空格和 `#` 添加备注。重新构建后，白名单中能查到干员资料或历史台词的名字会显示为正文入口。
