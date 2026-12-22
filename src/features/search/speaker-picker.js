@@ -1,39 +1,18 @@
 import { make } from '../../lib/ui-controls.js';
 
-export function initSpeakerPickers(catalog, first, second) {
-  const names = new Set(catalog.speakersWithLines.map((name) => name.trim()).filter(Boolean));
-  const folded = new Map();
-  for (const name of names) {
-    const key = name.toLowerCase();
-    // Distinct original tags can differ only in case.
-    folded.set(key, folded.has(key) ? '' : name);
-  }
-  function resolve(text) {
-    const name = text.trim();
-    return names.has(name) ? name : (folded.get(name.toLowerCase()) ?? '');
-  }
-
-  const chapters = catalog.chapters.map(({ speakers }) => new Set(speakers.map((s) => s.trim())));
-  function countChapters(partner) {
-    const counts = new Map();
-    for (const chapter of chapters) {
-      if (partner && !chapter.has(partner)) continue;
-      for (const name of chapter) counts.set(name, (counts.get(name) ?? 0) + 1);
-    }
-    return counts;
-  }
-  const totals = countChapters();
+export function initSpeakerPickers(directory, first, second) {
+  const { entries, resolve, sharedCounts } = directory;
   function suggestions(text, partner) {
     const query = text.trim();
     const needle = query.toLowerCase();
-    const counts = partner ? countChapters(partner) : totals;
+    const counts = partner ? sharedCounts(partner) : null;
     const matches = [];
-    for (const name of names) {
+    for (const { name, total } of entries) {
       if (name === partner || (!needle && !/\p{L}/u.test(name))) continue;
       const key = name.toLowerCase();
       if (!key.includes(needle)) continue;
       const rank = name === query ? 0 : key === needle ? 1 : key.startsWith(needle) ? 2 : 3;
-      matches.push({ name, rank, count: counts.get(name) ?? 0, total: totals.get(name) ?? 0 });
+      matches.push({ name, rank, count: counts ? (counts.get(name) ?? 0) : total, total });
     }
     matches.sort((a, b) => a.rank - b.rank || b.count - a.count || b.total - a.total);
     return matches.slice(0, 8);

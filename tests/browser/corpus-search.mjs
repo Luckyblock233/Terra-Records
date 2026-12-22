@@ -20,7 +20,10 @@ async function serve(route) {
 
 async function checkLayout(page) {
   const overflow = await page
-    .locator('html, #searchView, #searchPane, #results, .searchHit, .searchContext[open]')
+    .locator(
+      'html, #searchView, #searchPane, #results, .searchHit, .searchContext[open], ' +
+        '#pairChooser[open], .chooserBody, .chooserHeader, .chooserFooter, #pairChoices, #pairOperatorFilters[open]',
+    )
     .evaluateAll(async (areas) => {
       await document.fonts.ready;
       return areas
@@ -28,6 +31,89 @@ async function checkLayout(page) {
         .map((el) => el.id || el.className);
     });
   assert.deepEqual(overflow, [], 'Horizontal overflow at ' + page.viewportSize().width);
+}
+
+async function checkChooser(page, lines) {
+  const choice = (name) => page.locator('#pairChoices button[data-speaker="' + name + '"]');
+  const previous = await lines.allTextContents();
+  const url = page.url();
+  await page.click('#pairBrowse');
+  await page.waitForSelector('#pairChooser[open]');
+  await page.fill('#pairNameQuery', '迷迭香');
+  await choice('迷迭香').click();
+  await page.click('#pairChooserClose');
+  assert.equal(page.url(), url);
+  assert.equal(await page.inputValue('#pairFirst'), '阿米娅');
+  assert.equal(await page.inputValue('#pairSecond'), '凯尔希');
+  assert.deepEqual(await lines.allTextContents(), previous);
+
+  await page.click('#searchReset');
+  await page.fill('#pairFirst', '乔万');
+  await page.click('#pairBrowse');
+  assert.equal(await page.inputValue('#pairNameQuery'), '乔万');
+  assert.equal(await choice('乔万娜').isVisible(), true);
+  await page.click('#pairChooserClose');
+  assert.equal(await page.inputValue('#pairFirst'), '乔万');
+  await page.fill('#pairFirst', '');
+  await page.click('#pairBrowse');
+  await page.click('#pairTabOthers');
+  await page.click('#pairChoiceNext');
+  assert.equal(await page.inputValue('#pairChoicePage'), '1');
+  await page.check('#pairNamedOnly');
+  assert.equal(await page.inputValue('#pairChoicePage'), '0');
+  assert.equal(await choice('？？？').isVisible(), false);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#pairChooser', { state: 'hidden' });
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'pairBrowse');
+  await page.click('#pairBrowse');
+  await page.click('#pairTabOperators');
+  await page.click('#pairOperatorToggle');
+  const filters = page.locator('#pairOperatorFilters');
+  const status = filters.locator('#pairOperatorFilterMatchCount');
+  assert.ok(
+    await status.evaluate(
+      (el) => el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)),
+    ),
+  );
+  await filters.locator('[data-operator-facet="professions"]').click();
+  await filters.getByRole('searchbox').fill('先锋');
+  await filters.getByRole('button', { name: /先锋/ }).click();
+  await checkLayout(page);
+  await page.click('#pairOperatorFiltersClose');
+  await page.fill('#pairNameQuery', '凯尔希');
+  assert.equal(await choice('凯尔希').isVisible(), false);
+  await page.fill('#pairNameQuery', '德克萨斯');
+  await choice('德克萨斯').click();
+  assert.equal(await page.inputValue('#pairNameQuery'), '');
+  assert.equal(await choice('德克萨斯').isVisible(), false);
+  assert.equal(await page.isEnabled('#pairConfirm'), false);
+
+  await page.click('#pairTabOthers');
+  await page.uncheck('#pairSharedOnly');
+  await page.fill('#pairNameQuery', '霜星');
+  await choice('霜星').waitFor();
+  await page.check('#pairSharedOnly');
+  await choice('霜星').waitFor({ state: 'hidden' });
+  await page.fill('#pairNameQuery', '');
+  await page.selectOption('#pairStoryType', 'ACTIVITY');
+  await page.selectOption('#pairStoryEvent', 'act21side');
+  await page.selectOption('#pairFrequency', 'multiple');
+  await page.fill('#pairNameQuery', '乔万娜');
+  await checkLayout(page);
+  await choice('乔万娜').click();
+  assert.match(await page.textContent('#pairSelectionStatus'), /同篇发言 [1-9]/);
+  await page.click('#pairChooser [data-remove="1"]');
+  assert.equal(await page.isEnabled('#pairConfirm'), false);
+  await choice('乔万娜').click();
+  await page.click('#pairConfirm');
+  await page.waitForSelector('#pairChooser', { state: 'hidden' });
+  await lines.nth(1).waitFor();
+  assert.equal(await page.inputValue('#pairFirst'), '德克萨斯');
+  assert.equal(await page.inputValue('#pairSecond'), '乔万娜');
+  assert.deepEqual(
+    new Set(await lines.locator('strong').allTextContents()),
+    new Set(['德克萨斯', '乔万娜']),
+  );
 }
 
 async function check(width, height, mobile) {
@@ -142,6 +228,7 @@ async function check(width, height, mobile) {
   await waitForHits();
   assert.equal(await page.inputValue('#searchChapter'), chapter);
   assert.equal(await page.inputValue('#pairDistance'), 'adjacent');
+  await checkChooser(page, lines);
 
   await page.click('#searchKeywordMode');
   await page.waitForSelector('#searchField');

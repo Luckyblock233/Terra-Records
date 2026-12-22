@@ -120,6 +120,23 @@
   width: 21px;
   height: 21px;
 }
+#pairBrowse {
+  color: var(--accent);
+  background: var(--active);
+  border-color: var(--line-accent);
+  white-space: nowrap;
+}
+#pairBrowse:hover {
+  border-color: var(--accent);
+}
+@media (min-width: 761px) {
+  #pairFields {
+    grid-template-columns: minmax(0, 1fr) auto clamp(154px, 16vw, 178px);
+  }
+  #pairBrowse {
+    margin-inline: 4px 14px;
+  }
+}
 .speakerPicker {
   min-width: 0;
   flex: 1;
@@ -534,9 +551,17 @@
     gap: 5px;
   }
   #corpusForm {
+    position: relative;
     grid-template-columns: minmax(0, 1fr) minmax(98px, 32%);
     grid-template-rows: auto 46px;
     gap: 10px;
+  }
+  #corpusForm:has(#pairFields:not([hidden])) {
+    grid-template-columns: auto minmax(0, 1fr) minmax(76px, 25%);
+  }
+  #pairBrowse {
+    padding-inline: 10px;
+    gap: 5px;
   }
   .queryFields {
     display: contents;
@@ -580,9 +605,7 @@
     padding: 0;
     border-radius: var(--control-radius);
   }
-  .pairInputs {
-    position: relative;
-  }
+  /* Keep the second row of actions reachable while suggestions are open. */
   .speakerPicker {
     position: static;
   }
@@ -707,6 +730,13 @@
     font-size: var(--text-sm);
   }
 }
+@media (max-width: 425px) {
+  #pairDistance {
+    padding-inline: 7px 22px;
+    font-size: var(--text-sm);
+    background-position: right 5px center;
+  }
+}
 @media (max-width: 375px) {
   #searchView {
     padding-inline: 12px;
@@ -737,11 +767,26 @@
   .speakerPicker input {
     padding-inline: 6px;
   }
+  #corpusForm:has(#pairFields:not([hidden])) {
+    grid-template-columns: auto minmax(0, 1fr) 22%;
+    gap: 7px;
+  }
+  #pairBrowse {
+    padding-inline: 6px;
+  }
+  #corpusForm:has(#pairFields:not([hidden])) #searchGo .uiIcon {
+    display: none;
+  }
   .pairLink {
     width: 14px;
   }
   .searchPager button {
     min-width: 36px;
     width: 36px;
+  }
+}
+@media (max-width: 339px) {
+  #pairBrowse .uiIcon {
+    display: none;
   }
 }

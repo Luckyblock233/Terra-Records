@@ -12,6 +12,7 @@ import {
   UsersRound,
 } from '@lucide/astro';
 import SearchField from '../ui/SearchField.astro';
+import SpeakerChooser from './SpeakerChooser.astro';
 import coverSource from '../../../config/story-cover-source.json';
 import { readStoryCatalog } from '../../lib/story-catalog.js';
 import { loadStoryArtworkResolver } from '../../features/scenes/story-art.js';
@@ -86,6 +87,16 @@ const examples = [
             </>
           ))}
         </div>
+        <button
+          id="pairBrowse"
+          type="button"
+          class="uiButton"
+          aria-haspopup="dialog"
+          aria-controls="pairChooser"
+        >
+          <UsersRound class="uiIcon" />
+          选择角色
+        </button>
         <select id="pairDistance" aria-label="发言间距" aria-describedby="searchHint">
           <option value="chapter">同篇发言</option>
           <option value="near">相隔 5 条以内</option>
@@ -168,3 +179,4 @@ const examples = [
     <div id="results"></div>
   </div>
 </section>
+<SpeakerChooser />

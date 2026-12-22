@@ -1,5 +1,7 @@
 import { search } from './static-search.js';
 import { initSpeakerPickers } from './speaker-picker.js';
+import { createSpeakerDirectory } from './speaker-directory.js';
+import { initSpeakerChooser } from './speaker-chooser.js';
 import { renderSearchResults } from './search-results.js';
 import { make } from '../../lib/ui-controls.js';
 
@@ -63,7 +65,19 @@ export function initCorpusSearch(navigate, catalog) {
 
   function mode(isPair) {
     pair = isPair;
-    if (pair) pickers ??= initSpeakerPickers(catalog, first, second);
+    if (pair && !pickers) {
+      const directory = createSpeakerDirectory(catalog);
+      pickers = initSpeakerPickers(directory, first, second);
+      let chooser;
+      $('pairBrowse').onclick = () => {
+        pickers.close();
+        chooser ??= initSpeakerChooser(catalog, directory, (people) => {
+          [first.value, second.value] = people;
+          submit();
+        });
+        chooser.open(first.value, second.value);
+      };
+    }
     pickers?.close();
     $('searchPairMode').setAttribute('aria-pressed', String(pair));
     $('searchKeywordMode').setAttribute('aria-pressed', String(!pair));
