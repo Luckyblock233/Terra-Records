@@ -25,6 +25,10 @@ Python 工具将 `data/raw/` 中经过校验的发布包转换到 `data/generate
 
 catalog.snapshot 仅包含 id（剧情包 SHA-256，用于校验及记录进度来源）、releaseTag、releaseUrl 和 publishedAt。首页以北京时间显示剧情 Release 的发布时间，来源弹窗显示版本号与发布链接；完整构建来源保留在下载的原始 manifest.json 和 release.json 中。
 
+## 干员外文名
+
+`operator_profiles.py` 从锁定数据包的 `character_table.json` 读取干员的 `appellation`，原样写入干员目录摘要及个人资料 JSON，缺省时为空字符串。`OperatorLibrary` 的大号标题拆为 `operatorTitleName` 与较小的 `operatorTitleAppellation` 两个节点；目录、阅读器资料窗和独立干员页共用该标题结构。显示时不翻译、不校正拼写、不去除引号或重音，外文名与大名相同或为空时的处理分别由标题文本和隐藏属性控制。外文名始终另起一行、左对齐显示在大名下方，长名称在自身宽度内换行。
+
 ## 引用清单
 
 - `SiteLayout` 挂载共用抽屉 `ReferenceCollections.astro`。各入口不显示数量角标，`references-dialog.js` 在首次打开清单或收藏时才连接数据库。干员秘录及其资料浮窗不提供入口。

@@ -104,6 +104,8 @@ export function initOperatorLibrary(
   const dialog = standalone ? null : $('operatorDialog');
   const scroll = standalone ? document.scrollingElement : $('operatorScroll');
   const title = $('operatorTitle');
+  const titleName = $('operatorTitleName');
+  const titleAppellation = $('operatorTitleAppellation');
   const identityKind = $('operatorIdentityKind');
   const identityMeta = $('operatorIdentityMeta');
   const sectionTitle = $('operatorSectionTitle');
@@ -142,6 +144,12 @@ export function initOperatorLibrary(
   let subject;
   let version = 0;
   let referenceTimer;
+
+  function setOperatorTitle(name, appellation = '') {
+    titleName.textContent = name;
+    titleAppellation.textContent = appellation;
+    titleAppellation.hidden = !appellation;
+  }
 
   function prepareDirectory() {
     loadingCatalog ??= Promise.resolve()
@@ -423,7 +431,7 @@ export function initOperatorLibrary(
     if (onClose && origin) origin.onClose = onClose;
     subject = null;
     preview.clear();
-    title.textContent = speaker || '干员资料';
+    setOperatorTitle(speaker || '干员资料');
     identityKind.hidden = isDirectory;
     identityKind.textContent = speaker ? '发言标签' : '干员记录';
     identityMeta.hidden = true;
@@ -468,16 +476,11 @@ export function initOperatorLibrary(
     const entry = id
       ? operators.find((candidate) => candidate.id === id)
       : operatorForSpeaker(operators, speaker);
-    title.textContent = (entry?.name ?? speaker) || '干员资料';
+    setOperatorTitle((entry?.name ?? speaker) || '干员资料', entry?.appellation ?? '');
     if (entry) {
       identityKind.textContent = '干员记录';
-      identityMeta.textContent = [
-        entry.id,
-        speaker && speaker !== entry.name && `发言标签「${speaker}」`,
-      ]
-        .filter(Boolean)
-        .join(' · ');
-      identityMeta.hidden = false;
+      identityMeta.textContent = speaker && speaker !== entry.name ? `发言标签「${speaker}」` : '';
+      identityMeta.hidden = !identityMeta.textContent;
     }
     back.hidden = !entry && !id;
     const label = speaker || (entry && speakerForOperator(catalog, entry));

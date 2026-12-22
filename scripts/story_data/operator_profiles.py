@@ -201,6 +201,8 @@ def project_operators(characters, patches, handbook, equipment, favor=None, *, c
         archive = project_archive(books, form_ids)
         modules = [module for form_id in form_ids for module in modules_by_form.get(form_id, [])]
         record_chapters = project_record_chapters(books, form_ids, chapters_by_key)
+        appellation = character.get("appellation")
+        appellation = appellation if isinstance(appellation, str) else ""
         if not archive and not modules and not record_chapters:
             continue
         source_names = [name]
@@ -223,6 +225,7 @@ def project_operators(characters, patches, handbook, equipment, favor=None, *, c
             {
                 "id": operator_id,
                 "name": name,
+                "appellation": appellation,
                 "names": list(dict.fromkeys(source_names)),
                 "hasArchive": bool(archive),
                 "hasModules": bool(modules),
@@ -235,6 +238,7 @@ def project_operators(characters, patches, handbook, equipment, favor=None, *, c
             {
                 "id": operator_id,
                 "name": name,
+                "appellation": appellation,
                 "forms": labeled_forms,
                 "archive": archive,
                 "modules": modules,

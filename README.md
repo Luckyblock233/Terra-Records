@@ -10,6 +10,8 @@
 - **[全文检索](https://Luckyblock233.github.io/Terra-Records/reader/#search)**　搜索正文、选项或发言标签。例如，搜索[「切尔诺伯格」](https://Luckyblock233.github.io/Terra-Records/reader/?q=切尔诺伯格#search)后，可以展开前后文，也可以点击结果跳到原文。首次检索需要下载索引。
 - **[干员资料](https://Luckyblock233.github.io/Terra-Records/operators/)**　按名称或 ID 查找干员，按职业、出身地、种族和参与剧情筛选。打开[能天使的资料页](https://Luckyblock233.github.io/Terra-Records/operators/#char_103_angel)可查看档案、模组、秘录和历史台词。
 
+干员资料页和正文中的干员资料窗会在大号中文名下方显示锁定游戏数据中的外文名，保留原有拼写、重音和引号。
+
 阅读时可以按说话人筛选，对照正文、脚本指令和源 JSON，也可以调整字体、行距和明暗主题。点击正文段落后复制地址栏链接，即可分享这一段。
 
 点顶栏的时钟图标打开[阅读历史](docs/reader-guide.md#阅读历史)。每个剧情组都能独立续读，也可直接在历史列表中展开目录。检索和段落链接默认只作临时查阅，点「从这里继续阅读」才会保存这个位置。剧情包更新后，源文件未变的篇章可以接着读。

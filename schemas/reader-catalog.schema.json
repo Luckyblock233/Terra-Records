@@ -47,6 +47,7 @@
         "properties": {
           "id": { "type": "string", "pattern": "^char_[0-9a-zA-Z_]+$" },
           "name": { "type": "string", "minLength": 1 },
+          "appellation": { "type": "string" },
           "names": {
             "type": "array",
             "minItems": 1,

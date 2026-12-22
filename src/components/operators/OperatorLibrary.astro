@@ -63,7 +63,8 @@ const Surface = standalone ? 'main' : 'dialog';
       <div class="operatorHero">
         <div class="operatorHeading">
           <h1 id="operatorTitle" tabindex="-1">
-            干员资料
+            <span id="operatorTitleName">干员资料</span>
+            <span id="operatorTitleAppellation" hidden></span>
           </h1>
           <p id="operatorIdentityKind" hidden></p>
           <p id="operatorIdentityMeta" hidden></p>
@@ -266,8 +267,26 @@ const Surface = standalone ? 'main' : 'dialog';
     color: var(--accent);
   }
   #operatorTitle {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
     margin: 4px 0 5px;
     font: 900 clamp(27px, 4vw, 46px) / 1.12 var(--display-font);
+  }
+  #operatorTitleName {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #operatorTitleAppellation {
+    min-width: 0;
+    max-width: 100%;
+    color: var(--muted);
+    font-size: clamp(0.8rem, 0.44em, 1.25rem);
+    font-weight: 650;
+    line-height: 1.35;
+    letter-spacing: 0.015em;
+    overflow-wrap: anywhere;
   }
   #operatorDirectoryControls {
     padding-block-start: 16px;

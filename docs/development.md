@@ -27,6 +27,10 @@ node tests/browser/reading-history.mjs
 
 构建后运行 `node tests/browser/reader-view-modes.mjs`，可在桌面和手机视口检查 IS-2 第 88 句的图文切换、画面比例、从顶栏和工具区进入专注模式、退出后的布局恢复及章首定位。环境要求与上面的阅读历史脚本相同。默认用 16∶9 和 4∶3 的测试图，设置环境变量 `READER_LIVE_ART=1` 可改用项目配置的远程背景与立绘。
 
+## 干员外文名验收
+
+数据脚本测试覆盖 `appellation` 的投影，包括引号、重音字母、俄文、重复名称和缺失值。构建后运行 `node tests/browser/operator-appellations.mjs` 可检查独立资料页与阅读器资料窗中的小字位置、字号、原样拼写及 320 像素视口下的换行；环境要求与阅读历史浏览器脚本相同。重新生成数据使用 `python scripts/bootstrap.py`，会复用已校验的本地发布包。
+
 ## 引用清单验收
 
 `npm test` 中的 `references.test.mjs` 覆盖三类来源、清单操作、批注、出处链接和 Markdown 转义。以下两个脚本使用与阅读历史验收相同的 Playwright 环境。
