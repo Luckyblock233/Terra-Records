@@ -143,6 +143,10 @@ for (const html of [pages.reader, pages.record]) {
 assert.doesNotMatch(pages.reader, /id="(?:readingSettings|readingSettingsToggle)"/);
 assert.match(pages.reader, /<dialog\b[^>]*\bid="operatorDialog"/);
 assert.match(pages.operators, /<main\b[^>]*\bid="operatorPage"/);
+for (const name of ['reader', 'operators']) {
+  assert.match(pages[name], /id="operatorTitleName"/);
+  assert.match(pages[name], /id="operatorTitleAppellation"[^>]*hidden/);
+}
 for (const name of ['home', 'operators', 'acknowledgements']) {
   assert.doesNotMatch(pages[name], /id="(?:operatorDialog|operatorClose)"/);
 }
