@@ -72,6 +72,9 @@ try {
     assert.equal(title.appellation, appellation);
     assert.equal(title.visible, true);
     assert.ok(title.appellationFont > 0 && title.appellationFont < title.nameFont);
+    assert.equal(await page.locator('#operatorIdentityKind').innerText(), '干员记录');
+    assert.equal(await page.locator('#operatorIdentityMeta').isHidden(), true);
+    assert.equal((await page.locator('.operatorHeading').innerText()).includes('char_'), false);
   }
 
   await page.goto(new URL('operators/#char_103_angel', base).href);
@@ -107,6 +110,8 @@ try {
   assert.equal(dialog.name, '拉普兰德');
   assert.equal(dialog.appellation, 'Lappland');
   assert.ok(dialog.appellationFont < dialog.nameFont);
+  assert.equal(await page.locator('#operatorIdentityMeta').isHidden(), true);
+  assert.equal((await page.locator('.operatorHeading').innerText()).includes('char_'), false);
   await page.locator('#operatorClose').click();
   await page.waitForSelector('#operatorDialog', { state: 'hidden' });
 

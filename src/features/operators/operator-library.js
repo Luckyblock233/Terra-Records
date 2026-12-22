@@ -435,13 +435,8 @@ export function initOperatorLibrary(
     setOperatorTitle((entry?.name ?? speaker) || '干员资料', entry?.appellation ?? '');
     if (entry) {
       identityKind.textContent = '干员记录';
-      identityMeta.textContent = [
-        entry.id,
-        speaker && speaker !== entry.name && `发言标签「${speaker}」`,
-      ]
-        .filter(Boolean)
-        .join(' · ');
-      identityMeta.hidden = false;
+      identityMeta.textContent = speaker && speaker !== entry.name ? `发言标签「${speaker}」` : '';
+      identityMeta.hidden = !identityMeta.textContent;
     }
     back.hidden = !entry && !id;
     const label = speaker || (entry && speakerForOperator(catalog, entry));
