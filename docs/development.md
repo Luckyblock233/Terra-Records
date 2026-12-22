@@ -25,7 +25,7 @@ node tests/browser/reading-history.mjs
 
 ## 阅读模式验收
 
-构建后运行 `node tests/browser/reader-view-modes.mjs`，可在桌面和手机视口检查 IS-2 第 88 句的图文切换、画面比例、专注与退出、收起顶栏和章首定位。环境要求与上面的阅读历史脚本相同。默认用 16∶9 和 4∶3 的测试图，设置环境变量 `READER_LIVE_ART=1` 可改用项目配置的远程背景与立绘。
+构建后运行 `node tests/browser/reader-view-modes.mjs`，可在桌面和手机视口检查 IS-2 第 88 句的图文切换、画面比例、从顶栏和工具区进入专注模式、退出后的布局恢复及章首定位。环境要求与上面的阅读历史脚本相同。默认用 16∶9 和 4∶3 的测试图，设置环境变量 `READER_LIVE_ART=1` 可改用项目配置的远程背景与立绘。
 
 ## 正文人名白名单
 

@@ -36,17 +36,6 @@
   }
 }
 
-#readerView
-  .readerHeader:not(
-    :has(
-      :is(#readerTools, #storyScene, #readingContext, #readerFindPanel, #readerFilterBar):not(
-        [hidden]
-      )
-    )
-  ) {
-  display: none;
-}
-
 .readerDock {
   position: absolute;
   inset: 0 0 auto;
@@ -64,7 +53,7 @@
     min-height: var(--reader-dock-height);
   }
   :where(#readerView:not([data-focus-mode]))
-    .readerHeaderBody:has(> #readerTools:not([hidden])):has(
+    .readerHeaderBody:has(
       > :is(
           #readingContext,
           #readerFindPanel,
@@ -193,9 +182,6 @@
 #readerFocusToggle[aria-pressed='true'] .enterFocus {
   display: none;
 }
-#readerDisplayHeading #readerFocusToggle {
-  order: 1;
-}
 #openReaderHistory,
 #readerFocusToggle {
   border: 0;
@@ -210,16 +196,25 @@
 }
 #readerView[data-focus-mode] > #readerFocusToggle {
   position: fixed;
-  inset: 0 0 auto auto;
-  margin: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 0;
+  inset: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) auto auto;
   z-index: 17;
-  background: var(--panel);
-  border: 1px solid var(--border);
+  width: 44px;
+  height: 44px;
+  color: var(--bg);
+  background: var(--accent);
+  border-radius: var(--popover-radius);
+  /* Keep the outline visible over both light and dark artwork. */
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 3px 12px rgb(0 0 0 / 24%);
 }
-@media (min-width: 1070px) {
-  #readerView[data-focus-mode] > #readerFocusToggle {
-    inset: 6px 6px auto auto;
-  }
+#readerView[data-focus-mode] > #readerFocusToggle .uiIcon {
+  width: 26px;
+  height: 26px;
+  stroke-width: 2;
+}
+#readerView[data-focus-mode] > #readerFocusToggle:is(:hover, :focus-visible) {
+  background: var(--text);
 }
 
 .readerDock .readerPaging {
@@ -458,9 +453,7 @@
     height: 0;
   }
   :where(#readerView:not([data-focus-mode]))
-    .readerHeaderBody:has(> #storyScene:not([hidden], [data-floating])):has(
-      > #readerTools:not([hidden])
-    ) {
+    .readerHeaderBody:has(> #storyScene:not([hidden], [data-floating])) {
     padding-block-start: var(--breadcrumb-height);
   }
   .readerHeaderBody:has(> #storyScene:not([hidden], [data-floating])) .readerDock {

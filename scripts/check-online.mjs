@@ -183,12 +183,7 @@ const displayControls =
   readerRail.match(
     /<div\b[^>]*\baria-labelledby="readerDisplayTitle"[^>]*>([\s\S]*?)<\/div>/,
   )?.[1] ?? '';
-for (const id of [
-  'storySceneToggle',
-  'readerThemeToggle',
-  'readerToolsToggle',
-  'readerToolsShow',
-]) {
+for (const id of ['storySceneToggle', 'readerThemeToggle', 'readerRailFocus']) {
   assert.match(displayControls, new RegExp(`id="${id}"`));
 }
 const readingControls =
@@ -252,6 +247,8 @@ for (const id of [
   'readerView',
   'readerRail',
   'readerTools',
+  'readerFocusToggle',
+  'readerRailFocus',
   'readerFindToggle',
   'readerFilters',
   'readerRailToggle',

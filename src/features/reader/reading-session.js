@@ -391,21 +391,19 @@ export function initReadingSession({
 }) {
   const storyPanelKey = 'terra-reader-panels-v1';
   const panelStorageKey = record ? 'terra-record-reader-panels-v1' : storyPanelKey;
-  const panelPrefs = {};
+  let railCollapsed = false;
   try {
     const saved = JSON.parse(
       localStorage.getItem(panelStorageKey) || localStorage.getItem(storyPanelKey) || '{}',
     );
-    for (const key of ['toolsHidden', 'railCollapsed']) {
-      if (typeof saved?.[key] === 'boolean') panelPrefs[key] = saved[key];
-    }
+    railCollapsed = saved?.railCollapsed === true;
   } catch {
     // Use the normal defaults when browser storage is unavailable or invalid.
   }
-  function savePanelPreference(key, hidden) {
-    panelPrefs[key] = hidden;
+  function saveRailPreference(collapsed) {
+    railCollapsed = collapsed;
     try {
-      localStorage.setItem(panelStorageKey, JSON.stringify(panelPrefs));
+      localStorage.setItem(panelStorageKey, JSON.stringify({ railCollapsed }));
     } catch {
       // Hiding and restoring panels still works without persistent storage.
     }
@@ -422,11 +420,10 @@ export function initReadingSession({
     },
     { root: main },
   ).observe(main.querySelector('.readerCover'));
-  const toolsToggle = document.getElementById('readerToolsToggle');
-  const toolsShow = document.getElementById('readerToolsShow');
+  const view = document.getElementById('readerView');
   const focusToggle = document.getElementById('readerFocusToggle');
   const focusHome = focusToggle.parentElement;
-  const focusFallback = document.getElementById('readerDisplayHeading');
+  const railFocus = document.getElementById('readerRailFocus');
   const { change: changeReaderLayout, capture: capturePosition, restore: restorePosition } = layout;
   const find = document.getElementById('find');
   const findPanel = document.getElementById('readerFindPanel');
@@ -448,19 +445,6 @@ export function initReadingSession({
   };
   document.getElementById('readerFindClose').onclick = () => closeFind();
 
-  function setToolsHidden(hidden) {
-    tools.hidden = hidden;
-    toolsToggle.hidden = hidden;
-    toolsShow.hidden = !hidden;
-    (hidden ? focusFallback : focusHome).prepend(focusToggle);
-    if (hidden) setFindOpen(false);
-  }
-  setToolsHidden(panelPrefs.toolsHidden ?? false);
-  toolsToggle.onclick = toolsShow.onclick = () => {
-    changeReaderLayout(() => setToolsHidden(!tools.hidden));
-    savePanelPreference('toolsHidden', tools.hidden);
-    (tools.hidden ? toolsShow : toolsToggle).focus({ preventScroll: true });
-  };
   let anchor;
   initPlayerName(document.getElementById('playerName'), (name) =>
     changeReaderLayout(() => onPlayerNameChange(name)),
@@ -468,7 +452,6 @@ export function initReadingSession({
   window.addEventListener('reader:beforeappearance', () => {
     anchor = capturePosition();
   });
-  const view = document.getElementById('readerView');
   const rail = document.getElementById('readerRail');
   const railTools = document.getElementById('readerRailTools');
   const railToggle = document.getElementById('readerRailToggle');
@@ -485,20 +468,22 @@ export function initReadingSession({
     railToggle,
   ].map((control) => ({ control, home: control.parentElement }));
   const narrow = matchMedia('(max-width: 850px)');
-  function setFocusMode(active) {
+  let focusReturn = focusToggle;
+  function setFocusMode(active, trigger = focusToggle) {
+    if (active) focusReturn = trigger;
     changeReaderLayout(() => {
       closeSiteNav();
       if (narrow.matches) setRailCollapsed(true);
       view.toggleAttribute('data-focus-mode', active);
-      // Leave the user's toolbar and sidebar preferences untouched.
-      const parent = active ? view : tools.hidden ? focusFallback : focusHome;
-      parent.prepend(focusToggle);
+      (active ? view : focusHome).prepend(focusToggle);
       focusToggle.setAttribute('aria-pressed', String(active));
       focusToggle.title = active ? '退出专注阅读（Esc）' : '专注阅读';
     });
-    (focusToggle.getClientRects().length ? focusToggle : railToggle).focus({ preventScroll: true });
+    const target = active ? focusToggle : focusReturn;
+    (target.getClientRects().length ? target : railToggle).focus({ preventScroll: true });
   }
   focusToggle.onclick = () => setFocusMode(!view.hasAttribute('data-focus-mode'));
+  railFocus.onclick = () => setFocusMode(true, railFocus);
   function closeSiteNav(restoreFocus = false) {
     if (narrow.matches || siteNav.hidden) return false;
     siteNav.hidden = true;
@@ -529,7 +514,7 @@ export function initReadingSession({
     siteNav.hidden = !narrow.matches;
     siteToggle.setAttribute('aria-expanded', 'false');
     mobileBar.hidden = !narrow.matches;
-    setRailCollapsed(narrow.matches || panelPrefs.railCollapsed === true);
+    setRailCollapsed(narrow.matches || railCollapsed);
     if (wasSiteControl) (narrow.matches ? railToggle : siteToggle).focus({ preventScroll: true });
     else if (wasMovable && focused.getClientRects().length) focused.focus({ preventScroll: true });
   }
@@ -551,7 +536,7 @@ export function initReadingSession({
       return;
     }
     changeReaderLayout(() => setRailCollapsed(collapsed));
-    savePanelPreference('railCollapsed', collapsed);
+    saveRailPreference(collapsed);
   };
   siteToggle.onclick = () => {
     if (closeSiteNav(true)) return;

@@ -1,0 +1,21 @@
+---
+const { toggle = false } = Astro.props;
+---
+
+<svg
+  class="uiIcon"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+>
+  <path d="M2 6V4a2 2 0 0 1 2-2h2 M18 2h2a2 2 0 0 1 2 2v2 M22 18v2a2 2 0 0 1-2 2h-2 M6 22H4a2 2 0 0 1-2-2v-2" />
+  <path
+    class="enterFocus"
+    d="M5.5 7.5Q9 6.5 12 8.5Q15 6.5 18.5 7.5V16Q15 15 12 17Q9 15 5.5 16ZM12 8.5V17"
+  />
+  {toggle && <path class="leaveFocus" d="M7 7l10 10 M17 7L7 17" stroke-width="2.4" />}
+</svg>

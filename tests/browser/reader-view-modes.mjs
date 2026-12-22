@@ -102,6 +102,11 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
   });
   page.on('pageerror', (error) => errors.push(error.message));
   await page.route('**/*', (route) => serveReader(route, imageWidth));
+  // An old hidden-toolbar preference must not leave the reader without its controls.
+  await page.addInitScript(() => {
+    if (location.protocol.startsWith('http'))
+      localStorage.setItem('terra-reader-panels-v1', JSON.stringify({ toolsHidden: true }));
+  });
   if (width === 320) {
     // CF-TR-1 has a long stage code, chapter title and phase on the same line.
     await page.goto('reader/#f3460a59ddf62ef3f60f2d79/220');
@@ -123,6 +128,16 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
   const activate = (selector) => (mobile ? page.tap(selector) : page.click(selector));
   const focus = '#readerView #readerFocusToggle';
   const scene = '#storySceneToggle';
+  assert.ok(await page.isVisible('.readerDockActions #readerFocusToggle'));
+  assert.equal(await page.locator('#readerToolsToggle, #readerToolsShow').count(), 0);
+  const displayLayout = () =>
+    page
+      .locator('[aria-labelledby="readerDisplayTitle"].railSection')
+      .evaluate((section) => [
+        section.offsetHeight,
+        section.querySelector('.railDisplayControls').offsetTop,
+        section.querySelector('#playerName').offsetTop,
+      ]);
   assert.equal((await page.textContent(focus)).trim(), '');
   assert.equal(await page.getAttribute(focus, 'aria-label'), '专注阅读');
   if (await page.isVisible('#storyScene')) await activate('#storySceneHide');
@@ -145,6 +160,7 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
   for (const illustrated of [false, true]) {
     if (illustrated) {
       if (!(await page.isVisible(scene))) await activate('#readerRailToggle');
+      await activate('#readerThemeToggle');
       await activate(scene);
       await checkPosition(page);
       await page.waitForSelector('#storySceneOpen img');
@@ -170,6 +186,10 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
     );
     assert.ok(await page.isVisible(focus + ' .leaveFocus'));
     assert.equal(await page.isVisible(focus + ' .enterFocus'), false);
+    const exit = await page.locator(focus).boundingBox();
+    assert.ok(exit.width >= 44 && exit.height >= 44);
+    assert.ok(exit.x >= width - 72 && exit.x + exit.width <= width && exit.y >= 0 && exit.y <= 24);
+    assert.equal(await page.getAttribute('html', 'data-theme'), illustrated ? 'light' : 'dark');
     await checkPosition(page);
     for (const selector of [
       '#readerRail',
@@ -204,21 +224,31 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
     assert.equal(await page.isVisible('#storyScene'), illustrated);
     assert.ok(await page.isVisible('#adoptReadingPosition'));
     assert.ok(await page.isVisible(mobile ? '#mobileReaderBar' : '#readerRailTools'));
+
+    if (mobile) await activate('#readerRailToggle');
+    const before = await displayLayout();
+    assert.equal(await page.locator('.railDisplayControls > button').count(), 3);
+    await activate('.railDisplayControls #readerRailFocus');
+    await page.waitForSelector('#readerView[data-focus-mode]');
+    assert.equal(await page.isVisible('#readerRail'), false);
+    assert.equal(await page.isVisible('#readerTools'), false);
+    await checkPosition(page);
+    if (mobile) await activate(focus);
+    else await page.keyboard.press('Escape');
+    await checkPosition(page);
+    assert.ok(await page.isVisible('.readerDockActions #readerFocusToggle'));
+    assert.equal(await page.isVisible('#storyScene'), illustrated);
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      mobile ? 'readerRailToggle' : 'readerRailFocus',
+    );
+    if (mobile) await activate('#readerRailToggle');
+    assert.deepEqual(await displayLayout(), before);
+    if (mobile) await activate('#readerRailClose');
   }
   await activate('#storySceneHide');
   assert.equal(await page.getAttribute(scene, 'aria-checked'), 'false');
   assert.equal(await page.isVisible('#storyScene'), false);
-  await checkPosition(page);
-  if (mobile) await activate('#readerRailToggle');
-  await activate('#readerToolsToggle');
-  await activate('#readerDisplayHeading #readerFocusToggle');
-  await checkPosition(page);
-  await activate(focus);
-  await checkPosition(page);
-  assert.equal(await page.isVisible('#readerTools'), false);
-  if (mobile) await activate('#readerRailToggle');
-  await activate('#readerToolsShow');
-  if (mobile) await activate('#readerRailClose');
   await checkPosition(page);
   if (!mobile) {
     await activate(focus);

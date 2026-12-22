@@ -1,4 +1,5 @@
 ---
+import FocusIcon from './FocusIcon.astro';
 import ReaderSiteNav from './ReaderSiteNav.astro';
 import BrandMark from '../ui/BrandMark.astro';
 import {
@@ -13,8 +14,6 @@ import {
   Moon,
   Search,
   RotateCcw,
-  PanelTopClose,
-  PanelTopOpen,
   X,
 } from '@lucide/astro';
 import { sitePath } from '../../lib/routes.js';
@@ -176,11 +175,9 @@ const CurrentEntry = record ? 'div' : 'button';
       </div>
     </section>
     <section class="railSection" aria-labelledby="readerDisplayTitle">
-      <div id="readerDisplayHeading" class="railSectionHeading">
-        <h2 id="readerDisplayTitle" class="railSectionLabel">
-          显示
-        </h2>
-      </div>
+      <h2 id="readerDisplayTitle" class="railSectionLabel">
+        显示
+      </h2>
       <div class="railDisplayControls" role="group" aria-labelledby="readerDisplayTitle">
         <button
           id="storySceneToggle"
@@ -197,28 +194,9 @@ const CurrentEntry = record ? 'div' : 'button';
           <Moon class="uiIcon themeMoon" />
           <span>切换主题</span>
         </button>
-        <button
-          id="readerToolsToggle"
-          type="button"
-          aria-label="收起顶部栏"
-          title="收起顶部栏"
-          aria-controls="readerTools"
-          aria-expanded="true"
-        >
-          <PanelTopClose class="uiIcon" />
-          <span>收起顶栏</span>
-        </button>
-        <button
-          id="readerToolsShow"
-          type="button"
-          aria-label="显示顶部栏"
-          title="显示顶部栏"
-          aria-controls="readerTools"
-          aria-expanded="false"
-          hidden
-        >
-          <PanelTopOpen class="uiIcon" />
-          <span>显示顶栏</span>
+        <button id="readerRailFocus" type="button">
+          <FocusIcon />
+          <span>专注模式</span>
         </button>
       </div>
       <div class="readingControls">

@@ -244,7 +244,7 @@
   height: 0;
 }
 
-/* Focus is a temporary layer. Leave the collapsed rail and tool preferences alone. */
+/* Focus is temporary and preserves the sidebar preference. */
 #readerView[data-focus-mode] {
   --reader-rail-width: 0px;
   --reader-inset-end: var(--reader-inset-start);
