@@ -1,3 +1,5 @@
+import { createIcon } from '../../lib/ui-controls.js';
+
 const kindNames = {
   dialogue: '对白',
   text: '文本指令',
@@ -107,7 +109,15 @@ export function appendStoryText(
 
 export function createStoryLine(
   line,
-  { text = storyLineText(line), keyword, playerName, openSpeaker, findMentions, openMention } = {},
+  {
+    text = storyLineText(line),
+    keyword,
+    playerName,
+    openSpeaker,
+    findMentions,
+    openMention,
+    openReference,
+  } = {},
 ) {
   const row = document.createElement('article');
   row.className = `line ${line.kind}`;
@@ -139,6 +149,20 @@ export function createStoryLine(
       openMention,
     });
     row.append(paragraph);
+  }
+  if (isReadingText(line) && openReference) {
+    row.classList.add('referenceable');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'referenceCaptureButton';
+    button.title = line.speaker ? `收藏「${line.speaker}」的台词` : '收藏这段原文';
+    button.setAttribute('aria-label', button.title);
+    button.append(createIcon('bookmark-plus'));
+    button.onclick = (event) => {
+      event.stopPropagation();
+      openReference();
+    };
+    row.append(button);
   }
   return row;
 }

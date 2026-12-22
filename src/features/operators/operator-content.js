@@ -7,6 +7,20 @@ function appendEntry(section, { text }, forms) {
   }
   body.append(element('p', 'operatorNarrative', text));
   section.append(body);
+  return body;
+}
+
+function appendCapture(body, label, collect) {
+  const button = element('button', 'uiButton uiButtonQuiet referenceCaptureButton');
+  button.type = 'button';
+  button.title = `收藏「${label}」`;
+  button.setAttribute('aria-label', button.title);
+  button.append(createIcon('bookmark-plus'), element('span', '', '收藏'));
+  button.onclick = (event) => {
+    event.stopPropagation();
+    collect();
+  };
+  body.append(button);
 }
 
 function appendRecord(fragment, label, forms) {
@@ -22,7 +36,7 @@ function appendRecord(fragment, label, forms) {
   return entries;
 }
 
-export function renderOperatorContent(detail, kind) {
+export function renderOperatorContent(detail, kind, { onReference } = {}) {
   const fragment = document.createDocumentFragment();
   const formNames = new Map(detail.forms.map((form) => [form.id, form.name]));
   const multipleForms = formNames.size > 1;
@@ -32,7 +46,14 @@ export function renderOperatorContent(detail, kind) {
     for (const record of detail.modules) {
       const form = record.formId && nameForm(record.formId);
       const forms = form && (multipleForms || form !== detail.name) ? [form] : [];
-      appendEntry(appendRecord(fragment, record.name, forms), record, forms);
+      const body = appendEntry(appendRecord(fragment, record.name, forms), record, forms);
+      if (onReference) {
+        body.dataset.referenceKind = 'module';
+        body.dataset.referenceKey = record.id;
+        appendCapture(body, `${detail.name} · ${record.name}`, () =>
+          onReference({ kind: 'module', detail, record }),
+        );
+      }
     }
   } else {
     const titles = detail.archive.map(({ title }) => title);
@@ -46,7 +67,14 @@ export function renderOperatorContent(detail, kind) {
         const forms = entry.forms
           .map(nameForm)
           .filter((form) => multipleForms || form !== detail.name);
-        appendEntry(section, entry, forms);
+        const body = appendEntry(section, entry, forms);
+        if (onReference) {
+          body.dataset.referenceKind = 'archive';
+          body.dataset.referenceKey = entry.pointer;
+          appendCapture(body, [detail.name, record.title, ...forms].join(' · '), () =>
+            onReference({ kind: 'archive', detail, record, entry }),
+          );
+        }
       }
     }
   }

@@ -12,6 +12,7 @@
   "properties": {
     "id": { "$ref": "#/$defs/operatorId" },
     "name": { "$ref": "#/$defs/nonEmptyText" },
+    "appellation": { "type": "string" },
     "forms": {
       "type": "array",
       "minItems": 1,

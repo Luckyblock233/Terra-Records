@@ -119,6 +119,20 @@
   padding-top: 16px;
   border-top: 1px solid var(--border);
 }
+.operatorEntry[data-reference-kind] {
+  scroll-margin-block: 32px;
+  border-radius: var(--control-radius);
+}
+.operatorEntry.referenceTarget {
+  outline: 1px solid var(--line-accent);
+  outline-offset: 4px;
+  background: var(--active);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.operatorEntry > .referenceCaptureButton {
+  display: flex;
+  margin: 10px 2px 2px auto;
+}
 .operatorMeta {
   margin: 0 0 6px;
   color: var(--muted);

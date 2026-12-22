@@ -48,6 +48,14 @@ for (const [name, html] of Object.entries(pages)) {
       `${name}: missing type on ${label}`,
     );
     assert.match(content, /<svg\b[^>]*\baria-hidden="true"/, `${name}: missing SVG on ${label}`);
+    if (/\bdata-open-references\b/.test(attributes)) {
+      assert.doesNotMatch(attributes, /\bdisabled\b/, `${name}: disabled #${label}`);
+      assert.doesNotMatch(
+        content,
+        /data-reference-count|referenceCount/,
+        `${name}: badge on #${label}`,
+      );
+    }
     assert.ok(
       /\baria-(?:label|labelledby)="[^"]+"/.test(attributes) ||
         content.replace(/<[^>]*>/g, '').trim(),
@@ -80,6 +88,28 @@ for (const [name, html] of Object.entries(pages)) {
   assert.ok(html.includes(`href="${fontStylesheet.pathname}"`), `${name}: missing font stylesheet`);
   assert.match(html, /href="\/Terra-Records\/acknowledgements\/"/);
 }
+for (const name of ['home', 'reader', 'operators', 'acknowledgements']) {
+  for (const id of [
+    'openReferences',
+    'referenceCollections',
+    'referenceItems',
+    'referencesExport',
+    'referenceDeleteDialog',
+    'referenceDeleteCancel',
+    'referenceDeleteConfirm',
+    'referenceCaptureDialog',
+    'referenceCaptureSelect',
+    'referenceCaptureSubmit',
+  ])
+    assert.ok(pages[name].includes(`id="${id}"`), `${name}: missing #${id}`);
+}
+assert.doesNotMatch(
+  pages.record,
+  /data-open-references|id="(?:referenceCollections|referenceItems)"/,
+);
+assert.match(pages.reader, /id="openReaderReferences"/);
+assert.match(pages.home, /id="referenceNameDialog"/);
+assert.match(pages.reader, /id="openOperatorReferences"/);
 for (const [scene, pattern] of [
   ['home-reading', /id="homeRead"[^>]*href="\/Terra-Records\/reader\/"/],
   ['home-explore', /<form\b[^>]*action="\/Terra-Records\/reader\/"[\s\S]*id="homeQuery"/],
@@ -143,6 +173,10 @@ for (const html of [pages.reader, pages.record]) {
 assert.doesNotMatch(pages.reader, /id="(?:readingSettings|readingSettingsToggle)"/);
 assert.match(pages.reader, /<dialog\b[^>]*\bid="operatorDialog"/);
 assert.match(pages.operators, /<main\b[^>]*\bid="operatorPage"/);
+for (const name of ['reader', 'operators']) {
+  assert.match(pages[name], /id="operatorTitleName"/);
+  assert.match(pages[name], /id="operatorTitleAppellation"[^>]*hidden/);
+}
 for (const name of ['home', 'operators', 'acknowledgements']) {
   assert.doesNotMatch(pages[name], /id="(?:operatorDialog|operatorClose)"/);
 }
