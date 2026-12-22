@@ -18,6 +18,8 @@ import {
   recordReaderRequest,
 } from '../operators/operator-records.js';
 import { initReaderScenePreview } from '../scenes/scene-preview.js';
+import { getReferenceCollections } from '../references/references-dialog.js';
+import { createStoryReference } from '../references/sources.js';
 import { createIcon, make } from '../../lib/ui-controls.js';
 import {
   appendStoryText,
@@ -152,6 +154,13 @@ function renderContent() {
         operatorLibrary.show({ speaker: l.speaker, line: l, chapter: current }, label),
       findMentions,
       openMention: operatorLibrary.show,
+      openReference: recordRequest
+        ? undefined
+        : () => {
+            void getReferenceCollections().capture(
+              createStoryReference({ catalog, chapter: current, line: l }),
+            );
+          },
     });
     if (selected?.index === l.index) row.classList.add('selected');
     row.id = 'line-' + l.index;

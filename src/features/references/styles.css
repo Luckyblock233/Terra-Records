@@ -1,0 +1,501 @@
+.referenceDirectory {
+  --directory-width: 760px;
+  inset: 0 0 0 auto;
+  border-inline-end: 0;
+  border-inline-start: 1px solid var(--line-accent);
+}
+.referenceDirectory[open] {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+.referenceHeaderActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.referenceHeaderActions .uiButton {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.referenceManager {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 12px var(--catalog-gutter);
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.referenceManager .uiButton {
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+#referenceCollectionSelect {
+  width: 100%;
+  min-height: 40px;
+  font-weight: 600;
+}
+
+#referencesScroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  outline-offset: -3px;
+  padding: 0 var(--catalog-gutter) 24px;
+}
+.referenceSummary {
+  min-height: 1.8em;
+  margin: 14px 0 8px;
+}
+.referenceItems {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.referenceItem {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--popover-radius);
+  background: var(--surface);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--bg) 60%, transparent);
+}
+.referenceItemHeader {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 7px 5px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.referenceIndex {
+  color: var(--accent);
+  font: 750 var(--text-sm) / 1.3 var(--system-sans);
+  letter-spacing: 0.05em;
+}
+.referenceKind {
+  padding: 2px 9px;
+  border: 1px solid var(--line-accent);
+  border-radius: 999px;
+  background: var(--active);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.referenceItem[data-kind='archive'] .referenceKind {
+  border-color: color-mix(in srgb, var(--gold) 70%, var(--border));
+  color: var(--gold);
+}
+.referenceItem[data-kind='module'] .referenceKind {
+  border-color: var(--border);
+  background: var(--field);
+  color: var(--text);
+}
+.referenceItemActions {
+  display: flex;
+  gap: 1px;
+  margin-inline-start: auto;
+}
+.referenceItemActions button {
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 7px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+.referenceItemActions button:enabled:hover,
+.referenceItemActions button:enabled:focus-visible {
+  color: var(--accent);
+  background: var(--active);
+}
+.referenceOriginal {
+  padding: 14px 16px 12px;
+}
+.referenceLabel {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--muted);
+  font: 650 var(--text-sm) / 1.4 var(--ui-font);
+  letter-spacing: 0.06em;
+}
+.referenceQuote {
+  margin: 0;
+  padding: 2px 0 2px 14px;
+  border-inline-start: 3px solid var(--line-accent);
+  color: var(--text);
+  font: var(--reading-size) / 1.85 var(--reading-font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.referenceSpeaker,
+.referenceCitation {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.referenceSpeaker {
+  color: var(--text);
+}
+.referenceSourceLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  margin-top: 3px;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  text-underline-offset: 4px;
+}
+.referenceSourceLink .uiIcon {
+  width: 16px;
+  height: 16px;
+}
+.referenceAnnotation {
+  margin: 0 12px 12px;
+  padding: 11px 14px 9px;
+  border: 1px solid color-mix(in srgb, var(--gold) 60%, var(--border));
+  border-inline-start: 3px solid var(--gold);
+  border-radius: var(--control-radius);
+  background: var(--bg);
+}
+.referenceAnnotation .referenceLabel {
+  color: var(--gold);
+}
+.referenceAnnotation textarea {
+  display: block;
+  width: 100%;
+  min-height: 78px;
+  margin: 0;
+  padding: 9px 10px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--field);
+  color: var(--text);
+  font: var(--text-body) / 1.7 var(--ui-font);
+}
+.referenceAnnotation textarea:focus {
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  outline-offset: 2px;
+}
+.referenceSave {
+  min-height: 1.45em;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.referenceSave[data-state='saved'] {
+  color: var(--accent);
+}
+.referenceSave[data-state='error'] {
+  color: var(--notice-text);
+}
+.referenceEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: clamp(28px, 9vh, 72px) 12px;
+  text-align: center;
+  color: var(--muted);
+}
+.referenceEmpty > .uiIcon {
+  width: 30px;
+  height: 30px;
+  color: var(--accent);
+}
+.referenceEmpty h3 {
+  margin: 3px 0 0;
+  color: var(--text);
+  font: 700 var(--text-body) / 1.5 var(--display-font);
+}
+.referenceEmpty p {
+  max-width: 36em;
+  margin: 0;
+}
+.referenceFooter {
+  display: grid;
+  gap: 3px;
+  padding: 8px var(--catalog-gutter) max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.referenceFooter p {
+  margin: 0;
+}
+.referenceFooterStatus {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+}
+#referenceStatus {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#referenceStatus[data-state='success'] {
+  color: var(--accent);
+}
+#referenceStatus[data-state='error'] {
+  color: var(--notice-text);
+}
+#referenceUndo {
+  flex: none;
+  min-height: 34px;
+}
+.referencePrivacy {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.referenceNameDialog {
+  width: min(440px, calc(100vw - 28px));
+  max-height: calc(100dvh - 24px);
+  max-width: none;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line-accent);
+  border-radius: var(--popover-radius);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--popover-shadow);
+}
+.referenceNameDialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+#referenceNameForm,
+#referenceCaptureForm {
+  padding: 20px;
+}
+#referenceNameForm h2,
+#referenceCaptureForm h2 {
+  margin: 0 0 14px;
+  font: 750 var(--text-heading) / 1.35 var(--display-font);
+}
+#referenceNameForm input,
+#referenceCaptureForm input {
+  width: 100%;
+  min-height: 44px;
+}
+#referenceNameError {
+  min-height: 1.5em;
+  margin: 6px 0 0;
+  color: var(--notice-text);
+  font-size: var(--text-sm);
+}
+#referenceCaptureError {
+  min-height: 1.5em;
+  margin: 6px 0 0;
+  color: var(--notice-text);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.referenceCaptureDialog {
+  width: min(540px, calc(100vw - 28px));
+}
+.referenceCapturePreview {
+  margin: 0 0 15px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+}
+.referenceCaptureHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+}
+.referenceCaptureHeading .referenceCitation {
+  margin: 0;
+}
+#referenceCaptureQuote {
+  max-height: 8.6em;
+  margin-top: 9px;
+  padding-right: 4px;
+  overflow: auto;
+  font-size: calc(var(--reading-size) - 2px);
+  line-height: 1.7;
+}
+.referenceCaptureDestination {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+#referenceCaptureSelect {
+  width: 100%;
+  min-height: 44px;
+}
+.referenceCaptureDestination .uiButton {
+  min-height: 44px;
+}
+#referenceCaptureNewFields {
+  margin-top: 2px;
+}
+.referenceNameActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.referenceNotice {
+  position: fixed;
+  inset: auto auto max(22px, env(safe-area-inset-bottom)) 50%;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  width: max-content;
+  max-width: min(620px, calc(100vw - 24px));
+  padding: 9px 10px 9px 16px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line-accent);
+  border-radius: var(--popover-radius);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--popover-shadow);
+  font-size: var(--text-sm);
+}
+.referenceNotice > span {
+  flex: 1 1 12em;
+  min-width: 0;
+  padding-block: 5px;
+  overflow-wrap: anywhere;
+}
+.referenceNotice[data-kind='error'] {
+  border-color: var(--notice-text);
+}
+.referenceNotice .uiButton {
+  min-height: 34px;
+  padding: 5px 9px;
+  color: var(--accent);
+}
+
+.referenceCaptureButton {
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.referenceCaptureButton:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--active);
+}
+#readerView article.line.referenceable {
+  padding-inline-end: 38px;
+}
+#readerView article.line > .referenceCaptureButton {
+  position: absolute;
+  inset: 5px 4px auto auto;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 5px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.62;
+}
+#readerView article.line > .referenceCaptureButton:is(:hover, :focus-visible),
+#readerView article.line:is(:hover, :focus-within, .selected) > .referenceCaptureButton {
+  color: var(--accent);
+  background: var(--active);
+  opacity: 1;
+}
+
+[data-open-references] {
+  position: relative;
+}
+.referenceCount {
+  position: absolute;
+  inset: 1px 0 auto auto;
+  min-width: 16px;
+  height: 16px;
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font: 750 10px / 16px var(--system-sans);
+  letter-spacing: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .referenceDirectory {
+    --catalog-gutter: 14px;
+  }
+  .referenceManager {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding-block: 10px;
+  }
+  #referenceCollectionSelect {
+    grid-column: 1 / -1;
+    min-height: 44px;
+    font-size: var(--text-body);
+  }
+  .referenceManager .uiButton {
+    gap: 5px;
+    min-width: 0;
+    padding-inline: 4px;
+  }
+  .referenceHeaderActions {
+    gap: 5px;
+  }
+  .referenceHeaderActions .uiButton {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .referenceOriginal {
+    padding: 12px 13px 10px;
+  }
+  .referenceAnnotation {
+    margin-inline: 9px;
+    margin-bottom: 9px;
+    padding-inline: 11px;
+  }
+  .referenceQuote {
+    font-size: calc(var(--reading-size) - 1px);
+  }
+  .referenceItemActions button {
+    width: 38px;
+    height: 38px;
+  }
+  .referenceNotice {
+    width: auto;
+    min-width: min(300px, calc(100vw - 24px));
+  }
+}
+
+@media (max-width: 420px) {
+  .referenceHeader h2 .uiIcon {
+    display: none;
+  }
+  .referenceHeaderActions .uiButton .uiIcon {
+    display: none;
+  }
+  .referenceHeaderActions .uiButton {
+    padding-inline: 8px;
+  }
+  .referenceFooterStatus {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}

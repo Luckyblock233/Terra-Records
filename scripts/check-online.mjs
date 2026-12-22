@@ -80,6 +80,22 @@ for (const [name, html] of Object.entries(pages)) {
   assert.ok(html.includes(`href="${fontStylesheet.pathname}"`), `${name}: missing font stylesheet`);
   assert.match(html, /href="\/Terra-Records\/acknowledgements\/"/);
 }
+for (const name of ['home', 'reader', 'operators', 'acknowledgements']) {
+  for (const id of [
+    'openReferences',
+    'referenceCollections',
+    'referenceItems',
+    'referencesExport',
+    'referenceCaptureDialog',
+    'referenceCaptureSelect',
+    'referenceCaptureSubmit',
+  ])
+    assert.ok(pages[name].includes(`id="${id}"`), `${name}: missing #${id}`);
+}
+assert.doesNotMatch(pages.record, /id="(?:openReferences|referenceCollections|referenceItems)"/);
+assert.match(pages.reader, /id="openReaderReferences"/);
+assert.match(pages.home, /id="referenceNameDialog"/);
+assert.match(pages.reader, /id="openOperatorReferences"/);
 for (const [scene, pattern] of [
   ['home-reading', /id="homeRead"[^>]*href="\/Terra-Records\/reader\/"/],
   ['home-explore', /<form\b[^>]*action="\/Terra-Records\/reader\/"[\s\S]*id="homeQuery"/],

@@ -24,3 +24,11 @@ Python 工具将 `data/raw/` 中经过校验的发布包转换到 `data/generate
 ## 剧情快照
 
 catalog.snapshot 仅包含 id（剧情包 SHA-256，用于校验及记录进度来源）、releaseTag、releaseUrl 和 publishedAt。首页以北京时间显示剧情 Release 的发布时间，来源弹窗显示版本号与发布链接；完整构建来源保留在下载的原始 manifest.json 和 release.json 中。
+
+## 引用清单
+
+- `src/features/references/` 负责引用功能。`model.js` 以不可变更新实现命名清单、引用条目、排序、移除恢复和批注；`sources.js` 把剧情正文、干员档案和模组正文转换为带快照信息的引用，并统一生成出处文字和站内链接。
+- 清单保存在独立的 IndexedDB 数据库 `terra-reference-collections`，不改变阅读历史数据库。当前清单 ID 保存在 localStorage，只作为界面偏好。`store.js` 串行化写入、在事务完成后发布更新，并通过 BroadcastChannel 让其他标签页重新读取。
+- 剧情引用沿用 `reader/#篇章ID/段落下标`。干员资料链接用查询参数 `ref` 携带档案 Pointer 或模组 ID，再用原有栏目 hash 打开页面。`operator-library.js` 在当前快照中精确匹配 `data-reference-kind` 与 `data-reference-key`，展开折叠档案并滚动高亮；找不到时只显示提示，不退回相似条目。快照 ID、剧情源文件 SHA-256 与 Pointer 为未来的更新核对保留依据。
+- `markdown.js` 从存储模型生成导出内容，不读取页面 DOM。每条按当前数组顺序输出原文引用块、出处与公开绝对地址，再单独输出批注；文本进行 Markdown 转义，地址来自站点配置而不是本地预览来源。
+- `ReferenceCollections.astro` 是全站共用清单抽屉，`references-dialog.js` 管理收藏目标选择、收藏提示、命名、批注自动保存、排序、撤销移除和下载。每次收藏先在独立对话框中确认已有清单或新建并命名，再把引用写入指定清单。阅读正文收藏按钮由 `createStoryLine` 挂载，干员档案和模组按钮及目标标识由 `renderOperatorContent` 输出。干员秘录 iframe 不提供引用入口。

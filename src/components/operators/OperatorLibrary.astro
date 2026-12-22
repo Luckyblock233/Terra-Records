@@ -11,6 +11,7 @@ import {
   SearchX,
   SlidersHorizontal,
   X,
+  NotebookPen,
 } from '@lucide/astro';
 import { sitePath } from '../../lib/routes.js';
 import '../../features/operators/operator-content.css';
@@ -33,10 +34,27 @@ const Surface = standalone ? 'main' : 'dialog';
       <span>干员资料目录</span>
     </a>
     {!standalone && (
-      <button id="operatorClose" class="uiButton" type="button">
-        <X class="uiIcon" />
-        <span>关闭</span>
-      </button>
+      <div class="operatorDialogActions">
+        <button
+          id="openOperatorReferences"
+          class="uiButton"
+          type="button"
+          data-open-references
+          aria-controls="referenceCollections"
+          aria-haspopup="dialog"
+          aria-label="引用清单"
+          title="引用清单"
+          disabled
+        >
+          <NotebookPen class="uiIcon" />
+          <span>引用清单</span>
+          <span class="referenceCount" data-reference-count hidden></span>
+        </button>
+        <button id="operatorClose" class="uiButton" type="button">
+          <X class="uiIcon" />
+          <span>关闭</span>
+        </button>
+      </div>
     )}
   </header>
   <div class="operatorShell">
@@ -200,7 +218,15 @@ const Surface = standalone ? 'main' : 'dialog';
     flex-shrink: 0;
     min-width: 62px;
     min-height: 42px;
+  }
+  .operatorDialogActions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     margin-inline-start: auto;
+  }
+  .operatorDialogActions .uiButton {
+    min-height: 42px;
   }
   .operatorShell {
     display: grid;

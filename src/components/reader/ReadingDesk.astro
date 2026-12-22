@@ -10,6 +10,7 @@ import {
   X,
   RotateCcw,
   RotateCcwClock,
+  NotebookPen,
 } from '@lucide/astro';
 
 const { record = false } = Astro.props;
@@ -46,6 +47,22 @@ const { record = false } = Astro.props;
           >
             <FocusIcon toggle />
           </button>
+          {!record && (
+            <button
+              id="openReaderReferences"
+              class="iconButton uiButtonQuiet"
+              type="button"
+              data-open-references
+              aria-controls="referenceCollections"
+              aria-haspopup="dialog"
+              aria-label="引用清单"
+              title="引用清单"
+              disabled
+            >
+              <NotebookPen class="uiIcon" />
+              <span class="referenceCount" data-reference-count hidden></span>
+            </button>
+          )}
           {!record && (
             <button
               id="openReaderHistory"
