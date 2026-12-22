@@ -70,34 +70,17 @@ export function resolveReadingPosition(
   return { chapterId: initial, index: null };
 }
 
-export function readReadingHistory(snapshotId) {
+export function readReadingHistory(snapshotId, storage) {
   let last, previous;
   try {
+    storage ??= globalThis.localStorage;
     // Older versions kept the last chapter separately from the paragraph position.
-    last = localStorage.getItem(`terra-source-notes-${snapshotId}-last`);
-    previous = JSON.parse(localStorage.getItem(readingPositionKey(snapshotId)) || 'null');
+    last = storage.getItem(`terra-source-notes-${snapshotId}-last`);
+    previous = JSON.parse(storage.getItem(readingPositionKey(snapshotId)) || 'null');
   } catch {
     // A chapter-only entry can still be used if the saved position is malformed.
   }
   return { last, previous };
-}
-
-export function saveReadingPosition(snapshotId, meta, index, anchorIndex, anchorOffset) {
-  try {
-    localStorage.setItem(
-      readingPositionKey(snapshotId),
-      JSON.stringify({
-        chapterId: meta.id,
-        index,
-        anchorIndex,
-        anchorOffset,
-        sourceHash: meta.sha256,
-        updatedAt: new Date().toISOString(),
-      }),
-    );
-  } catch {
-    /* Reading remains available when site storage is disabled. */
-  }
 }
 
 function firstRowAfter(rows, edge) {
@@ -141,6 +124,71 @@ export function firstFullyVisibleReadingIndex(rows, viewport, floatingWindow) {
     if (readingRowFits(bounds, viewport, floatingWindow)) return Number(row.dataset.readingIndex);
   }
   return null;
+}
+
+// A selected sentence should keep its place within the readable part of the screen.
+// A plain scroll anchor instead keeps the cut through the first visible line.
+export function readingLayoutOffset(offset, oldSpace, newSpace) {
+  if (newSpace < 0) return Math.max(newSpace, Math.min(offset, 0));
+  if (oldSpace <= 0) return 0;
+  return Math.round(Math.max(0, Math.min(1, offset / oldSpace)) * newSpace);
+}
+
+export function initReadingLayout(main, getSelection) {
+  const tools = document.getElementById('readerTools');
+  const dock = tools.querySelector('.readerDock');
+  const locator = dock.querySelector('.readerLocator');
+
+  function viewport() {
+    const { top, bottom, left, right } = main.getBoundingClientRect();
+    let edge = Math.max(top, dock.getBoundingClientRect().bottom);
+    // The mobile breadcrumb extends below its zero-height dock.
+    if (tools.hasAttribute('data-chapter-scrolled'))
+      edge = Math.max(edge, locator.getBoundingClientRect().bottom);
+    return { top: edge, bottom, left, right };
+  }
+
+  function capture() {
+    const { scrollTop } = main;
+    const { line, fromScroll } = getSelection();
+    // At chapter start keep the cover visible, even when the scene chose a speaker.
+    if (!scrollTop && (!line || fromScroll)) return { scrollTop };
+    const { top, bottom } = viewport();
+    const selected = line && document.getElementById('line-' + line.index);
+    const rect = selected?.getBoundingClientRect();
+    if (rect && rect.bottom > top && rect.top < bottom) {
+      return { row: selected, offset: rect.top - top, space: bottom - top - rect.height };
+    }
+    // A selection left behind while scrolling must not pull the reader back.
+    if (!scrollTop) return { scrollTop };
+    const rows = main.querySelectorAll('#content .line');
+    const row = rows[firstRowAfter(rows, top)];
+    return row ? { row, offset: row.getBoundingClientRect().top - top } : { scrollTop };
+  }
+
+  function restore(position) {
+    if (!position) return;
+    if (position.row?.isConnected) {
+      const { top, bottom } = viewport();
+      const rect = position.row.getBoundingClientRect();
+      let offset = position.offset;
+      if (position.space !== undefined) {
+        const space = bottom - top - rect.height;
+        offset = readingLayoutOffset(offset, position.space, space);
+        // Rounding scrollTop to a device pixel must not clip the selected row.
+        if (space >= 2) offset = Math.max(1, Math.min(space - 1, offset));
+      }
+      main.scrollTop += rect.top - top - offset;
+    } else if ('scrollTop' in position) main.scrollTop = position.scrollTop;
+  }
+
+  function change(update) {
+    const position = capture();
+    window.dispatchEvent(new Event('reader:layoutchange'));
+    update();
+    restore(position);
+  }
+  return { viewport, capture, restore, change };
 }
 
 function readingTextRects(part) {
@@ -189,10 +237,23 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
     return main.getBoundingClientRect().top;
   }
 
-  function updateProgress() {
+  // The last sentence can already be visible while there is still blank padding below it.
+  // Use its actual edge so text size, docked artwork and mobile layout are all accounted for.
+  function atTextEnd() {
+    const last = rows[rows.length - 1];
+    return Boolean(
+      last && last.getBoundingClientRect().bottom <= main.getBoundingClientRect().bottom + 1,
+    );
+  }
+
+  function percentage(atEnd = atTextEnd()) {
     const max = main.scrollHeight - main.clientHeight;
-    const percent =
-      max > 1 ? Math.min(100, Math.max(0, Math.round((100 * main.scrollTop) / max))) : 100;
+    if (atEnd || max <= 1) return 100;
+    return Math.min(99, Math.max(0, Math.round((100 * main.scrollTop) / max)));
+  }
+
+  function updateProgress() {
+    const percent = percentage();
     bar.value = percent;
     label.textContent = `${percent}%`;
   }
@@ -205,14 +266,21 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
     return firstFullyVisibleReadingIndex(rows, viewport, floatingWindow);
   }
 
-  function flush() {
+  function flush(options = {}) {
     clearTimeout(timer);
     timer = undefined;
     if (!rows.length || !isTracking()) return;
-    if (main.scrollTop < 1) return saveAnchor(null);
+    const atEnd = atTextEnd();
+    const progressOptions = { ...options, atEnd };
+    if (main.scrollTop < 1) return saveAnchor(null, null, percentage(atEnd), progressOptions);
     const index = visibleIndex();
     const row = document.getElementById(`line-${index}`);
-    saveAnchor(index, row.getBoundingClientRect().top - visibleEdge());
+    return saveAnchor(
+      index,
+      row.getBoundingClientRect().top - visibleEdge(),
+      percentage(atEnd),
+      progressOptions,
+    );
   }
 
   function refresh() {
@@ -251,7 +319,10 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
     window.addEventListener(event, () => {
       if (rows.length && isTracking()) requestAnimationFrame(updateProgress);
     });
-  window.addEventListener('pagehide', flush);
+  window.addEventListener('pagehide', () => flush());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) flush();
+  });
   return { refresh, restore, flush, visibleIndex, fullyVisibleIndex };
 }
 
@@ -310,6 +381,7 @@ export function initPlayerName(input, onChange) {
 }
 
 export function initReadingSession({
+  layout,
   getSelected,
   selectLine,
   onPlayerNameChange,
@@ -352,6 +424,10 @@ export function initReadingSession({
   ).observe(main.querySelector('.readerCover'));
   const toolsToggle = document.getElementById('readerToolsToggle');
   const toolsShow = document.getElementById('readerToolsShow');
+  const focusToggle = document.getElementById('readerFocusToggle');
+  const focusHome = focusToggle.parentElement;
+  const focusFallback = document.getElementById('readerDisplayHeading');
+  const { change: changeReaderLayout, capture: capturePosition, restore: restorePosition } = layout;
   const find = document.getElementById('find');
   const findPanel = document.getElementById('readerFindPanel');
   const findToggle = document.getElementById('readerFindToggle');
@@ -376,6 +452,7 @@ export function initReadingSession({
     tools.hidden = hidden;
     toolsToggle.hidden = hidden;
     toolsShow.hidden = !hidden;
+    (hidden ? focusFallback : focusHome).prepend(focusToggle);
     if (hidden) setFindOpen(false);
   }
   setToolsHidden(panelPrefs.toolsHidden ?? false);
@@ -385,28 +462,6 @@ export function initReadingSession({
     (tools.hidden ? toolsShow : toolsToggle).focus({ preventScroll: true });
   };
   let anchor;
-  function capturePosition() {
-    if (main.scrollTop === 0) return { scrollTop: 0 };
-    const edge = main.getBoundingClientRect().top;
-    const rows = main.querySelectorAll('.line');
-    const row = rows[firstRowAfter(rows, edge)];
-    return row
-      ? { row, offset: row.getBoundingClientRect().top - edge }
-      : { scrollTop: main.scrollTop };
-  }
-  function restorePosition(position) {
-    if (!position) return;
-    if (position.row?.isConnected) {
-      const edge = main.getBoundingClientRect().top;
-      main.scrollTop += position.row.getBoundingClientRect().top - edge - position.offset;
-    } else if ('scrollTop' in position) main.scrollTop = position.scrollTop;
-  }
-  function changeReaderLayout(change) {
-    const position = capturePosition();
-    window.dispatchEvent(new Event('reader:layoutchange'));
-    change();
-    restorePosition(position);
-  }
   initPlayerName(document.getElementById('playerName'), (name) =>
     changeReaderLayout(() => onPlayerNameChange(name)),
   );
@@ -430,6 +485,20 @@ export function initReadingSession({
     railToggle,
   ].map((control) => ({ control, home: control.parentElement }));
   const narrow = matchMedia('(max-width: 850px)');
+  function setFocusMode(active) {
+    changeReaderLayout(() => {
+      closeSiteNav();
+      if (narrow.matches) setRailCollapsed(true);
+      view.toggleAttribute('data-focus-mode', active);
+      // Leave the user's toolbar and sidebar preferences untouched.
+      const parent = active ? view : tools.hidden ? focusFallback : focusHome;
+      parent.prepend(focusToggle);
+      focusToggle.setAttribute('aria-pressed', String(active));
+      focusToggle.title = active ? '退出专注阅读（Esc）' : '专注阅读';
+    });
+    (focusToggle.getClientRects().length ? focusToggle : railToggle).focus({ preventScroll: true });
+  }
+  focusToggle.onclick = () => setFocusMode(!view.hasAttribute('data-focus-mode'));
   function closeSiteNav(restoreFocus = false) {
     if (narrow.matches || siteNav.hidden) return false;
     siteNav.hidden = true;
@@ -494,7 +563,7 @@ export function initReadingSession({
     if (!siteHome.contains(event.relatedTarget)) closeSiteNav();
   });
   siteNav.addEventListener('click', (event) => {
-    if (!event.target.closest('a')) return;
+    if (!event.target.closest('a, [data-open-history]')) return;
     if (narrow.matches) setRailCollapsed(true);
     else closeSiteNav();
   });
@@ -546,7 +615,8 @@ export function initReadingSession({
       event.preventDefault();
       return;
     }
-    if (narrow.matches && !railTools.hidden) closeMobileTools();
+    if (view.hasAttribute('data-focus-mode')) setFocusMode(false);
+    else if (narrow.matches && !railTools.hidden) closeMobileTools();
     else if (!findPanel.hidden) closeFind();
     else return;
     event.preventDefault();
@@ -570,7 +640,12 @@ export function initReadingSession({
       );
     if (editing) return;
     if (!['ArrowUp', 'ArrowDown'].includes(event.key) || isLoading()) return;
-    if (target instanceof Element && target.closest('button,a,summary,[role="button"]')) return;
+    if (
+      target !== focusToggle &&
+      target instanceof Element &&
+      target.closest('button,a,summary,[role="button"]')
+    )
+      return;
     const rows = document.querySelectorAll('#content .line[data-reading-index]');
     if (!rows.length) return; // Source JSON and an empty filter keep normal browser keys.
     const indices = Array.from(rows, (row) => Number(row.dataset.readingIndex));
@@ -584,9 +659,9 @@ export function initReadingSession({
       notify(event.key === 'ArrowDown' ? '已到当前可见文本的最后一段' : '已到当前可见文本的第一段');
       return;
     }
-    selectLine(index);
     const row = document.getElementById('line-' + index);
     row?.focus({ preventScroll: true });
     row?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    selectLine(index);
   });
 }

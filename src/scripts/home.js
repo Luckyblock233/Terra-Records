@@ -1,5 +1,5 @@
 import { legacyOperatorPath, legacyReaderPath } from '../lib/routes.js';
-import { readReadingHistory, resolveReadingPosition } from '../features/reader/reading-session.js';
+import { initSiteHistory } from '../features/history/site-history.js';
 import { plainStoryText } from '../features/reader/story-prose.js';
 import { initSceneCast } from '../features/scenes/scene-cast.js';
 import { buildCastTimeline, speakingSlot, storyCastAt } from '../features/scenes/story-cast.js';
@@ -9,7 +9,7 @@ import {
   frameUpperBodyFromAlpha,
   measurePortraitFraming,
 } from '../features/figures/portrait-framing.js';
-import { readChapter, readData } from '../lib/static-data.js';
+import { readChapter } from '../lib/static-data.js';
 import { createPageZoomDetector } from '../lib/page-zoom.js';
 import { initWordmarkMotion } from './wordmark-motion.js';
 
@@ -30,7 +30,9 @@ readingCast.setHalfFraming(true);
 const defaultCover = coverImage.getAttribute('src');
 const firstVisitLabel = resumeLabel.textContent;
 const readingExcerptLength = 36;
-let readingChapters;
+const readLink = document.getElementById('homeRead');
+const notice = document.getElementById('homeReadingNotice');
+const historyButton = home.querySelector('[data-open-history]');
 let cardRequest = 0;
 
 const isPageZoomed = createPageZoomDetector();
@@ -73,26 +75,32 @@ async function showReadingScene(lines, line, request) {
   readingCast.show(cast.actors, speakingSlot(cast, line, lines));
 }
 
-async function updateReadingCard() {
+async function updateReadingCard(store) {
   const request = ++cardRequest;
-  const { last, previous } = readReadingHistory(home.dataset.snapshotId);
-  const hasHistory = Boolean(previous?.chapterId || last);
-
-  let chapter, position;
-  if (hasHistory) {
-    try {
-      readingChapters ??= await readData('data/reading-covers.json');
-      position = resolveReadingPosition(readingChapters, '', previous, last, {
-        useDefaultChapter: false,
-      });
-      chapter = readingChapters.find(({ id }) => id === position.chapterId);
-    } catch {
-      // The resume link still works when the chapter details are unavailable.
-    }
-  }
-  if (request !== cardRequest) return;
-  const canResume = Boolean(chapter || (hasHistory && !readingChapters));
-  readLabel.textContent = canResume ? '继续阅读' : '开始阅读';
+  const chapter = store.latest();
+  const canResume = Boolean(chapter);
+  const changed = chapter?.availability === 'changed';
+  const missing = chapter?.availability === 'missing';
+  const position = !changed && !missing ? chapter : null;
+  notice.textContent = missing
+    ? '当前版本未收录此篇。'
+    : changed
+      ? '本篇剧情已更新，原阅读位置可能发生变化。'
+      : '';
+  notice.hidden = !notice.textContent;
+  readLink.onclick = missing
+    ? (event) => {
+        event.preventDefault();
+        historyButton.click();
+      }
+    : null;
+  readLabel.textContent = missing
+    ? '查看阅读历史'
+    : changed
+      ? '从头阅读'
+      : canResume
+        ? '继续阅读'
+        : '开始阅读';
   resumeLabel.textContent = canResume
     ? chapter?.title ||
       [chapter?.eventName, chapter?.code, chapter?.tag].filter(Boolean).join(' · ') ||
@@ -100,7 +108,13 @@ async function updateReadingCard() {
     : firstVisitLabel;
 
   const eventName = chapter?.eventName !== chapter?.title ? (chapter?.eventName ?? '') : '';
-  const chapterInfo = [chapter?.code, chapter?.tag].filter(Boolean).join(' · ');
+  const chapterInfo = [
+    chapter?.code,
+    chapter?.tag,
+    chapter?.total && `已读 ${chapter.read} / ${chapter.total} 篇`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   readingEvent.textContent = eventName;
   readingEvent.hidden = !eventName;
   readingChapterInfo.textContent = chapterInfo;
@@ -122,8 +136,8 @@ async function updateReadingCard() {
   const index = position?.index ?? position?.anchorIndex;
   if (!chapter || !Number.isInteger(index)) return;
   try {
-    const { meta, lines } = await readChapter(chapter.id);
-    if (request !== cardRequest || meta.sha256 !== chapter.sha256) return;
+    const { meta, lines } = await readChapter(chapter.chapterId);
+    if (request !== cardRequest || meta.sha256 !== chapter.sourceHash) return;
     const line = lines[index];
     if (line?.index !== index) return;
 
@@ -174,9 +188,30 @@ for (const image of home.querySelectorAll('.homeCardArtwork img')) {
   else image.addEventListener('load', () => frameOperatorArtwork(image), { once: true });
 }
 
-updateReadingCard();
-window.addEventListener('pageshow', (event) => {
-  if (event.persisted) updateReadingCard();
+async function initHomeHistory() {
+  const store = await initSiteHistory({ eager: true });
+  let previewKey;
+  function refreshCard() {
+    if (document.hidden) return;
+    const chapter = store.latest();
+    const key = JSON.stringify([
+      chapter?.chapterId,
+      chapter?.availability,
+      chapter?.read,
+      chapter?.index,
+      chapter?.anchorIndex,
+    ]);
+    if (previewKey === key) return;
+    previewKey = key;
+    updateReadingCard(store);
+  }
+  store.subscribe(refreshCard);
+  document.addEventListener('visibilitychange', refreshCard);
+  refreshCard();
+}
+initHomeHistory().catch(() => {
+  notice.textContent = '无法加载阅读历史，请刷新页面重试。';
+  notice.hidden = false;
 });
 try {
   await initWordmarkMotion(home.querySelector('.homeMasthead'));

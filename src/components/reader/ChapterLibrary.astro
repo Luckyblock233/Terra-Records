@@ -141,7 +141,12 @@ import {
         <p class="catalogStageMeta">
           <span id="catalogGroupContext"></span>
           <span id="catalogGroupCount"></span>
+          <button id="catalogResume" class="uiButton uiButtonQuiet" type="button" hidden>
+            <BookOpen class="uiIcon" />
+            <span id="catalogResumeLabel">续读</span>
+          </button>
         </p>
+        <p id="catalogStatusError" class="hint" role="alert" hidden></p>
       </div>
       <div id="catalogGroupNavigation" aria-label="切换分组" role="group" hidden>
         <button id="catalogPrevGroup" class="iconButton" type="button" aria-label="上一组">
@@ -298,6 +303,7 @@ import {
   }
   .catalogStageMeta {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: 4px 16px;
     margin: 5px 0 0;
@@ -306,6 +312,20 @@ import {
   }
   #catalogGroupContext {
     color: var(--accent);
+  }
+  #catalogResume {
+    min-width: 0;
+    padding: 4px;
+    color: var(--accent);
+  }
+  #catalogResumeLabel {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #catalogStatusError {
+    margin: 4px 0 0;
+    color: var(--notice-text);
   }
   #catalogGroupsBack {
     display: none;
@@ -316,65 +336,6 @@ import {
   }
   .catalogScroll {
     padding: 6px var(--catalog-gutter) max(26px, env(safe-area-inset-bottom));
-  }
-  #catalogEntries :global(.catalogLedger) {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    animation: archive-pane-in var(--archive-slide-time) var(--archive-ease) both;
-  }
-  #catalogEntries :global(.catalogEntry) {
-    border-block-end: 1px solid var(--directory-line);
-  }
-  #catalogEntries :global(.catalogChapter) {
-    display: grid;
-    grid-template-columns: minmax(4em, 18%) minmax(0, 1fr) auto 3em;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 58px;
-    padding: 12px;
-    border: 0;
-    background: transparent;
-    font-size: var(--text-body);
-    text-align: start;
-    overflow-wrap: anywhere;
-  }
-  #catalogEntries :global(.catalogChapter:hover) {
-    background: var(--hover);
-  }
-  #catalogEntries :global(.catalogChapter[aria-current]) {
-    box-shadow: inset 3px 0 var(--accent);
-    color: var(--accent);
-    background: var(--active);
-  }
-  #catalogEntries :global(.catalogChapterCode) {
-    color: var(--accent);
-    font-size: var(--text-sm);
-    font-weight: 700;
-  }
-  #catalogEntries :global(.catalogChapterTitle) {
-    font-weight: 650;
-  }
-  #catalogEntries :global(.catalogChapterMeta) {
-    color: var(--muted);
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-  #catalogEntries :global(.catalogChapterMarker) {
-    grid-column: 4;
-    justify-self: end;
-    font-size: var(--text-sm);
-    color: var(--muted);
-  }
-  #catalogEntries :global(.catalogChapter:is([aria-current], :hover) .catalogChapterMarker) {
-    color: var(--accent);
-  }
-  #catalogEntries :global(.chronologyReference) {
-    display: inline-flex;
-    margin: 0 0 8px 12px;
-    padding-block: 5px;
-    font-size: var(--text-sm);
   }
   @media (max-width: 760px) {
     .chapterCatalog[open] {
@@ -426,28 +387,10 @@ import {
       grid-row: 1;
     }
   }
-  @media (max-width: 885px) {
-    #catalogEntries :global(.catalogChapter) {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      grid-template-areas: 'code meta marker' 'title title marker';
-      gap: 4px 10px;
-      padding-inline: 10px;
-    }
-    #catalogEntries :global(.catalogChapterCode) {
-      grid-area: code;
-      max-width: 10em;
-    }
-    #catalogEntries :global(.catalogChapterTitle) {
-      grid-area: title;
-    }
-    #catalogEntries :global(.catalogChapterMeta) {
-      grid-area: meta;
-    }
-    #catalogEntries :global(.catalogChapterMarker) {
-      grid-area: marker;
-    }
-  }
   @media (max-width: 380px) {
+    .catalogScroll {
+      padding-inline: 8px;
+    }
     .catalogFilters {
       gap: 5px;
     }

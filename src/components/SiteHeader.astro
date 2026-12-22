@@ -1,7 +1,7 @@
 ---
 import { sitePath } from '../lib/routes.js';
 import { homeLabel, siteName } from '../lib/site.js';
-import { Search, Sun, Moon } from '@lucide/astro';
+import { Search, Sun, Moon, RotateCcwClock } from '@lucide/astro';
 import BrandMark from './ui/BrandMark.astro';
 import GitHubMark from './ui/mark-github.svg';
 interface Props {
@@ -35,6 +35,21 @@ const links = [
     ))}
   </nav>
   <div class="headerActions">
+    {!record && (
+      <button
+        id="openHeaderHistory"
+        class="headerAction iconButton"
+        type="button"
+        data-open-history
+        aria-controls="readingHistory"
+        aria-haspopup="dialog"
+        aria-label="阅读历史"
+        title="阅读历史"
+        disabled
+      >
+        <RotateCcwClock class="uiIcon" />
+      </button>
+    )}
     <a
       id="openGlobalSearch"
       class="headerAction iconButton"
@@ -183,7 +198,7 @@ const links = [
       gap: 0;
     }
   }
-  @media (max-width: 420px) {
+  @media (max-width: 450px) {
     .appHeader {
       gap: 0;
     }
@@ -191,10 +206,16 @@ const links = [
       font-size: 18px;
     }
     .appNav a {
-      padding-inline: 5px;
+      padding-inline: 4px;
     }
     .appNav a[aria-current]::after {
-      inset-inline: 5px;
+      inset-inline: 4px;
+    }
+  }
+  @media (max-width: 460px) {
+    .headerAction {
+      min-width: 0;
+      width: clamp(32px, 9vw, 44px);
     }
   }
   @media (max-width: 380px) {

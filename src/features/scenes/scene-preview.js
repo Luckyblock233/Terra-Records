@@ -9,6 +9,7 @@ import { loadStoryArtworkResolver, storyArtworkDetails } from './story-art.js';
 const $ = (id) => document.getElementById(id);
 
 export function initReaderScenePreview({
+  layout,
   visibleIndex,
   fullyVisibleIndex,
   getSelection,
@@ -21,9 +22,6 @@ export function initReaderScenePreview({
 }) {
   const workspace = $('readerView');
   const scrollArea = workspace.querySelector('main');
-  const tools = $('readerTools');
-  const dock = tools.querySelector('.readerDock');
-  const locator = dock.querySelector('.readerLocator');
   const toggle = $('storySceneToggle');
   const panel = $('storyScene');
   const storageKey = `${preferencePrefix}-illustrated-reading-v1`;
@@ -54,27 +52,19 @@ export function initReaderScenePreview({
   let croppedLines = [];
   let revision = 0;
 
-  function changeReadingLayout(change) {
-    const scrollTop = scrollArea.scrollTop;
-    window.dispatchEvent(new Event('reader:layoutchange'));
-    change();
-    scrollArea.scrollTop = scrollTop;
-    schedule();
-  }
-
   const sceneWindow = initSceneWindow({
     panel,
     workspace,
     scrollArea,
     storageKey: `${preferencePrefix}-scene-window-v1`,
     onGeometryChange: schedule,
-    changeReadingLayout,
+    changeReadingLayout: layout.change,
   });
 
   function setAspectRatio(ratio) {
     const value = ratio ? String(ratio) : '';
     if (panel.style.getPropertyValue('--scene-art-ratio') === value) return;
-    changeReadingLayout(() => {
+    layout.change(() => {
       if (value) panel.style.setProperty('--scene-art-ratio', value);
       else panel.style.removeProperty('--scene-art-ratio');
       sceneWindow.refresh();
@@ -146,17 +136,6 @@ export function initReaderScenePreview({
     croppedLines = crops;
   }
 
-  function readingViewport() {
-    const { top, bottom, left, right } = scrollArea.getBoundingClientRect();
-    if (tools.hidden) return { top, bottom, left, right };
-    let edge = Math.max(top, dock.getBoundingClientRect().bottom);
-    // On narrow screens the breadcrumb extends below its zero-height dock.
-    if (tools.hasAttribute('data-chapter-scrolled')) {
-      edge = Math.max(edge, locator.getBoundingClientRect().bottom);
-    }
-    return { top: edge, bottom, left, right };
-  }
-
   function viewportSelection(viewport, floatingWindow) {
     const { line, fromScroll } = getSelection();
     const bounds = line && $('line-' + line.index)?.getBoundingClientRect();
@@ -167,7 +146,9 @@ export function initReaderScenePreview({
       if (inView) return line;
     }
     const index = fullyVisibleIndex(viewport, floatingWindow);
-    if (index !== null || (line && fromScroll)) return selectVisibleLine(index);
+    // A short viewport may show only the chapter heading. Drop an offscreen
+    // selection so the next arrow key cannot jump back to the previous scene.
+    if (index !== null || bounds || fromScroll) return selectVisibleLine(index);
     return null;
   }
 
@@ -177,7 +158,7 @@ export function initReaderScenePreview({
       paintReadingCrops();
       return;
     }
-    const viewport = readingViewport();
+    const viewport = layout.viewport();
     const floatingWindow = panel.hasAttribute('data-floating')
       ? panel.getBoundingClientRect()
       : null;
@@ -202,15 +183,16 @@ export function initReaderScenePreview({
     if (panel.hidden) paintReadingCrops();
     if (requireArtwork) toggle.hidden = !available;
     toggle.setAttribute('aria-checked', String(!panel.hidden));
-    sceneWindow.refresh();
     art = undefined;
-    resetImage(chapter ? '当前段落暂无明确画面' : '正在载入本篇…');
+    panel.style.removeProperty('--scene-art-ratio');
+    resetImage(chapter ? '当前段落暂无明确画面' : '正在载入本篇…', true);
+    sceneWindow.refresh();
     cast.clear();
     schedule();
   }
 
   function toggleMode() {
-    changeReadingLayout(() => {
+    layout.change(() => {
       enabled = !enabled;
       applyMode();
     });

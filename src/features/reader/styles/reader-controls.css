@@ -39,7 +39,7 @@
 #readerView
   .readerHeader:not(
     :has(
-      :is(#readerTools, #storyScene, #backToSearch, #readerFindPanel, #readerFilterBar):not(
+      :is(#readerTools, #storyScene, #readingContext, #readerFindPanel, #readerFilterBar):not(
         [hidden]
       )
     )
@@ -63,9 +63,10 @@
   .readerDock {
     min-height: var(--reader-dock-height);
   }
-  .readerHeaderBody:has(> #readerTools:not([hidden])):has(
+  :where(#readerView:not([data-focus-mode]))
+    .readerHeaderBody:has(> #readerTools:not([hidden])):has(
       > :is(
-          #backToSearch,
+          #readingContext,
           #readerFindPanel,
           #readerFilterBar,
           #storyScene:not([data-floating])
@@ -175,11 +176,60 @@
   background: var(--active);
 }
 
-.readerDock .readerPaging {
+.readerDockActions {
+  display: flex;
+  align-items: center;
   gap: 6px;
   border-radius: var(--control-radius);
   background: var(--bg);
   pointer-events: auto;
+}
+
+#readerFocusToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 9px;
+  gap: 6px;
+  font-size: var(--text-sm);
+}
+#readerFocusToggle[aria-pressed='false'] .leaveFocus,
+#readerFocusToggle[aria-pressed='true'] .enterFocus {
+  display: none;
+}
+#readerDisplayHeading #readerFocusToggle {
+  order: 1;
+}
+#openReaderHistory,
+#readerFocusToggle {
+  border: 0;
+  color: var(--muted);
+  background: var(--bg);
+}
+
+#openReaderHistory:is(:hover, :focus-visible),
+#readerFocusToggle:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--active);
+}
+#readerView[data-focus-mode] > #readerFocusToggle {
+  grid-area: 1 / 2;
+  place-self: start end;
+  margin: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 4px;
+  z-index: 17;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+@media (min-width: 1070px) {
+  #readerView[data-focus-mode] > #readerFocusToggle {
+    position: fixed;
+    inset: 6px 6px auto auto;
+  }
+}
+
+.readerDock .readerPaging {
+  gap: 6px;
 }
 
 .readerDock .readerPaging > button {
@@ -286,6 +336,24 @@
   font-size: var(--text-sm);
 }
 
+#readingContext {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  #readingContext:has(#backToSearch:not([hidden])) #readingContextLabel {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  #readerView #readingContext button {
+    padding-inline: 0;
+    font-size: clamp(12px, 3.6vw, 14px);
+  }
+}
 #readerView .returnToResults {
   display: inline-flex;
   align-items: center;
@@ -365,12 +433,45 @@
   #readerView .readerHeader {
     --breadcrumb-height: 34px;
   }
+  .readerDockActions {
+    position: absolute;
+    inset: 0 0 auto auto;
+    background: transparent;
+  }
+  #openReaderHistory,
+  .readerDockActions #readerFocusToggle {
+    min-height: var(--breadcrumb-height);
+    height: var(--breadcrumb-height);
+    background: var(--bg);
+  }
+  .readerDockActions #readerFocusToggle span,
+  #readerView[data-focus-mode]:has(#storyScene:not([hidden], [data-floating]))
+    #readerFocusToggle
+    span {
+    display: none;
+  }
+  #readerView[data-focus-mode] > #readerFocusToggle {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  #readerView .readerLocator,
+  #readerView #readerCoverHeading {
+    padding-inline-end: 48px;
+  }
+  #readerView:not([data-record-reader], [data-focus-mode])
+    :is(.readerLocator, #readerCoverHeading) {
+    padding-inline-end: 92px;
+  }
+  #readerView[data-focus-mode] #readerCoverHeading {
+    padding-inline-end: 0;
+  }
   .readerDock {
     inset: 100% 0 auto;
     display: block;
     height: 0;
   }
-  .readerHeaderBody:has(> #storyScene:not([hidden], [data-floating])):has(
+  :where(#readerView:not([data-focus-mode]))
+    .readerHeaderBody:has(> #storyScene:not([hidden], [data-floating])):has(
       > #readerTools:not([hidden])
     ) {
     padding-block-start: var(--breadcrumb-height);

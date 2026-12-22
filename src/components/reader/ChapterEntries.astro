@@ -1,0 +1,121 @@
+---
+import { Check } from '@lucide/astro';
+---
+
+<template id="catalogStatusTemplate">
+  <button class="catalogStatus uiButton" type="button" aria-pressed="false">
+    <Check class="uiIcon" />
+    <span>未读</span>
+  </button>
+</template>
+
+<style is:global>
+  .archiveDirectory .catalogLedger {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    animation: archive-pane-in var(--archive-slide-time) var(--archive-ease) both;
+  }
+  .archiveDirectory .catalogEntry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-block-end: 1px solid var(--directory-line);
+  }
+  .archiveDirectory .catalogStatus {
+    width: 4.75em;
+    gap: 4px;
+    min-height: 44px;
+    padding-inline: 6px;
+  }
+  .archiveDirectory .catalogStatus:not([aria-pressed='true']) .uiIcon {
+    display: none;
+  }
+  .archiveDirectory .catalogStatus .uiIcon {
+    width: 1em;
+    height: 1em;
+  }
+  .archiveDirectory .catalogStatus[data-status='unread']:not(:hover) {
+    color: var(--muted);
+    background: transparent;
+  }
+  .archiveDirectory .catalogStatus[data-status='reading'] {
+    color: var(--accent);
+  }
+  .archiveDirectory .catalogStatus[data-status='changed'] {
+    color: var(--gold);
+  }
+  .archiveDirectory .catalogChapter {
+    display: grid;
+    grid-template-columns: minmax(4em, 18%) minmax(0, 1fr) auto 2em;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 58px;
+    padding: 12px;
+    border: 0;
+    background: transparent;
+    font-size: var(--text-body);
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  .archiveDirectory .catalogChapter:hover {
+    background: var(--hover);
+  }
+  .archiveDirectory .catalogChapter[aria-current] {
+    box-shadow: inset 3px 0 var(--accent);
+    color: var(--accent);
+    background: var(--active);
+  }
+  .archiveDirectory .catalogChapterCode {
+    color: var(--accent);
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+  .archiveDirectory .catalogChapterTitle {
+    font-weight: 650;
+  }
+  .archiveDirectory .catalogChapterMeta {
+    color: var(--muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+  .archiveDirectory .catalogChapterMarker {
+    grid-column: 4;
+    justify-self: end;
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+  .archiveDirectory .catalogChapter:is([aria-current], :hover) .catalogChapterMarker {
+    color: var(--accent);
+  }
+  .archiveDirectory .chronologyReference {
+    grid-column: 1 / -1;
+    justify-self: start;
+    display: inline-flex;
+    margin: 0 0 8px 12px;
+    padding-block: 5px;
+    font-size: var(--text-sm);
+  }
+  @media (max-width: 885px) {
+    .archiveDirectory .catalogChapter {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'code meta marker' 'title title marker';
+      gap: 4px 10px;
+      padding-inline: 10px;
+    }
+    .archiveDirectory .catalogChapterCode {
+      grid-area: code;
+      max-width: 10em;
+    }
+    .archiveDirectory .catalogChapterTitle {
+      grid-area: title;
+    }
+    .archiveDirectory .catalogChapterMeta {
+      grid-area: meta;
+    }
+    .archiveDirectory .catalogChapterMarker {
+      grid-area: marker;
+    }
+  }
+</style>

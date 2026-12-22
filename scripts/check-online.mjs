@@ -60,6 +60,11 @@ for (const [name, html] of Object.entries(pages)) {
   assert.ok(!ids.includes('homeNav'), `${name}: unexpected #homeNav`);
   const header = html.match(/<header\b[^>]*\bappHeader\b[^>]*>([\s\S]*?)<\/header>/)?.[1] ?? '';
   assert.match(header, /<a\b[^>]*\bid="operatorNav"[^>]*\bhref="\/Terra-Records\/operators\/"/);
+  if (name !== 'record')
+    assert.match(
+      header,
+      /<button\b[^>]*\bid="openHeaderHistory"[^>]*data-open-history[^>]*aria-label="阅读历史"/,
+    );
   const searchLinks =
     header.match(/<a\b[^>]*\bhref="\/Terra-Records\/reader\/#search"[^>]*>/g) ?? [];
   assert.equal(searchLinks.length, 1, `${name}: expected one header search link`);
@@ -142,6 +147,21 @@ for (const name of ['home', 'operators', 'acknowledgements']) {
   assert.doesNotMatch(pages[name], /id="(?:operatorDialog|operatorClose)"/);
 }
 assert.match(pages.reader, /<dialog\b[^>]*\bid="chapterPanel"/);
+for (const name of ['home', 'reader', 'operators', 'acknowledgements']) {
+  assert.match(pages[name], /<button\b[^>]*data-open-history[^>]*aria-controls="readingHistory"/);
+  assert.match(pages[name], /<dialog\b[^>]*id="readingHistory"/);
+  assert.doesNotMatch(pages[name], /id="history(?:Import|Export|File)"|data-action="mark"/);
+  for (const id of [
+    'historySearch',
+    'historyStatus',
+    'historyEntries',
+    'historyEntry',
+    'historyClear',
+  ])
+    assert.ok(pages[name].includes(`id="${id}"`), `${name}: missing #${id}`);
+}
+assert.doesNotMatch(pages.record, /data-open-history|id="readingHistory"/);
+assert.match(pages.reader, /id="adoptReadingPosition"/);
 assert.doesNotMatch(
   pages.reader,
   /id="(?:chapterGallery[^"]*|chapterDescriptor|notesBehavior|storySceneCaption|storyMusicToggle)"/,
@@ -211,6 +231,11 @@ for (const id of ['sort', 'catalogDirection', 'type'])
     new RegExp(`<(?:button|select)\\b[^>]*id="${id}"[^>]*aria-controls="tree"`),
   );
 assert.match(pages.reader, /<button\b[^>]*id="catalogCurrent"[^>]*aria-controls="catalogStage"/);
+assert.match(pages.reader, /<button\b[^>]*id="openReaderHistory"[^>]*data-open-history/);
+for (const name of ['reader', 'home', 'operators', 'acknowledgements']) {
+  assert.match(pages[name], /<button\b[^>]*class="[^"]*\bcatalogStatus\b[^"]*"[^>]*aria-pressed=/);
+  assert.doesNotMatch(pages[name], /<select\b[^>]*class="[^"]*\bcatalogStatus\b/);
+}
 assert.doesNotMatch(pages.reader, /id="(?:figureToggle|figureCard|focusFigureSlot)"/);
 assert.doesNotMatch(pages.reader, /id="(?:focusToggle|exitFocus)"/);
 assert.doesNotMatch(pages.reader, /<input\b(?=[^>]*\bid="find")(?=[^>]*\bplaceholder=)[^>]*>/);
@@ -289,6 +314,14 @@ for (const asset of ['startup.js', 'data/reading-covers.json']) await access(`di
 assert.match(await read('src/lib/static-data.js'), /fetch\(sitePath\(path\)\)/);
 for (const file of [
   'src/features/reader/app.js',
+  'src/features/history/history-dialog.js',
+  'src/features/history/site-history.js',
+  'src/features/catalog/chapter-entries.js',
+  'src/features/history/history-store.js',
+  'src/features/history/records.js',
+  'src/features/history/reading-context.js',
+  'src/features/history/pending.js',
+  'src/features/history/database.js',
   'src/features/catalog/activity-calendar.js',
   'src/features/reader/navigation.js',
   'src/features/catalog/catalog-groups.js',
@@ -361,6 +394,11 @@ const recordIds = new Set(
   (catalog.operators ?? []).flatMap(({ recordChapters }) => recordChapters ?? []),
 );
 const readerChapters = catalog.chapters.filter(({ id }) => !recordIds.has(id));
+assert.deepEqual(
+  readingCovers.map(({ id, eventId, sha256, lineCount }) => [id, eventId, sha256, lineCount]),
+  readerChapters.map(({ id, eventId, sha256, lineCount }) => [id, eventId, sha256, lineCount]),
+  'home and reader must validate positions against the same ordinary chapters',
+);
 const { chapterId: firstReadingId } = resolveReadingPosition(readerChapters, '', null, null);
 const homeCover = pages.home.match(/<img\b[^>]*\bid="homeReadingCover"[^>]*>/)?.[0];
 assert.ok(homeCover, 'home: missing resume image');

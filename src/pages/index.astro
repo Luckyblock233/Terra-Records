@@ -1,5 +1,5 @@
 ---
-import { ArrowRight, UserRound } from '@lucide/astro';
+import { ArrowRight, RotateCcwClock, UserRound } from '@lucide/astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import Originium from '../components/Originium.astro';
 import SourceDialog from '../components/SourceDialog.astro';
@@ -70,7 +70,7 @@ const recentOperators = operators
 ---
 
 <SiteLayout page="home">
-  <main id="homeView" class="homeShell" data-snapshot-id={snapshot.id} aria-labelledby="homeTitle">
+  <main id="homeView" class="homeShell" aria-labelledby="homeTitle">
     <div id="home-intro" class="homeIntro">
       <div class="homeIntroContent">
         <div class="heroLight" aria-hidden="true"></div>
@@ -118,7 +118,20 @@ const recentOperators = operators
 
     <div class="homeContent">
       <section id="home-reading" aria-labelledby="homeReadingTitle">
-        <h2 id="homeReadingTitle">上次阅读</h2>
+        <div class="readingHeader">
+          <h2 id="homeReadingTitle">上次阅读</h2>
+          <button
+            class="homeLink"
+            type="button"
+            data-open-history
+            aria-controls="readingHistory"
+            aria-haspopup="dialog"
+            disabled
+          >
+            <RotateCcwClock class="uiIcon" />
+            阅读历史
+          </button>
+        </div>
         <div class="readingCard">
           <div class="readingArtwork">
             <img
@@ -139,6 +152,7 @@ const recentOperators = operators
               <p id="homeReadingEvent" class="readingEvent" hidden></p>
               <h3 id="homeResumeLabel">故事从这里开始</h3>
               <p id="homeReadingChapterInfo" class="readingChapterInfo" hidden></p>
+              <p id="homeReadingNotice" role="status" hidden></p>
             </div>
             <blockquote id="homeReadingQuote" class="readingQuote" hidden>
               <span id="homeReadingSpeaker" class="readingQuoteSpeaker" hidden></span>
@@ -467,6 +481,17 @@ const recentOperators = operators
   }
   .homeContent p {
     color: var(--muted);
+  }
+  .readingHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  #homeReadingNotice {
+    margin-block-start: 6px;
+    color: var(--notice-text);
+    font-size: var(--text-sm);
   }
   .readingCard {
     display: grid;

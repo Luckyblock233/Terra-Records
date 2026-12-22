@@ -1,4 +1,5 @@
 ---
+import ReadingHistory from '../components/reader/ReadingHistory.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import ArchiveStartup from '../components/ArchiveStartup.astro';
 import IconTemplates from '../components/ui/IconTemplates.astro';
@@ -39,7 +40,11 @@ const hasStartup = !record && (page === 'home' || page === 'reader');
       <SiteHeader currentPage={page} record={record} />
       <slot />
     </div>
-    {(page === 'reader' || page === 'operators') && <IconTemplates reader={page === 'reader'} />}
+    {!record && <ReadingHistory reader={page === 'reader'} />}
+    <IconTemplates
+      reader={page === 'reader'}
+      catalogOnly={page === 'home' || page === 'acknowledgements'}
+    />
     {hasStartup && <ArchiveStartup />}
   </body>
 </html>

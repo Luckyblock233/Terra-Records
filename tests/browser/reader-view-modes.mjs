@@ -1,0 +1,214 @@
+// Run with a production build and Playwright. Pass a preview URL to use it instead of dist/.
+// node tests/browser/reader-view-modes.mjs [http://localhost:4321/Terra-Records/]
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+const base = new URL(process.argv[2] || 'http://localhost:4321/Terra-Records/');
+const hash = '#2bb7ec7bc69958d273c09237/88'; // IS-2 行动前, 拉普兰德
+const errors = [];
+const liveArt = process.env.READER_LIVE_ART === '1';
+
+async function serveReader(route, imageWidth) {
+  const url = new URL(route.request().url());
+  // By default exercise the real scene and speaker cues with deterministic image dimensions.
+  if (url.hostname === 'raw.githubusercontent.com' && route.request().resourceType() === 'image') {
+    if (liveArt) return route.continue();
+    return route.fulfill({
+      contentType: 'image/svg+xml',
+      headers: { 'access-control-allow-origin': '*' },
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${imageWidth}" height="900"></svg>`,
+    });
+  }
+  if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return route.abort();
+  if (process.argv[2]) return route.continue();
+  const relative =
+    url.pathname.slice(base.pathname.length) + (url.pathname.endsWith('/') ? 'index.html' : '');
+  return route.fulfill({ path: fileURLToPath(new URL('../../dist/' + relative, import.meta.url)) });
+}
+
+async function settle(page) {
+  // Scene selection is recomputed on the next frame after a layout change.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+}
+
+async function checkPosition(page) {
+  await settle(page);
+  assert.equal(new URL(page.url()).hash, hash);
+  assert.equal(await page.locator('#content .selected').getAttribute('id'), 'line-88');
+  assert.ok(
+    await page.locator('#line-88').evaluate((line) => {
+      const { x, y, width, height } = line.getBoundingClientRect();
+      return line.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    }),
+    'The selected paragraph must remain in view and clear of the controls',
+  );
+  const overflow = await page
+    .locator('#readerView main, .readerDockActions, #mobileReaderBar, .storySceneToolbar')
+    .evaluateAll((areas) =>
+      areas.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.id || el.className),
+    );
+  assert.deepEqual(overflow, [], 'Horizontal overflow at ' + page.viewportSize().width);
+}
+
+async function checkStage(page, focused) {
+  const { width, height } = page.viewportSize();
+  const { stageHeight, gap, rows, aspectError } = await page.evaluate(() => {
+    const main = document.querySelector('#readerView main').getBoundingClientRect();
+    const stage = document.querySelector('.storySceneStage').getBoundingClientRect();
+    const art = document.querySelector('#storySceneOpen img');
+    const rows = [...document.querySelectorAll('#content .line[data-reading-index]')].filter(
+      (el) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return top >= main.top && bottom <= main.bottom;
+      },
+    );
+    return {
+      stageHeight: stage.height,
+      aspectError: Math.abs(stage.width - (stage.height * art.naturalWidth) / art.naturalHeight),
+      gap: stage.top - document.querySelector('#readerView').getBoundingClientRect().top,
+      rows: rows.length,
+    };
+  });
+  console.log(
+    width,
+    focused ? 'focus' : 'normal',
+    Math.round(stageHeight),
+    'px stage,',
+    rows,
+    'full paragraphs',
+  );
+  assert.ok(stageHeight > 0 && stageHeight <= height * (focused ? 0.5 : 0.43) + 1);
+  if (height <= 400)
+    assert.ok(stageHeight >= 64 && rows >= 1, 'Keep both panes usable in landscape');
+  assert.ok(aspectError < 1, 'Loaded artwork and stage should have the same aspect ratio');
+  assert.equal(await page.isVisible('.storySceneToolbar'), !focused);
+  if (focused) assert.ok(gap <= 1, 'No space reserved for hidden tools');
+  if (width === 1280 && height === 720) assert.ok(rows >= (focused ? 6 : 4));
+}
+
+async function checkModes(width, height, mobile, imageWidth = 1600) {
+  const page = await browser.newPage({
+    baseURL: base.href,
+    viewport: { width, height },
+    hasTouch: mobile,
+    isMobile: mobile,
+    reducedMotion: 'reduce',
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*', (route) => serveReader(route, imageWidth));
+  await page.goto('reader/' + hash);
+  await page.waitForSelector('html:not([data-startup]) #line-88.selected');
+  assert.equal(await page.textContent('#breadcrumbCode'), 'IS-2');
+  assert.equal(await page.textContent('#breadcrumbPhase'), '行动前');
+  const activate = (selector) => (mobile ? page.tap(selector) : page.click(selector));
+  const focus = '#readerView #readerFocusToggle';
+  const scene = '#storySceneToggle';
+  if (await page.isVisible('#storyScene')) await activate('#storySceneHide');
+  await checkPosition(page);
+
+  for (const illustrated of [false, true]) {
+    if (illustrated) {
+      if (!(await page.isVisible(scene))) await activate('#readerRailToggle');
+      await activate(scene);
+      await checkPosition(page);
+      await page.waitForSelector('#storySceneOpen img');
+      await page.waitForSelector('#storySceneCast [data-speaking] img[src*="avg_npc_683_1"]');
+      await checkPosition(page);
+      await checkStage(page, false);
+      if (liveArt) {
+        const sizes = await page
+          .locator('#storySceneOpen img, #storySceneCast img')
+          .evaluateAll((images) =>
+            images.map((image) => [image.naturalWidth, image.naturalHeight]),
+          );
+        assert.ok(sizes.length >= 2 && sizes.every(([w, h]) => w > 0 && h > 0));
+        console.log('Loaded artwork sizes', sizes);
+      }
+    }
+    assert.equal(await page.getAttribute(scene, 'aria-checked'), String(illustrated));
+    await activate(focus);
+    await page.waitForSelector(
+      '#readerView[data-focus-mode] #readerFocusToggle[aria-pressed=true]',
+    );
+    await checkPosition(page);
+    for (const selector of [
+      '#readerRail',
+      '#readerTools',
+      '#mobileReaderBar',
+      '#readingContext',
+      '#readingProgress',
+    ]) {
+      assert.equal(
+        await page.isVisible(selector),
+        false,
+        selector + ' should be hidden in focus mode',
+      );
+    }
+    if (illustrated) await checkStage(page, true);
+    if (mobile) await activate(focus);
+    else await page.keyboard.press('Escape');
+    await page.waitForSelector(
+      '#readerView:not([data-focus-mode]) #readerFocusToggle[aria-pressed=false]',
+    );
+    await checkPosition(page);
+    assert.equal(await page.isVisible('#storyScene'), illustrated);
+    assert.ok(await page.isVisible('#adoptReadingPosition'));
+    assert.ok(await page.isVisible(mobile ? '#mobileReaderBar' : '#readerRailTools'));
+  }
+  await activate('#storySceneHide');
+  assert.equal(await page.getAttribute(scene, 'aria-checked'), 'false');
+  assert.equal(await page.isVisible('#storyScene'), false);
+  await checkPosition(page);
+  if (mobile) await activate('#readerRailToggle');
+  await activate('#readerToolsToggle');
+  await activate('#readerDisplayHeading #readerFocusToggle');
+  await checkPosition(page);
+  await activate(focus);
+  await checkPosition(page);
+  assert.equal(await page.isVisible('#readerTools'), false);
+  if (mobile) await activate('#readerRailToggle');
+  await activate('#readerToolsShow');
+  if (mobile) await activate('#readerRailClose');
+  await checkPosition(page);
+  if (!mobile) {
+    await activate(focus);
+    await page.keyboard.press('ArrowDown');
+    await settle(page);
+    assert.notEqual(await page.locator('#content .selected').getAttribute('id'), 'line-88');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Escape');
+    await checkPosition(page);
+  }
+  // The old selection must not pull us back after scrolling away in text mode.
+  await page.locator('#readerView main').evaluate((main) => {
+    main.scrollTop = 0;
+  });
+  await settle(page);
+  if (mobile) await activate('#readerRailToggle');
+  await activate(scene);
+  await settle(page);
+  await activate(focus);
+  await settle(page);
+  assert.equal(await page.locator('#readerView main').evaluate((main) => main.scrollTop), 0);
+  assert.equal(await page.isVisible('#line-88.selected'), false);
+  await page.close();
+  console.log('PASS  IS-2 paragraph 88 across text, illustrated and focus modes at ' + width);
+}
+
+try {
+  await checkModes(1280, 720, false);
+  await checkModes(1366, 900, false);
+  // A 4:3 image changes the initial 16:9 stage height after its request finishes.
+  await checkModes(375, 812, true, 1200);
+  await checkModes(320, 812, true);
+  await checkModes(812, 375, true);
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

@@ -121,18 +121,28 @@ import '../../features/scenes/scene-cast.css';
 <style>
   .storyScene {
     --scene-ratio: var(--scene-art-ratio, 1.7777777778);
-    /* Reserve space for the reader controls and text on short screens. */
+    /* Keep room for text without squeezing the stage away on landscape phones. */
     --scene-stage-max-height: clamp(
       0px,
-      calc(100dvh - var(--app-header-height) - var(--reader-bottom-inset) - 200px),
-      62dvh
+      calc(100dvh - var(--app-header-height) - var(--reader-bottom-inset) - min(254px, 62dvh)),
+      43dvh
     );
-    width: 100%;
+    width: min(100%, max(260px, calc(var(--scene-stage-max-height) * var(--scene-ratio) + 2px)));
     margin: 8px auto 0;
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: var(--corner);
     background: var(--panel);
+  }
+  :global(#readerView[data-focus-mode]) .storyScene:not([data-floating]) {
+    --scene-stage-max-height: min(50dvh, max(0px, 100dvh - 156px));
+    margin-top: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  :global(#readerView[data-focus-mode]) .storyScene:not([data-floating]) .storySceneToolbar {
+    display: none;
   }
   .storyScene[data-floating] {
     --scene-stage-max-height: var(--scene-window-stage-height, 75dvh);

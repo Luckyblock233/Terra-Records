@@ -243,3 +243,17 @@
   width: 0;
   height: 0;
 }
+
+/* Focus is a temporary layer. Leave the collapsed rail and tool preferences alone. */
+#readerView[data-focus-mode] {
+  --reader-rail-width: 0px;
+  --reader-inset-end: var(--reader-inset-start);
+  --reader-bottom-inset: 0px;
+}
+#readerView[data-focus-mode] :is(#readerRail, #mobileReaderBar, #readingProgress),
+#readerView[data-focus-mode] .readerHeaderBody > :not(#storyScene) {
+  display: none;
+}
+#readerView[data-focus-mode] main {
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
+}

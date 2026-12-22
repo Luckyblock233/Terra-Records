@@ -75,9 +75,9 @@ await write(
   catalog.chapters
     .filter(({ id }) => !recordIds.has(id))
     .map((chapter) => {
-      const { id, sha256, lineCount, code, title, tag } = chapter;
+      const { id, eventId, sha256, lineCount, code, title, tag } = chapter;
       const { eventName, cover } = readStoryCover(chapter);
-      return { id, sha256, lineCount, eventName, code, title, tag, cover };
+      return { id, eventId, sha256, lineCount, eventName, code, title, tag, cover };
     }),
 );
 
