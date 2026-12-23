@@ -4,7 +4,7 @@ export function sitePath(path = '', base = import.meta.env?.BASE_URL ?? '/') {
 
 export function operatorPageRoute(hash) {
   if (!hash) return { id: null, kind: null };
-  const match = /^#([\w-]+)(?:\/(archive|modules|records|speech))?$/.exec(hash);
+  const match = /^#([\w-]+)(?:\/(archive|modules|records|speech|recap))?$/.exec(hash);
   return match ? { id: match[1], kind: match[2] ?? null } : null;
 }
 

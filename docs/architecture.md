@@ -21,6 +21,13 @@ Python 工具将 `data/raw/` 中经过校验的发布包转换到 `data/generate
 - `reading-context.js` 区分主动阅读和临时查阅。选中位置使用源数组下标，滚动锚点独立保存。浏览器的 `history.state` 还保留本次访问、地址片段、图文自动选中及查阅状态。滚动停止 140 毫秒后保存，页面隐藏时立即刷新。为防止卸载中断异步写入，`pending.js` 仅将尚未写完的正式进度暂存到 localStorage，下一次成功处理后清理。sessionStorage 补存本标签页最后一个浏览器条目的锚点，分享地址不会带走这些状态。
 - `reading-session.js` 用最后一段正文的底边判断是否到达篇末，忽略容器底部留白。只有正常正文阅读中的主动滚动、点选或短篇翻到下篇才触发完成判断。剧情组状态由当前目录实时计算，不单独写入。组内全部篇章已读时才显示「已读」，新增或修改篇章后自动重算。
 
+## 已读回顾
+
+- `src/features/operators/read-recap.js` 只读取 `history.get(chapterId)` 中状态为 `read`、`sourceHash` 与当前篇章 `sha256` 一致、`eventId` 也匹配的记录，并在返回任何篇章元数据前完成过滤。排序取 `updatedAt ?? statusAt` 的倒序，与个人最近阅读记录一致，不依赖目录或活动开放顺序。
+- `buildRecapExcerpts` 取发言前后各两段正文作为上下文，合并同篇中重叠或相邻的节选。`read-recap-view.js` 按需加载正文，再核对篇章 ID、源哈希和已读状态。正文版本与目录不符时，回顾会移除整项。历史刷新时复用仍有效的篇章节点，保留展开状态和焦点。
+- 正文中的发言人和人名链接都打开「已读回顾」。独立干员页的 `#干员ID/recap` 路由通过 `site-history.js` 共用该页的阅读历史。秘录阅读器按需加载普通剧情历史，秘录本身不记录进度。
+- `openRecapEntry` 将查阅目标作为带有 `recapReturn` 标记的临时浏览器条目打开。「返回原段落」调用浏览器返回。筛选中的选中行、显示模式、搜索词、发言人和滚动位置保存在原条目的 `filteredView` 中，与正式续读锚点分开。只有篇章、地址片段和源哈希仍匹配时才恢复筛选。
+
 ## 剧情快照
 
 catalog.snapshot 仅包含 id（剧情包 SHA-256，用于校验及记录进度来源）、releaseTag、releaseUrl 和 publishedAt。首页以北京时间显示剧情 Release 的发布时间，来源弹窗显示版本号与发布链接；完整构建来源保留在下载的原始 manifest.json 和 release.json 中。

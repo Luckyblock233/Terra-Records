@@ -13,6 +13,7 @@ export function resolveVisit(chapters, hash, entry, saved) {
     ...resolveReadingPosition(chapters, hash, sameEntry ? entry : saved, null, {
       resumeEntry: sameEntry,
     }),
+    ...(sameEntry && entry.filteredView && { filteredView: entry.filteredView }),
     temporary,
     restored: sameEntry,
   };

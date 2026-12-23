@@ -17,6 +17,7 @@
   background: transparent;
   color: var(--text);
   text-align: start;
+  font: inherit;
 }
 .operatorLinks > :is(a, button) > .uiIcon:last-child {
   width: 16px;
@@ -203,6 +204,162 @@
 .speakerResults :is(summary, .speakerLine):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -3px;
+}
+.recapEmpty {
+  padding: 28px 14px;
+  border: 1px dashed var(--border);
+  border-radius: var(--control-radius);
+  color: var(--muted);
+  text-align: center;
+}
+.recapEmpty strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text);
+  font-size: var(--text-body);
+}
+.recapEmpty p {
+  margin: 0;
+}
+.recapList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recapChapter {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+}
+.recapChapterTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 11px 13px;
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+}
+.recapChapterTitle::-webkit-details-marker {
+  display: none;
+}
+.recapChapterTitle > .uiIcon {
+  flex: none;
+  color: var(--muted);
+}
+.recapChapter[open] > .recapChapterTitle {
+  border-bottom: 1px solid var(--border);
+  color: var(--accent);
+}
+.recapChapterHeading {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.recapChapterName {
+  font: 690 var(--text-body) / 1.45 var(--display-font);
+  overflow-wrap: anywhere;
+}
+.recapChapterMeta {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.recapChapter > .speakerStatus {
+  margin: 10px 14px 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.operatorDialog #operatorScroll:has(#operatorRecap:not([hidden])) {
+  container-type: size;
+}
+.recapBody {
+  display: grid;
+  gap: 13px;
+  /* Leave room for the chapter heading inside the reader's smaller profile drawer. */
+  max-height: min(48dvh, 28rem, max(9rem, 100cqh - 6rem));
+  overflow-y: auto;
+  padding: 11px 14px 16px;
+}
+.recapBody:focus-visible {
+  outline-offset: -3px;
+}
+.recapExcerpt {
+  display: grid;
+  gap: 4px;
+  padding-inline-start: 11px;
+  border-inline-start: 2px solid var(--line-accent);
+}
+.recapLine {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  margin: 0 0 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+  white-space: normal;
+}
+.recapLine:is(:hover, :focus-visible) {
+  border-color: var(--line-accent);
+  color: var(--text);
+  background: var(--active);
+}
+.recapLineHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.recapSpeaker {
+  color: var(--accent);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.recapLineHead > .uiIcon {
+  flex: none;
+  margin-inline-start: auto;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+}
+.recapLine:is(:hover, :focus-visible) .recapLineHead > .uiIcon {
+  color: var(--accent);
+}
+.recapQuote {
+  display: block;
+  color: var(--text);
+  font: var(--reading-size) / 1.8 var(--reading-font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.recapContext {
+  display: grid;
+  grid-template-columns: minmax(3em, 23%) minmax(0, 1fr);
+  gap: 9px;
+  padding: 4px 5px;
+  color: var(--muted);
+}
+.recapContextSpeaker {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.recapContextText {
+  font: calc(var(--reading-size) - 1px) / 1.8 var(--reading-font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 @media (max-width: 760px) {
   .operatorLinks {

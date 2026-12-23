@@ -168,6 +168,29 @@ test('only verified positions cross snapshots, explicit links and restored entri
   );
 });
 
+test('a filtered view stays with its browser entry and never replaces the prose anchor', () => {
+  const saved = save(a, 4, true);
+  const hash = '#' + a.id + '/9';
+  const filteredView = {
+    mode: 'all',
+    speaker: '能天使',
+    find: '叙拉古',
+    index: 9,
+    fromScroll: false,
+    scrollTop: 312,
+  };
+  const entry = { ...saved, entryHash: hash, temporary: false, filteredView };
+  const restored = resolveVisit([a], hash, entry, saved);
+  assert.deepEqual(restored.filteredView, filteredView);
+  assert.equal(restored.index, saved.index);
+  assert.equal(restored.anchorIndex, saved.anchorIndex);
+  assert.equal(restored.temporary, false);
+  assert.equal(resolveVisit([a], hash, null, saved).filteredView, undefined);
+  assert.equal(resolveVisit([a], '#' + a.id + '/10', entry, saved).filteredView, undefined);
+  const changed = { ...a, sha256: '8'.repeat(64) };
+  assert.equal(resolveVisit([changed], hash, entry, saved).filteredView, undefined);
+});
+
 test('opening, restoring, filtering and temporary lookups cannot complete chapters', () => {
   const end = { prose: true, atEnd: true };
   assert.equal(reachedEnd(end), false);
