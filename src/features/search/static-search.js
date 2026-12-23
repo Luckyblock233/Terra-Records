@@ -1,8 +1,7 @@
-import { readChapter } from '../../lib/static-data.js';
 let worker,
   sequence = 0;
 const pending = new Map();
-export async function search(params, catalog) {
+export async function search(params, catalog, onProgress) {
   let directory;
   if (!worker) {
     // Reuse the reader's directory without cloning large lists of speakers or operators.
@@ -20,6 +19,10 @@ export async function search(params, catalog) {
     };
     worker = new Worker(new URL('./search-worker.js', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
+      if (data.loaded) {
+        for (const p of pending.values()) p.onProgress?.(data.loaded, data.total);
+        return;
+      }
       const p = pending.get(data.id);
       if (!p) return;
       pending.delete(data.id);
@@ -32,22 +35,9 @@ export async function search(params, catalog) {
       worker = null;
     };
   }
-  const result = await new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const id = ++sequence;
-    pending.set(id, { resolve, reject });
+    pending.set(id, { resolve, reject, onProgress });
     worker.postMessage({ id, directory, params });
   });
-  const docs = new Map(
-    await Promise.all(
-      [...new Set(result.results.map((r) => r.chapter))].map(async (id) => [
-        id,
-        await readChapter(id),
-      ]),
-    ),
-  );
-  result.results = result.results.map((r) => {
-    const line = docs.get(r.chapter).lines[r.index];
-    return { ...r, sourceId: line.sourceId, pointer: line.pointer, kind: line.kind };
-  });
-  return result;
 }

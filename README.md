@@ -8,6 +8,7 @@
 
 - **[阅读剧情](https://Luckyblock233.github.io/Terra-Records/reader/)**　按活动名、篇名或关卡代号查找章节，也可以按国服开放时间、泰拉纪年或曲谱浏览。图文模式会随段落切换立绘、背景和插图。
 - **[全文检索](https://Luckyblock233.github.io/Terra-Records/reader/#search)**　搜索正文、选项或发言标签。例如，搜索[「切尔诺伯格」](https://Luckyblock233.github.io/Terra-Records/reader/?q=切尔诺伯格#search)后，可以展开前后文，也可以点击结果跳到原文。首次检索需要下载索引。
+- **[双人剧情](https://Luckyblock233.github.io/Terra-Records/reader/?mode=pair#search)**　查找两人都发言的篇章，例如[德克萨斯与拉普兰德](https://Luckyblock233.github.io/Terra-Records/reader/?mode=pair&first=德克萨斯&second=拉普兰德#search)。可以限定两句之间的距离，也可以只看本篇中两人的台词。
 - **[干员资料](https://Luckyblock233.github.io/Terra-Records/operators/)**　按名称或 ID 查找干员，按职业、出身地、种族和参与剧情筛选。打开[能天使的资料页](https://Luckyblock233.github.io/Terra-Records/operators/#char_103_angel)可查看档案、模组、秘录和历史台词。
 
 干员资料页和正文中的干员资料窗会在大号中文名下方显示锁定游戏数据中的外文名，保留原有拼写、重音和引号。

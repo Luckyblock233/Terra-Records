@@ -1,0 +1,372 @@
+#pairChooser {
+  --archive-entry-offset: translateY(12px);
+  --gutter: 24px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line-accent);
+  border-radius: var(--popover-radius);
+  padding: 0;
+  width: min(940px, 96vw);
+  height: min(800px, 92dvh);
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+}
+#pairChooser[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.chooserHeader,
+.chooserHeader h2,
+.chooserSlots,
+.chooserSlot > button,
+.chooserTools,
+.chooserTabs,
+#pairOperatorTags,
+.chooserStatus,
+#pairChooser label,
+.chooserFooter,
+#pairChoicePager {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chooserHeader,
+.chooserFooter {
+  background: var(--panel);
+  padding: 16px var(--gutter);
+  justify-content: space-between;
+}
+.chooserHeader {
+  border-bottom: 1px solid var(--border);
+}
+.chooserHeader h2 {
+  margin: 0;
+  font-family: var(--display-font);
+  white-space: nowrap;
+}
+.chooserHeader h2 .uiIcon {
+  color: var(--accent);
+  width: 24px;
+  height: 24px;
+}
+.chooserSlots {
+  min-width: 0;
+  flex: 0 1 540px;
+  color: var(--muted);
+  gap: 12px;
+}
+.chooserSlot {
+  --role: var(--accent);
+  min-width: 0;
+  flex: 1;
+  position: relative;
+}
+.chooserSlot:last-child {
+  --role: var(--gold);
+}
+.chooserSlot [data-slot] {
+  background: var(--field);
+  width: 100%;
+  min-height: 48px;
+  font-size: var(--text-body);
+  color: var(--muted);
+}
+.chooserSlot:has([data-remove]:not([hidden])) [data-slot] {
+  padding-right: 42px;
+  color: var(--text);
+  font-weight: 750;
+}
+.chooserSlot [data-slot] .uiIcon {
+  color: var(--role);
+}
+.chooserSlot [data-slot][aria-pressed='true'] {
+  color: var(--role);
+  border-color: var(--role);
+  background: color-mix(in srgb, var(--role) 8%, var(--field));
+  box-shadow: inset 0 -2px var(--role);
+}
+.chooserSlot [data-remove] {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.chooserBody {
+  padding: 18px var(--gutter) 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.chooserTabs {
+  gap: 4px;
+}
+.chooserTabs button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+.chooserTools .uiButton {
+  min-height: 44px;
+}
+.chooserTools input {
+  padding-block: 7px;
+}
+#pairOperatorTags:not(:has([hidden])) {
+  margin-top: 10px;
+}
+#pairTags {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin: 0;
+  scrollbar-width: thin;
+}
+#pairTags > li,
+#pairClearTags {
+  flex: none;
+}
+#pairOtherFilters {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr auto;
+  gap: 10px;
+  margin-top: 12px;
+}
+#pairChooser select {
+  min-width: 0;
+  font-size: var(--text-sm);
+  padding-block: 7px;
+  height: 42px;
+}
+#pairChooser label {
+  margin: 0;
+  gap: 6px;
+  cursor: pointer;
+  min-height: 40px;
+  color: var(--text);
+}
+#pairChooser input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.chooserStatus {
+  min-height: 46px;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.chooserResults {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: min(168px, 40dvh);
+  scrollbar-width: thin;
+  margin-inline: -6px;
+  padding: 5px 6px 15px;
+}
+#pairChoices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.speakerOption {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+  gap: 6px 8px;
+  padding: 12px 14px;
+  background: var(--panel);
+  color: var(--muted);
+  font-weight: 500;
+}
+.speakerOption strong {
+  grid-column: 1 / -1;
+  padding-right: 20px;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+.speakerDetail,
+.chooserSlot span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.speakerOption .uiIcon {
+  position: absolute;
+  right: 12px;
+  top: 15px;
+}
+.speakerOption > :last-child {
+  justify-self: end;
+}
+.speakerOption:is(:hover, [aria-pressed='true']) strong,
+.speakerOption[aria-pressed='true'] .uiIcon {
+  color: var(--accent);
+}
+.speakerOption[aria-pressed='true'] {
+  background: var(--active);
+  border-color: var(--line-accent);
+}
+.speakerShared {
+  color: var(--gold);
+}
+#pairNoChoices {
+  display: grid;
+  justify-items: center;
+  color: var(--muted);
+  margin-top: 3vh;
+}
+#pairNoChoices > .uiIcon {
+  width: 32px;
+  height: 32px;
+}
+.chooserFooter {
+  border-top: 1px solid var(--border);
+}
+#pairChoicePage {
+  width: auto;
+}
+#pairSelectionStatus {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+#pairConfirm {
+  padding-inline: 22px;
+  min-height: 44px;
+  font-size: var(--text-body);
+}
+@media (max-width: 850px) {
+  #pairChooser {
+    --gutter: 16px;
+  }
+  .chooserHeader {
+    gap: 20px;
+  }
+  #pairChoices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #pairClearFilters span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  #pairChooser {
+    --gutter: 14px;
+    width: 100%;
+    height: 100dvh;
+    border: none;
+    border-radius: 0;
+  }
+  .chooserHeader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px;
+    padding-block: 6px 12px;
+  }
+  .chooserHeader h2 {
+    font-size: 20px;
+  }
+  .chooserSlots {
+    grid-area: 2/1/3/-1;
+    gap: 6px;
+  }
+  .chooserSlot [data-slot] {
+    font-size: var(--text-sm);
+    gap: 6px;
+    min-height: 44px;
+    padding-inline: 9px;
+  }
+  .chooserSlot:has([data-remove]:not([hidden])) [data-slot] .uiIcon {
+    display: none;
+  }
+  .chooserBody {
+    padding-top: 12px;
+  }
+  .chooserTools {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #pairClearFilters {
+    grid-area: 1/2;
+    justify-self: end;
+    min-width: 44px;
+  }
+  .chooserTools .uiSearchField:has(+ [hidden]) {
+    grid-column: 1 / -1;
+  }
+  .chooserTools .uiButton {
+    padding-inline: 9px;
+    gap: 5px;
+  }
+  #pairOtherFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+  }
+  #pairOtherFilters label {
+    justify-content: center;
+  }
+  #pairChooser select {
+    height: 44px;
+    padding-left: 8px;
+    padding-right: 23px;
+    background-position: right 4px center;
+  }
+  #pairChoices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .speakerOption {
+    font-size: 13px;
+    padding: 10px;
+    gap: 5px;
+  }
+  .speakerOption .uiIcon {
+    right: 8px;
+    top: 13px;
+    width: 16px;
+  }
+  .chooserStatus {
+    min-height: 40px;
+  }
+  .chooserFooter {
+    padding-block: 10px max(10px, env(safe-area-inset-bottom));
+    gap: 5px;
+  }
+  #pairChoicePager {
+    gap: 4px;
+  }
+  #pairSelectionStatus {
+    position: absolute;
+    top: 28px;
+    right: calc(var(--gutter) + 50px);
+    transform: translateY(-50%);
+  }
+  #pairConfirm {
+    margin-left: auto;
+    font-size: var(--text-sm);
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 375px) {
+  #pairChooser {
+    --gutter: 10px;
+  }
+  #pairConfirm .uiIcon,
+  .chooserSlot [data-slot] .uiIcon {
+    display: none;
+  }
+  .speakerOption {
+    padding-inline: 8px;
+  }
+}

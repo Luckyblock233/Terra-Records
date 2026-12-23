@@ -14,6 +14,13 @@ import SortDirection from '../ui/SortDirection.astro';
 import operatorReleaseDates from '../../../config/operator-release-dates.json';
 import '../../styles/archive-directory.css';
 
+interface Props {
+  prefix?: string;
+}
+const { prefix = '' } = Astro.props;
+const idPrefix = prefix ? `${prefix}Operator` : 'operator';
+const id = (part: string) => idPrefix + part;
+
 const facets = [
   ['professions', '职业'],
   ['birthplaces', '出身地'],
@@ -24,29 +31,35 @@ const facets = [
 ---
 
 <dialog
-  id="operatorFilters"
+  id={id('Filters')}
+  data-id-prefix={idPrefix}
   class="archiveDrawer archiveDirectory operatorFacetDialog"
-  aria-labelledby="operatorFiltersTitle"
+  aria-labelledby={id('FiltersTitle')}
 >
   <header class="catalogHeader">
-    <h2 id="operatorFiltersTitle">
+    <h2 id={id('FiltersTitle')} class="operatorFiltersTitle">
       <SlidersHorizontal class="uiIcon" />
       筛选干员
     </h2>
-    <p id="operatorFilterMatchCount" role="status"></p>
-    <button id="operatorFiltersClose" class="uiButton primary" type="button" autofocus>
+    <p id={id('FilterMatchCount')} class="operatorFilterMatchCount" role="status"></p>
+    <button
+      id={id('FiltersClose')}
+      class="operatorFiltersClose uiButton primary"
+      type="button"
+      autofocus
+    >
       <span>查看结果</span>
       <ArrowRight class="uiIcon" />
     </button>
   </header>
   <div class="operatorFilterSidebar">
-    <nav id="operatorFacetNavigation" aria-label="标签类别">
+    <nav id={id('FacetNavigation')} class="operatorFacetNavigation" aria-label="标签类别">
       {facets.map(([key, label]) => (
         <button
           type="button"
           class="catalogGroup"
           data-operator-facet={key}
-          aria-controls="operatorFacetStage"
+          aria-controls={id('FacetStage')}
         >
           <strong>{label}</strong>
           <span class="catalogGroupKind" data-facet-count></span>
@@ -58,105 +71,119 @@ const facets = [
       <div class="operatorModeControls">
         <label>
           <span>组合方式</span>
-          <select id="operatorFilterMode" aria-describedby="operatorFilterRule">
+          <select id={id('FilterMode')} aria-describedby={id('FilterRule')}>
             <option value="category">按类别匹配</option>
             <option value="intersection">全部满足</option>
             <option value="union">满足任一</option>
             <option value="difference">排除其他</option>
           </select>
         </label>
-        <label id="operatorDifferenceBaseLabel" hidden>
+        <label id={id('DifferenceBaseLabel')} hidden>
           <span>保留的标签</span>
-          <select id="operatorDifferenceBase"></select>
+          <select id={id('DifferenceBase')}></select>
         </label>
       </div>
-      <p id="operatorFilterRule">同类满足任一项，不同类别同时满足。</p>
+      <p id={id('FilterRule')} class="operatorFilterRule">
+        同类满足任一项，不同类别同时满足。
+      </p>
       <button
-        id="operatorFilterKeyword"
+        id={id('FilterKeyword')}
         type="button"
-        class="uiButton uiButtonQuiet"
+        class="operatorFilterKeyword uiButton uiButtonQuiet"
         aria-label="清除名单搜索"
         hidden
       >
         <span></span>
         <X class="uiIcon" />
       </button>
-      <div id="operatorFilterPicked" hidden>
+      <div id={id('FilterPicked')} class="operatorFilterPicked" hidden>
         <div class="operatorPickedHeader">
-          <strong id="operatorPickedCount"></strong>
-          <button id="operatorFilterReset" class="uiButton uiButtonQuiet" type="button">
+          <strong id={id('PickedCount')} class="operatorPickedCount"></strong>
+          <button
+            id={id('FilterReset')}
+            class="operatorFilterReset uiButton uiButtonQuiet"
+            type="button"
+          >
             <RotateCcw class="uiIcon" />
             <span>清空标签</span>
           </button>
         </div>
-        <ul id="operatorFilterSelection" class="operatorFilterTags" aria-label="已选标签"></ul>
+        <ul
+          id={id('FilterSelection')}
+          class="operatorFilterSelection operatorFilterTags"
+          aria-label="已选标签"
+        ></ul>
       </div>
     </section>
   </div>
-  <section id="operatorFacetStage" aria-labelledby="operatorFacetTitle">
+  <section id={id('FacetStage')} class="operatorFacetStage" aria-labelledby={id('FacetTitle')}>
     <div class="catalogStageHeading">
       <div class="operatorFacetHeading">
-        <h3 id="operatorFacetTitle">标签</h3>
-        <span id="operatorFacetCount" role="status"></span>
+        <h3 id={id('FacetTitle')} class="operatorFacetTitle">
+          标签
+        </h3>
+        <span id={id('FacetCount')} class="operatorFacetCount" role="status"></span>
         <div class="operatorFacetSort">
           <select
-            id="operatorFacetOrderBy"
+            id={id('FacetOrderBy')}
+            class="operatorFacetOrderBy"
             aria-label="标签排序"
-            aria-controls="operatorFacetValues"
+            aria-controls={id('FacetValues')}
           ></select>
-          <SortDirection id="operatorFacetDirection" controls="operatorFacetValues" />
+          <SortDirection id={id('FacetDirection')} controls={id('FacetValues')} />
         </div>
       </div>
       <div class="operatorFacetControls">
         <SearchField
-          id="operatorFacetQuery"
+          id={id('FacetQuery')}
           placeholder="搜索标签"
           aria-label="在当前类别搜索标签"
           autocomplete="off"
-          aria-controls="operatorFacetValues"
+          aria-controls={id('FacetValues')}
         />
-        <select id="operatorFacetType" aria-label="剧情类型" hidden></select>
-        <select id="operatorFacetYear" aria-label="国服开放年份" hidden></select>
+        <select id={id('FacetType')} aria-label="剧情类型" hidden></select>
+        <select id={id('FacetYear')} aria-label="国服开放年份" hidden></select>
       </div>
-      <p id="operatorFacetReleaseNote" hidden>
+      <p id={id('FacetReleaseNote')} class="operatorFacetReleaseNote" hidden>
         取关联干员最晚的国服实装日。
         <a href={operatorReleaseDates.source} target="_blank" rel="noopener">
           日期来源
         </a>
       </p>
     </div>
-    <div id="operatorFacetList" role="region" aria-label="可选标签">
-      <div id="operatorFacetEmpty" class="directoryEmpty" hidden>
+    <div id={id('FacetList')} class="operatorFacetList" role="region" aria-label="可选标签">
+      <div id={id('FacetEmpty')} class="directoryEmpty" hidden>
         <SearchX class="uiIcon" />
         <p>没有匹配的标签</p>
-        <button id="operatorFacetClear" class="uiButton" type="button">
+        <button id={id('FacetClear')} class="uiButton" type="button">
           <RotateCcw class="uiIcon" />
           清除本类搜索与筛选
         </button>
       </div>
-      <ul id="operatorFacetValues" class="operatorFacetValues" aria-label="可选标签"></ul>
+      <ul id={id('FacetValues')} class="operatorFacetValues" aria-label="可选标签"></ul>
     </div>
-    <nav id="operatorFacetPager" aria-label="标签分页" hidden>
+    <nav id={id('FacetPager')} class="operatorFacetPager" aria-label="标签分页" hidden>
       <button
-        id="operatorFacetPrevious"
+        id={id('FacetPrevious')}
         class="uiButton"
         type="button"
-        aria-controls="operatorFacetValues"
+        aria-controls={id('FacetValues')}
         disabled
       >
         <ChevronLeft class="uiIcon" />
         <span>上一页</span>
       </button>
       <select
-        id="operatorFacetPage"
+        id={id('FacetPage')}
+        class="operatorFacetPage"
         aria-label="跳转到标签页"
-        aria-controls="operatorFacetValues"
+        aria-controls={id('FacetValues')}
       ></select>
       <button
-        id="operatorFacetNext"
+        id={id('FacetNext')}
         class="uiButton"
         type="button"
-        aria-controls="operatorFacetValues"
+        aria-controls={id('FacetValues')}
         disabled
       >
         <span>下一页</span>
@@ -167,7 +194,7 @@ const facets = [
 </dialog>
 
 <style>
-  :global(html:has(#operatorFilters[open])) {
+  :global(html:has(.operatorFacetDialog[open])) {
     overflow: hidden;
     scrollbar-gutter: auto;
   }
@@ -178,13 +205,13 @@ const facets = [
   .operatorFacetDialog[open] {
     grid-template-columns: minmax(242px, 30%) minmax(0, 1fr);
   }
-  #operatorFilterMatchCount {
+  .operatorFilterMatchCount {
     margin: 0 0 0 auto;
     color: var(--accent);
     font-size: var(--text-sm);
     font-weight: 650;
   }
-  #operatorFilterMatchCount[data-empty] {
+  .operatorFilterMatchCount[data-empty] {
     color: var(--gold);
   }
   .operatorFilterSidebar {
@@ -196,17 +223,17 @@ const facets = [
     scrollbar-width: thin;
     border-inline-end: 1px solid var(--border);
   }
-  #operatorFacetNavigation {
+  .operatorFacetNavigation {
     padding: 14px calc(var(--sidebar-gutter) - 10px);
   }
-  #operatorFacetNavigation .catalogGroup {
+  .operatorFacetNavigation .catalogGroup {
     grid-template-columns: minmax(0, 1fr) auto;
     min-height: 52px;
   }
-  #operatorFacetNavigation .uiIcon {
+  .operatorFacetNavigation .uiIcon {
     display: none;
   }
-  #operatorFacetNavigation [data-selected] .catalogGroupKind {
+  .operatorFacetNavigation [data-selected] .catalogGroupKind {
     color: var(--accent);
     font-weight: 650;
   }
@@ -223,22 +250,22 @@ const facets = [
     display: block;
     margin-block-end: 5px;
   }
-  #operatorFilterRule,
-  #operatorFilterKeyword,
-  #operatorFacetReleaseNote {
+  .operatorFilterRule,
+  .operatorFilterKeyword,
+  .operatorFacetReleaseNote {
     color: var(--muted);
     margin: 8px 0 0;
     line-height: 1.55;
     font-size: var(--text-sm);
     overflow-wrap: anywhere;
   }
-  #operatorFilterKeyword {
+  .operatorFacetDialog .operatorFilterKeyword {
     color: var(--gold);
     padding: 4px 6px;
     margin-top: 2px;
     text-align: start;
   }
-  #operatorFilterPicked {
+  .operatorFilterPicked {
     margin-top: 12px;
   }
   .operatorPickedHeader {
@@ -246,14 +273,14 @@ const facets = [
     align-items: center;
     justify-content: space-between;
   }
-  #operatorFilterReset {
+  .operatorFilterReset {
     padding: 4px;
     gap: 6px;
   }
-  #operatorFilterSelection {
+  .operatorFilterSelection {
     margin: 2px 0 0;
   }
-  #operatorFacetStage {
+  .operatorFacetStage {
     min-width: 0;
     min-height: 0;
     display: grid;
@@ -270,11 +297,11 @@ const facets = [
     gap: 7px;
     margin-inline-start: auto;
   }
-  #operatorFacetCount {
+  .operatorFacetCount {
     color: var(--muted);
     font-size: var(--text-sm);
   }
-  #operatorFacetOrderBy {
+  .operatorFacetOrderBy {
     width: auto;
   }
   .operatorFacetControls {
@@ -283,7 +310,7 @@ const facets = [
   .operatorFacetControls select {
     flex: 0 1 9em;
   }
-  #operatorFacetList {
+  .operatorFacetList {
     padding: 6px var(--catalog-gutter) max(8px, env(safe-area-inset-bottom));
     overflow: auto;
     overscroll-behavior: contain;
@@ -314,7 +341,7 @@ const facets = [
     color: var(--accent);
     stroke-width: 2.5;
   }
-  #operatorFacetPager {
+  .operatorFacetPager {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -323,11 +350,11 @@ const facets = [
     border-top: 1px solid var(--border);
     background: var(--panel);
   }
-  #operatorFacetPager button {
+  .operatorFacetPager button {
     flex: none;
     min-height: 44px;
   }
-  #operatorFacetPage {
+  .operatorFacetPage {
     width: auto;
   }
   @media (max-width: 760px) {
@@ -338,7 +365,7 @@ const facets = [
     .operatorFacetDialog .catalogHeader {
       gap: 8px;
     }
-    #operatorFiltersClose {
+    .operatorFiltersClose {
       padding-inline: 10px;
       gap: 5px;
     }
@@ -347,13 +374,13 @@ const facets = [
       border-block-end: 1px solid var(--border);
       max-height: 35dvh;
     }
-    #operatorFacetNavigation {
+    .operatorFacetNavigation {
       display: flex;
       justify-content: space-between;
       padding: 0 8px;
       border-bottom: 1px solid var(--border);
     }
-    #operatorFacetNavigation .catalogGroup {
+    .operatorFacetNavigation .catalogGroup {
       flex: auto;
       display: flex;
       justify-content: center;
@@ -367,14 +394,14 @@ const facets = [
       box-shadow: none;
       background: transparent;
     }
-    #operatorFacetNavigation .catalogGroup[aria-current] {
+    .operatorFacetNavigation .catalogGroup[aria-current] {
       color: var(--accent);
       box-shadow: inset 0 -2px var(--accent);
     }
-    #operatorFacetNavigation .catalogGroupKind {
+    .operatorFacetNavigation .catalogGroupKind {
       display: none;
     }
-    #operatorFacetNavigation [data-selected] .uiIcon {
+    .operatorFacetNavigation [data-selected] .uiIcon {
       display: block;
       width: 13px;
       height: 13px;
@@ -400,28 +427,28 @@ const facets = [
       white-space: nowrap;
       margin: 0;
     }
-    #operatorFilterRule {
+    .operatorFilterRule {
       margin-top: 4px;
     }
-    #operatorFilterKeyword span {
+    .operatorFilterKeyword span {
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
     }
-    #operatorFilterPicked {
+    .operatorFilterPicked {
       display: flex;
       align-items: center;
       gap: 5px;
       margin-top: 4px;
     }
-    #operatorPickedCount {
+    .operatorPickedCount {
       display: none;
     }
     .operatorPickedHeader {
       flex: none;
       order: 1;
     }
-    #operatorFilterSelection {
+    .operatorFilterSelection {
       flex: 1;
       margin: 0;
       padding-block: 3px;
@@ -429,19 +456,19 @@ const facets = [
       overflow-x: auto;
       scrollbar-width: thin;
     }
-    #operatorFilterSelection :global(li) {
+    .operatorFilterSelection :global(li) {
       flex: none;
       max-width: 100%;
     }
-    #operatorFilterSelection :global(.operatorChipFacet) {
+    .operatorFilterSelection :global(.operatorChipFacet) {
       display: none;
     }
-    #operatorFilterSelection :global(button > span) {
+    .operatorFilterSelection :global(button > span) {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    #operatorFacetTitle {
+    .operatorFacetDialog .operatorFacetTitle {
       font-size: var(--text-body);
     }
     .operatorFacetHeading {
@@ -456,25 +483,25 @@ const facets = [
     .operatorFacetControls :global(.uiSearchField) {
       grid-column: 1 / -1;
     }
-    #operatorFacetPager button {
+    .operatorFacetPager button {
       gap: 3px;
       padding-inline: 8px;
     }
   }
   @media (max-width: 405px) {
-    #operatorFacetTitle {
+    .operatorFacetTitle {
       position: absolute;
       width: 1px;
       height: 1px;
       overflow: hidden;
       clip-path: inset(50%);
     }
-    #operatorFiltersTitle :global(.uiIcon),
-    #operatorFiltersClose :global(.uiIcon),
-    #operatorFacetNavigation [data-selected] .uiIcon {
+    .operatorFiltersTitle :global(.uiIcon),
+    .operatorFiltersClose :global(.uiIcon),
+    .operatorFacetNavigation [data-selected] .uiIcon {
       display: none;
     }
-    #operatorFacetNavigation [data-selected] strong::after {
+    .operatorFacetNavigation [data-selected] strong::after {
       content: '';
       display: inline-block;
       width: 5px;
@@ -484,7 +511,7 @@ const facets = [
       background: var(--accent);
       vertical-align: super;
     }
-    #operatorFacetPager .uiIcon {
+    .operatorFacetPager .uiIcon {
       display: none;
     }
   }
@@ -503,11 +530,11 @@ const facets = [
     .operatorFilterRules {
       padding-block: 6px;
     }
-    #operatorFacetStage {
+    .operatorFacetStage {
       grid-template-rows: auto auto auto;
       align-content: start;
     }
-    #operatorFacetList {
+    .operatorFacetList {
       overflow: visible;
       scrollbar-gutter: auto;
     }
@@ -519,7 +546,7 @@ const facets = [
       top: 0;
       z-index: 2;
     }
-    #operatorFacetPager {
+    .operatorFacetPager {
       position: sticky;
       bottom: 0;
       padding-block: 5px max(5px, env(safe-area-inset-bottom));

@@ -7,8 +7,9 @@ async function load() {
   if (manifest.snapshot !== catalog.snapshot) throw Error('检索数据版本已更新，请刷新页面');
   const records = [];
   // Load sequentially to bound peak memory on mobile devices.
-  for (const name of manifest.shards) {
+  for (const [i, name] of manifest.shards.entries()) {
     appendSearchShard(records, await readData(`data/${name}`));
+    self.postMessage({ loaded: i + 1, total: manifest.shards.length });
   }
   return records;
 }
