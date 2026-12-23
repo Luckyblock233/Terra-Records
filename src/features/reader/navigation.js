@@ -29,7 +29,8 @@ export function initReaderNavigation({ read, search, leave }) {
   $('openGlobalSearch').addEventListener('click', (event) => {
     if (!followsLink(event)) return;
     event.preventDefault();
-    if (document.documentElement.dataset.view === 'search') $('globalQuery').focus();
-    else search();
+    if (document.documentElement.dataset.view !== 'search') return search();
+    const pair = $('searchPairMode').getAttribute('aria-pressed') === 'true';
+    (pair ? $('pairFirst') : $('globalQuery')).focus();
   });
 }

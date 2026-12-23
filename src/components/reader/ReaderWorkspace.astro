@@ -24,7 +24,7 @@ const { record = false } = Astro.props;
   </div>
   {!record && <ChapterLibrary />}
   <SearchPanel />
-  <OperatorLibrary />
+  <OperatorLibrary record={record} />
   {!record && <RecordReader />}
   <FigureViewer />
   <div id="toast" role="status"></div>

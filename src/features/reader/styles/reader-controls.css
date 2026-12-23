@@ -183,6 +183,7 @@
   display: none;
 }
 #openReaderHistory,
+#openReaderReferences,
 #readerFocusToggle {
   border: 0;
   color: var(--muted);
@@ -190,6 +191,7 @@
 }
 
 #openReaderHistory:is(:hover, :focus-visible),
+#openReaderReferences:is(:hover, :focus-visible),
 #readerFocusToggle:is(:hover, :focus-visible) {
   color: var(--accent);
   background: var(--active);
@@ -429,6 +431,7 @@
     background: transparent;
   }
   #openReaderHistory,
+  #openReaderReferences,
   .readerDockActions #readerFocusToggle {
     min-height: var(--breadcrumb-height);
     height: var(--breadcrumb-height);
@@ -443,7 +446,7 @@
   }
   #readerView:not([data-record-reader], [data-focus-mode])
     :is(.readerLocator, #readerCoverHeading) {
-    padding-inline-end: 98px;
+    padding-inline-end: 144px;
   }
   #readerView[data-focus-mode] #readerCoverHeading {
     padding-inline-end: 0;

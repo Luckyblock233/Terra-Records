@@ -197,30 +197,30 @@ export function initOperatorFilters({
   rosterQuery,
   onChange,
 }) {
-  const inside = (id) => panel.querySelector(`#${id}`);
-  const heading = inside('operatorFacetTitle');
+  const inside = (part) => panel.querySelector(`#${CSS.escape(panel.dataset.idPrefix + part)}`);
+  const heading = inside('FacetTitle');
   const nav = [...panel.querySelectorAll('[data-operator-facet]')];
   const labels = new Map(
     nav.map((button) => [button.dataset.operatorFacet, button.querySelector('strong').textContent]),
   );
-  const mode = inside('operatorFilterMode');
-  const base = inside('operatorDifferenceBase');
-  const selectedList = inside('operatorFilterSelection');
-  const keyword = inside('operatorFilterKeyword');
-  const query = inside('operatorFacetQuery');
-  const type = inside('operatorFacetType');
-  const year = inside('operatorFacetYear');
-  const orderBy = inside('operatorFacetOrderBy');
-  const direction = inside('operatorFacetDirection');
-  const releaseNote = inside('operatorFacetReleaseNote');
-  const stage = inside('operatorFacetStage');
-  const optionList = inside('operatorFacetValues');
-  const tagList = inside('operatorFacetList');
-  const pager = inside('operatorFacetPager');
-  const pageStatus = inside('operatorFacetPage');
-  const previous = inside('operatorFacetPrevious');
-  const next = inside('operatorFacetNext');
-  const closeButton = inside('operatorFiltersClose');
+  const mode = inside('FilterMode');
+  const base = inside('DifferenceBase');
+  const selectedList = inside('FilterSelection');
+  const keyword = inside('FilterKeyword');
+  const query = inside('FacetQuery');
+  const type = inside('FacetType');
+  const year = inside('FacetYear');
+  const orderBy = inside('FacetOrderBy');
+  const direction = inside('FacetDirection');
+  const releaseNote = inside('FacetReleaseNote');
+  const stage = inside('FacetStage');
+  const optionList = inside('FacetValues');
+  const tagList = inside('FacetList');
+  const pager = inside('FacetPager');
+  const pageStatus = inside('FacetPage');
+  const previous = inside('FacetPrevious');
+  const next = inside('FacetNext');
+  const closeButton = inside('FiltersClose');
   const selected = new Map();
   const models = new Map();
   const choiceButtons = new Map();
@@ -298,14 +298,10 @@ export function initOperatorFilters({
     const previousBase = base.value;
     base.replaceChildren(...[...selected].map(([key, tag]) => new Option(labelOf(tag), key)));
     if (selected.has(previousBase)) base.value = previousBase;
-    inside('operatorDifferenceBaseLabel').hidden = mode.value !== 'difference' || selected.size < 2;
-    inside('operatorFilterRule').textContent = modeRules[mode.value];
-    inside('operatorFilterPicked').hidden =
-      tags.hidden =
-      clear.hidden =
-      summary.hidden =
-        !selected.size;
-    inside('operatorPickedCount').textContent = `已选 ${selected.size} 项`;
+    inside('DifferenceBaseLabel').hidden = mode.value !== 'difference' || selected.size < 2;
+    inside('FilterRule').textContent = modeRules[mode.value];
+    inside('FilterPicked').hidden = tags.hidden = clear.hidden = summary.hidden = !selected.size;
+    inside('PickedCount').textContent = `已选 ${selected.size} 项`;
     summary.textContent = `${mode.selectedOptions[0].textContent} · ${selected.size} 个标签`;
     renderChips(tags);
     renderChips(selectedList);
@@ -372,7 +368,7 @@ export function initOperatorFilters({
           ? ['最少', '最多']
           : ['最早', '最新'];
     setSortDirection(direction, direction.value, labels);
-    inside('operatorFacetCount').textContent = `${visible.length} 项`;
+    inside('FacetCount').textContent = `${visible.length} 项`;
     releaseNote.hidden = order !== 'operatorRelease';
     choiceButtons.clear();
     rows = sortOperatorFacetChoices(visible, order, direction.value).map((tag) => {
@@ -414,7 +410,7 @@ export function initOperatorFilters({
       return row;
     });
     optionList.replaceChildren(...rows);
-    inside('operatorFacetEmpty').hidden = Boolean(rows.length);
+    inside('FacetEmpty').hidden = Boolean(rows.length);
     pages = [];
     page = 0;
     fitPages();
@@ -500,7 +496,7 @@ export function initOperatorFilters({
   });
   type.onchange = () => updateYears();
   year.onchange = renderValues;
-  inside('operatorFacetClear').onclick = () => {
+  inside('FacetClear').onclick = () => {
     query.value = '';
     type.value = '';
     updateYears('all');
@@ -524,7 +520,7 @@ export function initOperatorFilters({
     onChange();
     mode.focus({ preventScroll: true });
   };
-  for (const button of [clear, inside('operatorFilterReset')]) {
+  for (const button of [clear, inside('FilterReset')]) {
     button.onclick = () => {
       selected.clear();
       syncSelection();
@@ -566,9 +562,9 @@ export function initOperatorFilters({
       if (first) chooseFacet(first);
       updateCategoryCounts();
     },
-    setResultCount(count) {
-      const status = inside('operatorFilterMatchCount');
-      status.textContent = `匹配 ${count} 位`;
+    setResultCount(count, unit = '位') {
+      const status = inside('FilterMatchCount');
+      status.textContent = `匹配 ${count} ${unit}`;
       status.toggleAttribute('data-empty', !count);
       const queryText = rosterQuery.value.trim();
       keyword.hidden = !queryText;

@@ -1,217 +1,259 @@
 import { search } from './static-search.js';
-import { contextLines } from './search-engine.js';
-import { readChapter } from '../../lib/static-data.js';
-import {
-  createIcon,
-  decorateControl,
-  decorateDisclosure,
-  make,
-  setControlLabel,
-} from '../../lib/ui-controls.js';
+import { initSpeakerPickers } from './speaker-picker.js';
+import { createSpeakerDirectory } from './speaker-directory.js';
+import { initSpeakerChooser } from './speaker-chooser.js';
+import { renderSearchResults } from './search-results.js';
+import { make } from '../../lib/ui-controls.js';
+
 const $ = (id) => document.getElementById(id);
-function highlighted(target, text, query) {
-  const source = String(text ?? '').replace(/<[^>]*>/g, '');
-  const lower = source.toLocaleLowerCase(),
-    needle = query.toLocaleLowerCase();
-  let pos = 0,
-    i;
-  while (needle && (i = lower.indexOf(needle, pos)) >= 0) {
-    target.append(
-      document.createTextNode(source.slice(pos, i)),
-      make('mark', '', source.slice(i, i + query.length)),
-    );
-    pos = i + query.length;
+const distanceHints = {
+  chapter: '两人都在同一篇发言。每篇展示相距最近的两句，可展开查看两人的全部台词。',
+  near: '两次发言之间最多有 5 条非空记录，包含其他人的台词、旁白和选项。',
+  adjacent: '两人紧接着发言，中间没有其他台词、旁白或选项。',
+};
+
+function updateAddress(params) {
+  const url = new URLSearchParams();
+  if (params.mode === 'pair') {
+    url.set('mode', 'pair');
+    if (params.people) {
+      url.set('first', params.people[0]);
+      url.set('second', params.people[1]);
+    }
+    if (params.distance !== 'chapter') url.set('distance', params.distance);
+  } else {
+    if (params.q) url.set('q', params.q);
+    if (params.field !== 'all') url.set('field', params.field);
   }
-  target.append(document.createTextNode(source.slice(pos)));
+  if (params.chapter) url.set('chapter', params.chapter);
+  if (params.page > 1) url.set('page', params.page);
+  history.replaceState(null, '', location.pathname + (url.size ? '?' + url : '') + '#search');
 }
+
 export function initCorpusSearch(navigate, catalog) {
-  let version = 0,
-    active = null,
-    page = 1,
-    pages = 1;
-  function contextPanel(record, query) {
-    const details = make('details', 'searchContext');
-    details.append(decorateDisclosure(make('summary', '', '展开命中行前后文')));
-    const status = make('p', 'hint', '展开后读取前后各 3 条可读记录；保留分支标记。');
-    const body = make('div', 'contextBody');
-    const more = make('button', 'contextMore', '更多上下文（前后各 8 条）');
-    more.type = 'button';
-    decorateControl(more, 'list-plus');
-    more.hidden = true;
-    details.append(status, body, more);
-    let loaded = false,
-      busy = false,
-      nextRadius = 3;
-    async function load(radius) {
-      if (busy) return;
-      busy = true;
-      more.disabled = true;
-      status.textContent = '正在读取本篇上下文…';
-      try {
-        const data = contextLines(await readChapter(record.chapter), record.index, radius);
-        body.replaceChildren();
-        for (const line of data.lines) {
-          const button = make(
-            'button',
-            'contextLine' + (line.index === record.index ? ' contextHit' : ''),
-          );
-          const label =
-            {
-              choice: '选项',
-              branch: '分支标记',
-              narration: '旁白',
-              command: '脚本指令',
-              text: '文本',
-            }[line.kind] || '对白';
-          button.append(
-            make(
-              'small',
-              '',
-              `${line.index === record.index ? '命中行 · ' : ''}#${line.index} · 源行 ${line.sourceId ?? '—'} · ${label}`,
-            ),
-          );
-          const speaker = make('strong');
-          highlighted(speaker, line.speaker || label, query);
-          button.append(speaker);
-          const text = make('p');
-          highlighted(text, line.text, query);
-          button.append(text);
-          button.onclick = () => navigate(record.chapter, line.index, query, button);
-          body.append(button);
-        }
-        loaded = true;
-        status.textContent = `前 ${data.beforeCount} 条 / 后 ${data.afterCount} 条 · 按源文件顺序展示，分支不代表全部实际发生。点击任一行回到正文。`;
-        nextRadius = radius < 8 ? 8 : 20;
-        more.hidden = radius >= 20 || (!data.hasEarlier && !data.hasLater);
-        setControlLabel(more, `更多上下文（前后各 ${nextRadius} 条）`);
-      } catch (error) {
-        status.textContent = '上下文读取失败：' + error.message;
-        more.hidden = false;
-        setControlLabel(more, '重试读取上下文');
-        nextRadius = radius;
-      } finally {
-        busy = false;
-        more.disabled = false;
-      }
+  const view = $('searchView');
+  const query = $('globalQuery');
+  const field = $('searchField');
+  const first = $('pairFirst');
+  const second = $('pairSecond');
+  const distance = $('pairDistance');
+  const chapter = $('searchChapter');
+  const status = $('searchStatus');
+  const results = $('results');
+  const examples = $('searchExamples');
+  const reset = $('searchReset');
+  let pickers;
+  let pair = false;
+  let version = 0;
+  let active;
+
+  function showExamples() {
+    examples.hidden = false;
+    for (const img of examples.querySelectorAll('img[data-cover]:not([src])')) {
+      img.onload = () => {
+        img.hidden = false;
+      };
+      img.src = img.dataset.cover;
     }
-    details.ontoggle = () => {
-      if (details.open && !loaded) load(3);
-    };
-    more.onclick = () => load(nextRadius);
-    return details;
   }
-  const pager = (loading = false) => {
-    $('searchPrev').disabled = loading || page <= 1;
-    $('searchNext').disabled = loading || page >= pages;
-  };
-  async function run(requestedPage = 1, newQuery = false) {
-    const q = newQuery ? $('globalQuery').value.trim() : active?.q;
-    if (!q || q.length > 100) {
-      $('searchStatus').textContent = '请输入 1–100 个字符';
-      return;
+
+  function hint() {
+    $('searchHint').textContent = pair
+      ? distanceHints[distance.value]
+      : '检索 ' + catalog.chapters.length.toLocaleString() + ' 篇剧情，支持正文、选项与发言标签。';
+  }
+
+  function mode(isPair) {
+    pair = isPair;
+    if (pair && !pickers) {
+      const directory = createSpeakerDirectory(catalog);
+      pickers = initSpeakerPickers(directory, first, second);
+      let chooser;
+      $('pairBrowse').onclick = () => {
+        pickers.close();
+        chooser ??= initSpeakerChooser(catalog, directory, (people) => {
+          [first.value, second.value] = people;
+          submit();
+        });
+        chooser.open(first.value, second.value);
+      };
     }
-    if (newQuery) {
-      active = { q, field: $('searchField').value };
-      $('searchChapter').value = '';
+    pickers?.close();
+    $('searchPairMode').setAttribute('aria-pressed', String(pair));
+    $('searchKeywordMode').setAttribute('aria-pressed', String(!pair));
+    $('keywordFields').hidden = pair;
+    $('pairFields').hidden = !pair;
+    hint();
+  }
+
+  function clear(message = '') {
+    version++;
+    active = null;
+    results.replaceChildren();
+    status.dataset.state = message ? 'error' : 'idle';
+    status.textContent = message;
+    $('searchFilterRow').hidden = true;
+    reset.hidden = !(pair ? first.value || second.value : query.value);
+    view.scrollTop = 0;
+    showExamples();
+    updateAddress({
+      mode: pair ? 'pair' : 'keyword',
+      distance: distance.value,
+      field: field.value,
+    });
+  }
+
+  function submit(page = 1, selected = '') {
+    pickers?.close();
+    if (pair) {
+      const people = [pickers.resolve(first.value), pickers.resolve(second.value)];
+      if (!first.value.trim() || !second.value.trim()) return clear('请填写两位发言人的名字。');
+      if (!people[0] || !people[1])
+        return clear('没有找到这个发言标签，请从候选列表中选择完整名字。');
+      if (people[0] === people[1]) return clear('请选择两位不同的发言人。');
+      [first.value, second.value] = people;
+      active = { mode: 'pair', people, distance: distance.value };
+    } else {
+      const q = query.value.trim();
+      if (!q || q.length > 100) return clear('请输入 1 至 100 个字符。');
+      active = { mode: 'keyword', q, field: field.value };
     }
+    run(page, selected);
+  }
+
+  async function run(page, selected) {
     const ticket = ++version;
-    const selectedChapter = $('searchChapter').value;
-    $('searchStatus').textContent = '正在检索全库…首次检索需下载索引，请稍候。';
-    $('results').replaceChildren();
-    pager(true);
-    $('searchChapter').disabled = true;
+    const params = { ...active, page, chapter: selected };
+    updateAddress(params);
+    const address = location.href;
+    view.scrollTop = 0;
+    examples.hidden = true;
+    reset.hidden = false;
+    results.replaceChildren();
+    status.dataset.state = 'loading';
+    status.textContent = '正在检索…';
+    $('searchFilterRow').hidden = true;
     try {
-      const data = await search(
-        { ...active, page: requestedPage, chapter: selectedChapter },
-        catalog,
-      );
+      const data = await search(params, catalog, (loaded, total) => {
+        if (ticket !== version) return;
+        status.textContent =
+          loaded === total ? '正在检索…' : '正在加载剧情索引 ' + loaded + ' / ' + total;
+      });
       if (ticket !== version) return;
-      page = data.page;
-      pages = data.pages;
-      $('searchStatus').textContent =
-        `“${active.q}”命中 ${data.chapterCount.toLocaleString()} 篇、${data.globalTotal.toLocaleString()} 条记录。${selectedChapter ? '当前篇章：' : ''}显示 ${data.start}–${data.end} / ${data.total.toLocaleString()} 条。`;
-      $('searchPage').textContent = `${page} / ${pages} 页`;
-      $('searchChapter').replaceChildren(
-        make('option', '', `全部命中篇章（${data.chapterCount} 篇）`),
+      // Bookmarks can refer to a chapter missing in a newer snapshot.
+      if (selected && !data.total && location.href === address) return run(1, '');
+      active = { ...params, page: data.page };
+      if (page !== data.page && location.href === address) updateAddress(active);
+      const title = pair ? params.people.join(' 与 ') : '「' + params.q + '」';
+      if (!data.total) {
+        status.dataset.state = 'empty';
+        status.textContent =
+          title +
+          (pair
+            ? params.distance === 'chapter'
+              ? ' 没有共同发言的篇章。'
+              : ' 没有符合间距的发言，试试「同篇发言」。'
+            : ' 没有匹配结果，请更换关键词或检索字段。');
+        return;
+      }
+      const unit = pair ? ' 组' : ' 条';
+      const count =
+        params.distance === 'chapter' ? '' : ' · ' + data.globalTotal.toLocaleString() + unit;
+      status.dataset.state = 'ready';
+      status.replaceChildren(
+        make('strong', '', title),
+        make('span', '', data.chapterCount.toLocaleString() + ' 篇' + count),
       );
-      $('searchChapter').firstChild.value = '';
-      for (const chapter of data.chapters) {
-        const o = make(
-          'option',
-          '',
-          `${chapter.eventName} / ${chapter.code} ${chapter.title} ${chapter.tag} · ${chapter.count} 条`,
-        );
-        o.value = chapter.id;
-        $('searchChapter').append(o);
-      }
-      $('searchChapter').value = selectedChapter;
-      $('searchChapter').disabled = !data.chapterCount;
-      let previousChapter = null;
-      const resultQuery = data.query;
-      for (const record of data.results) {
-        if (record.chapter !== previousChapter) {
-          const h = make(
-            'h3',
-            'searchGroup',
-            `${record.eventName} · ${record.code} ${record.title} ${record.tag}`,
-          );
-          $('results').append(h);
-          previousChapter = record.chapter;
-        }
-        const button = make('button', 'result');
-        button.type = 'button';
-        const resultHead = make('span', 'resultHead');
-        resultHead.append(
-          make(
-            'small',
-            '',
-            `段落 #${record.index} · 源行 ${record.sourceId ?? '—'} · ${record.kind}`,
+      chapter.replaceChildren(new Option('全部篇章', ''));
+      const options = document.createDocumentFragment();
+      for (const item of data.chapters) {
+        const label = [item.eventName, item.code, item.title, item.tag].filter(Boolean).join(' · ');
+        options.append(
+          new Option(
+            label + (params.distance === 'chapter' ? '' : '（' + item.count + unit + '）'),
+            item.id,
           ),
-          createIcon('arrow-up-right'),
         );
-        button.append(resultHead);
-        const speaker = make('strong');
-        highlighted(speaker, record.speaker || '无发言标签', active.q);
-        button.append(speaker);
-        const text = make('p');
-        const hit = record.text.toLocaleLowerCase().indexOf(active.q.toLocaleLowerCase());
-        const start = Math.max(0, hit - 45);
-        highlighted(
-          text,
-          (start ? '…' : '') +
-            record.text.slice(start, start + 220) +
-            (record.text.length > start + 220 ? '…' : ''),
-          active.q,
-        );
-        button.append(text);
-        const path = make('small', 'searchSource', `${record.member}\n${record.pointer}`);
-        button.append(path);
-        button.onclick = () => navigate(record.chapter, record.index, resultQuery, button);
-        const hitCard = make('article', 'searchHit');
-        hitCard.append(button, contextPanel(record, resultQuery));
-        $('results').append(hitCard);
       }
-      if (!data.total)
-        $('results').append(make('p', 'hint', '没有匹配记录。可换个关键词或检索字段。'));
-      pager();
+      chapter.append(options);
+      chapter.value = selected;
+      $('searchPage').textContent = data.page + ' / ' + data.pages;
+      $('searchPage').title = data.start + '–' + data.end + ' / ' + data.total.toLocaleString();
+      $('searchPrev').disabled = data.page <= 1;
+      $('searchNext').disabled = data.page >= data.pages;
+      results.replaceChildren(renderSearchResults(data, params, navigate));
+      $('searchFilterRow').hidden = false;
     } catch (error) {
       if (ticket !== version) return;
-      $('searchStatus').textContent = '检索失败：' + error.message;
-      $('searchPage').textContent = '—';
-      page = 1;
-      pages = 1;
-      pager();
-      $('searchChapter').disabled = true;
+      status.dataset.state = 'error';
+      status.textContent = '检索失败，' + error.message;
     }
   }
-  $('searchGo').onclick = () => run(1, true);
-  $('globalQuery').onkeydown = (event) => {
-    if (event.key === 'Enter' && !event.isComposing) run(1, true);
+
+  $('corpusForm').onsubmit = (event) => {
+    event.preventDefault();
+    if (matchMedia('(pointer: coarse)').matches) document.activeElement.blur();
+    submit();
   };
-  $('searchField').onchange = () => {
-    if (active) run(1, true);
+  $('searchKeywordMode').onclick = () => {
+    if (!pair) return;
+    mode(false);
+    clear();
   };
-  $('searchChapter').onchange = () => run(1);
-  $('searchPrev').onclick = () => run(page - 1);
-  $('searchNext').onclick = () => run(page + 1);
+  $('searchPairMode').onclick = () => {
+    if (pair) return;
+    mode(true);
+    clear();
+  };
+  field.onchange = distance.onchange = () => {
+    hint();
+    if (active) submit();
+    else clear();
+  };
+  reset.onclick = () => {
+    if (pair) {
+      first.value = second.value = '';
+      distance.value = 'chapter';
+    } else {
+      query.value = '';
+      field.value = 'all';
+    }
+    hint();
+    clear();
+  };
+  chapter.onchange = () => run(1, chapter.value);
+  $('searchPrev').onclick = () => run(active.page - 1, active.chapter);
+  $('searchNext').onclick = () => run(active.page + 1, active.chapter);
+  examples.onclick = (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const { term, first: a, second: b } = button.dataset;
+    mode(!term);
+    if (term) {
+      query.value = term;
+      field.value = 'all';
+    } else {
+      first.value = a;
+      second.value = b;
+    }
+    submit();
+  };
+
+  return (params = new URLSearchParams()) => {
+    query.value = params.get('q') ?? '';
+    field.value = ['text', 'speaker'].includes(params.get('field')) ? params.get('field') : 'all';
+    first.value = params.get('first') ?? '';
+    second.value = params.get('second') ?? '';
+    distance.value = Object.hasOwn(distanceHints, params.get('distance'))
+      ? params.get('distance')
+      : 'chapter';
+    mode(params.get('mode') === 'pair');
+    if (pair ? first.value || second.value : query.value) {
+      const page = Number(params.get('page'));
+      submit(Number.isSafeInteger(page) && page > 0 ? page : 1, params.get('chapter') || '');
+    } else {
+      clear();
+      if (!pair && matchMedia('(hover: hover)').matches) query.focus({ preventScroll: true });
+    }
+  };
 }

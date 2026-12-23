@@ -18,6 +18,8 @@ import {
   recordReaderRequest,
 } from '../operators/operator-records.js';
 import { initReaderScenePreview } from '../scenes/scene-preview.js';
+import { getReferenceCollections } from '../references/references-dialog.js';
+import { createStoryReference } from '../references/sources.js';
 import { createIcon, make } from '../../lib/ui-controls.js';
 import {
   appendStoryText,
@@ -56,6 +58,7 @@ let recordParts = [];
 let sceneChapter;
 let loadingChapter = false;
 let searchHighlight = '';
+let applySearch;
 let searchReturn;
 let readerReturn;
 let resumePosition = null;
@@ -153,6 +156,13 @@ function renderContent() {
         operatorLibrary.show({ speaker: l.speaker, line: l, chapter: current }, label),
       findMentions,
       openMention: operatorLibrary.show,
+      openReference: recordRequest
+        ? undefined
+        : () => {
+            void getReferenceCollections().capture(
+              createStoryReference({ catalog, chapter: current, line: l }),
+            );
+          },
     });
     if (selected?.index === l.index) row.classList.add('selected');
     row.id = 'line-' + l.index;
@@ -590,50 +600,34 @@ function resumeReader() {
   if (latest) return resumeChapter(latest.chapterId);
   if (resumePosition) navigate(resumePosition.chapterId, resumePosition.index, resumePosition);
 }
-function openSearch(query = '', field = 'all', push = true) {
+function openSearch(params = new URLSearchParams(), push = true) {
+  if (!applySearch) return toast('资料库尚未载入');
   showSearch(push);
-  searchReturn = null;
-  const params = new URLSearchParams();
-  if (query) params.set('q', query);
-  if (field === 'text') params.set('field', field);
-  history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + '#search');
-  if (query) {
-    $('globalQuery').value = query;
-    $('searchField').value = field;
-    $('searchGo').click();
+  // Returning to a result in this tab can also restore its expanded context.
+  if (!push && searchReturn?.url === location.href) {
+    const target = searchReturn.button;
+    (target?.isConnected ? target : $('searchTitle')).focus({ preventScroll: true });
+    $('searchView').scrollTop = searchReturn.scrollTop;
+    return;
   }
-  $('globalQuery').focus({ preventScroll: true });
-  $('searchView').scrollTop = 0;
+  searchReturn = null;
+  applySearch(params);
 }
-function rememberSearchResults(button, query) {
-  history.replaceState({ query, field: $('searchField').value }, '');
-  searchReturn = { url: location.href, scrollTop: $('searchView').scrollTop, button };
+function isSearchLocation(params) {
+  return (
+    location.hash === '#search' ||
+    (!location.hash && (params.has('q') || params.get('mode') === 'pair'))
+  );
 }
-function openSearchResult(id, index, query, button = document.activeElement) {
+function openSearchResult(id, index, query = '', button = document.activeElement) {
   if (openRecordChapter(id, index, { keyword: query, trigger: button })) return;
-  rememberSearchResults(button, query);
+  searchReturn = { url: location.href, scrollTop: $('searchView').scrollTop, button };
   history.pushState(
     { searchResult: searchReturn.url, searchKeyword: query },
     '',
     `${location.pathname}#${id}/${index}`,
   );
   navigate(id, index, { keyword: query, fromSearch: true, temporary: true });
-}
-function openSearchFromUrl() {
-  if (searchReturn?.url === location.href) {
-    showSearch(false);
-    const target = searchReturn.button;
-    (target?.isConnected ? target : $('searchTitle')).focus({ preventScroll: true });
-    $('searchView').scrollTop = searchReturn.scrollTop;
-    return;
-  }
-  const params = new URLSearchParams(location.search);
-  const field = history.state?.field ?? params.get('field');
-  openSearch(
-    history.state?.query || params.get('q') || '',
-    field === 'text' ? 'text' : 'all',
-    false,
-  );
 }
 function openRecordChapter(id, index, options = {}) {
   const owner = recordOwners.get(id);
@@ -672,8 +666,8 @@ function redirectOperatorBookmark() {
   location.replace(path);
   return true;
 }
-function speakerRouteFromUrl() {
-  const speaker = new URLSearchParams(location.search).get('speaker');
+function speakerRouteFromUrl(params = new URLSearchParams(location.search)) {
+  const speaker = params.get('speaker');
   return speaker && location.hash === '#search' ? { speaker, kind: 'speech' } : null;
 }
 function openSpeakerFromUrl(route) {
@@ -738,27 +732,32 @@ function resolveReaderLocation(hash) {
   const id = hash.slice(1).split('/')[0];
   return resolveVisit(catalog.chapters, hash, browserEntry(), readingHistory.get(id));
 }
-function restoreHistory() {
+function restoreHistory({ revealReference = false } = {}) {
   if (recordReader.restoreHistory() || redirectOperatorBookmark() || !readingHistory) return;
   const hash = location.hash;
-  const route = speakerRouteFromUrl();
+  const params = new URLSearchParams(location.search);
+  const route = speakerRouteFromUrl(params);
   if (route) return openSpeakerFromUrl(route);
   operatorLibrary.close(false);
   if (hash === '#home') return location.assign(sitePath());
+  if (isSearchLocation(params)) return openSearch(params, false);
   if (!hash || hash === '#reader') return resumeReader();
-  if (hash === '#search') return openSearchFromUrl();
   if (!byId.has(hash.slice(1).split('/')[0])) {
     const message = '当前版本未收录此篇。';
     recoverReaderAddress(message);
     return toast(message);
   }
   if (
+    !revealReference &&
     document.documentElement.dataset.view === 'search' &&
     readerReturn?.address === location.href &&
     readerReturn.chapter === current
   )
     return showCurrentReader();
-  const target = resolveReaderLocation(hash);
+  // A repeated source link requests the explicit line, even if this entry has scrolled away.
+  const target = revealReference
+    ? resolveVisit(catalog.chapters, hash)
+    : resolveReaderLocation(hash);
   if (openRecordChapter(target.chapterId, target.index, { direct: true })) return;
   const fromSearch = Boolean(history.state?.searchResult);
   navigate(target.chapterId, target.index, {
@@ -769,6 +768,10 @@ function restoreHistory() {
 }
 if (!recordRequest) {
   let historyTimer;
+  window.addEventListener('references:reveal', () => {
+    clearTimeout(historyTimer);
+    restoreHistory({ revealReference: true });
+  });
   for (const event of ['popstate', 'hashchange']) {
     window.addEventListener(event, () => {
       clearTimeout(historyTimer);
@@ -785,7 +788,7 @@ async function loadReader() {
   catalog = await readData('data/catalog.json');
   findCharacterMentions = createCharacterMatcher(catalog);
   window.dispatchEvent(new Event('archive:catalog'));
-  if (!recordRequest) initCorpusSearch(openSearchResult, catalog);
+  if (!recordRequest) applySearch = initCorpusSearch(openSearchResult, catalog);
   for (const event of catalog.events) eventsById.set(event.id, event);
   for (const chapter of catalog.chapters) {
     byId.set(chapter.id, chapter);
@@ -827,8 +830,9 @@ async function loadReader() {
     previous ? '#' + previous.chapterId : '',
     previous,
   );
-  const group = new URLSearchParams(location.search).get('catalog');
-  if (speakerRouteFromUrl()) {
+  const params = new URLSearchParams(location.search);
+  const group = params.get('catalog');
+  if (speakerRouteFromUrl(params)) {
     await navigate(resumePosition.chapterId, resumePosition.index, {
       ...resumePosition,
       preserveLocation: true,
@@ -844,9 +848,9 @@ async function loadReader() {
     }
     if (!openRecordChapter(initial.chapterId, initial.index, { direct: true }))
       await navigate(initial.chapterId, initial.index, initial);
-  } else if (location.hash === '#search' || new URLSearchParams(location.search).has('q')) {
+  } else if (isSearchLocation(params)) {
     window.dispatchEvent(new Event('archive:ready'));
-    openSearchFromUrl();
+    openSearch(params, false);
   } else if (location.hash && /^#[a-f0-9]{24}(?:\/\d+)?$/.test(location.hash)) {
     $('content').textContent = '当前版本未收录此篇。请通过章节目录选择其他篇章。';
   } else {

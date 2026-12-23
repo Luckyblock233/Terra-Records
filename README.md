@@ -8,7 +8,10 @@
 
 - **[阅读剧情](https://Luckyblock233.github.io/Terra-Records/reader/)**　按活动名、篇名或关卡代号查找章节，也可以按国服开放时间、泰拉纪年或曲谱浏览。图文模式会随段落切换立绘、背景和插图。
 - **[全文检索](https://Luckyblock233.github.io/Terra-Records/reader/#search)**　搜索正文、选项或发言标签。例如，搜索[「切尔诺伯格」](https://Luckyblock233.github.io/Terra-Records/reader/?q=切尔诺伯格#search)后，可以展开前后文，也可以点击结果跳到原文。首次检索需要下载索引。
+- **[双人剧情](https://Luckyblock233.github.io/Terra-Records/reader/?mode=pair#search)**　查找两人都发言的篇章，例如[德克萨斯与拉普兰德](https://Luckyblock233.github.io/Terra-Records/reader/?mode=pair&first=德克萨斯&second=拉普兰德#search)。可以限定两句之间的距离，也可以只看本篇中两人的台词。
 - **[干员资料](https://Luckyblock233.github.io/Terra-Records/operators/)**　按名称或 ID 查找干员，按职业、出身地、种族和参与剧情筛选。打开[能天使的资料页](https://Luckyblock233.github.io/Terra-Records/operators/#char_103_angel)可查看档案、模组、秘录和历史台词。
+
+干员资料页和正文中的干员资料窗会在大号中文名下方显示锁定游戏数据中的外文名，保留原有拼写、重音和引号。
 
 阅读时可以按说话人筛选，对照正文、脚本指令和源 JSON，也可以调整字体、行距和明暗主题。点击正文段落后复制地址栏链接，即可分享这一段。
 
@@ -17,6 +20,8 @@
 正常阅读时，滚动读完正文会自动记为已读。全部篇章读完后，剧情组自动显示「已读」。阅读历史和显示设置只保存在当前浏览器。
 
 在正文中点击角色名，资料窗会先展示该角色的「已读回顾」：按个人最近阅读顺序列出当前版本中仍为已读的篇章、角色台词和上下文。未读、在读以及原文已更新的篇章不会出现在回顾里。点回顾中的台词可临时回到原文，再点「返回原段落」即可继续原先的阅读进度。
+
+在剧情正文、干员档案或模组条目旁点「收藏引用」，可以把原文加入命名引用清单，再统一添加批注、调整顺序并导出 Markdown。清单只保存在当前浏览器，详见[引用清单](docs/reader-guide.md#引用清单)。
 
 ## 本地运行
 

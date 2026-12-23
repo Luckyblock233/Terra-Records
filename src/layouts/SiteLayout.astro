@@ -1,5 +1,6 @@
 ---
 import ReadingHistory from '../components/reader/ReadingHistory.astro';
+import ReferenceCollections from '../components/ReferenceCollections.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import ArchiveStartup from '../components/ArchiveStartup.astro';
 import IconTemplates from '../components/ui/IconTemplates.astro';
@@ -41,6 +42,7 @@ const hasStartup = !record && (page === 'home' || page === 'reader');
       <slot />
     </div>
     {!record && <ReadingHistory reader={page === 'reader'} />}
+    {!record && <ReferenceCollections />}
     <IconTemplates
       reader={page === 'reader'}
       catalogOnly={page === 'home' || page === 'acknowledgements'}

@@ -66,6 +66,9 @@ class OperatorProfilesTests(TestCase):
         self.assertEqual([item["id"] for item in summaries], [base, duplicate])
         self.assertEqual(summaries[0]["names"], ["测试", "Test"])
         self.assertEqual(summaries[1]["names"], ["测试", "Other"])
+        self.assertEqual(summaries[0]["appellation"], "Test")
+        self.assertEqual(summaries[1]["appellation"], "Other")
+        self.assertEqual(profiles[0]["appellation"], "Test")
         self.assertFalse(summaries[1]["hasModules"])
         self.assertEqual(
             profiles[0]["forms"], [{"id": base, "name": "术师"}, {"id": form, "name": "近卫"}]
@@ -151,3 +154,43 @@ class OperatorProfilesTests(TestCase):
         self.assertEqual(records_only["recordChapters"], ["three"])
         self.assertEqual(records_only["storyEvents"], [])
         self.assertFalse(records_only["hasArchive"])
+
+    def test_preserves_appellation_spelling_quotes_accents_and_duplicate_names(self):
+        source_names = [
+            ("char_001_test", "正义骑士号", '"Justice Knight"'),
+            ("char_002_test", "盟约·辅助干员", "Alliance/Supportive Opertator"),
+            ("char_003_test", "真理", "Истина"),
+            ("char_004_test", "玛恩纳", "Młynar"),
+            ("char_005_test", "Mon3tr", "Mon3tr"),
+            ("char_006_test", "无外文", ""),
+        ]
+        characters = {
+            operator_id: {"name": name, "appellation": appellation}
+            for operator_id, name, appellation in source_names
+        }
+        handbook = {
+            "handbookDict": {
+                operator_id: {
+                    "storyTextAudio": [{"storyTitle": "档案", "stories": [{"storyText": "原文"}]}]
+                }
+                for operator_id, _, _ in source_names
+            }
+        }
+        summaries, profiles = project_operators(characters, {}, handbook, {})
+        expected = [(name, appellation) for _, name, appellation in source_names]
+        self.assertEqual([(item["name"], item["appellation"]) for item in summaries], expected)
+        self.assertEqual([(item["name"], item["appellation"]) for item in profiles], expected)
+
+    def test_missing_appellation_projects_an_empty_string(self):
+        operator_id = "char_001_test"
+        characters = {operator_id: {"name": "无外文"}}
+        handbook = {
+            "handbookDict": {
+                operator_id: {
+                    "storyTextAudio": [{"storyTitle": "档案", "stories": [{"storyText": "原文"}]}]
+                }
+            }
+        }
+        summaries, profiles = project_operators(characters, {}, handbook, {})
+        self.assertEqual(summaries[0]["appellation"], "")
+        self.assertEqual(profiles[0]["appellation"], "")

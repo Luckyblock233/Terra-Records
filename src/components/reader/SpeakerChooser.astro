@@ -1,0 +1,169 @@
+---
+import {
+  ArrowRight,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Link2,
+  RotateCcw,
+  SearchX,
+  SlidersHorizontal,
+  UserRound,
+  UsersRound,
+  X,
+} from '@lucide/astro';
+import OperatorFilters from '../operators/OperatorFilters.astro';
+import SearchField from '../ui/SearchField.astro';
+import '../../features/search/speaker-chooser.css';
+---
+
+<dialog id="pairChooser" class="archiveDrawer" aria-labelledby="pairChooserTitle">
+  <header class="chooserHeader">
+    <h2 id="pairChooserTitle">
+      <UsersRound class="uiIcon" />
+      选择角色
+    </h2>
+    <div class="chooserSlots" role="group" aria-label="切换要选择的发言人">
+      {['第一位发言人', '第二位发言人'].map((label, index) => (
+        <>
+          {index === 1 && <Link2 class="uiIcon" />}
+          <div class="chooserSlot">
+            <button type="button" data-slot={index} aria-pressed="false">
+              <UserRound class="uiIcon" />
+              <span>{label}</span>
+            </button>
+            <button
+              type="button"
+              class="iconButton uiButtonQuiet"
+              data-remove={index}
+              aria-label={'移除' + label}
+              hidden
+            >
+              <X class="uiIcon" />
+            </button>
+          </div>
+        </>
+      ))}
+    </div>
+    <button
+      type="button"
+      id="pairChooserClose"
+      class="iconButton uiButtonQuiet"
+      aria-label="关闭角色选择器"
+      autofocus
+    >
+      <X class="uiIcon" />
+    </button>
+  </header>
+  <div class="chooserBody">
+    <div class="chooserTools">
+      <div class="chooserTabs" role="group" aria-label="角色类别">
+        <button
+          id="pairTabOperators"
+          type="button"
+          class="uiButton"
+          aria-pressed="true"
+          aria-controls="pairChoices"
+        >
+          <UserRound class="uiIcon" />
+          干员
+        </button>
+        <button
+          id="pairTabOthers"
+          type="button"
+          class="uiButton"
+          aria-pressed="false"
+          aria-controls="pairChoices"
+        >
+          <BookOpen class="uiIcon" />
+          其他角色
+        </button>
+      </div>
+      <SearchField
+        id="pairNameQuery"
+        placeholder="名称、别名或职业"
+        aria-label="搜索角色"
+        aria-controls="pairChoices"
+        autocomplete="off"
+      />
+      <button
+        id="pairOperatorToggle"
+        type="button"
+        class="uiButton"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-controls="pairOperatorFilters"
+      >
+        <SlidersHorizontal class="uiIcon" />
+        筛选干员
+      </button>
+      <button
+        id="pairClearFilters"
+        class="uiButton uiButtonQuiet"
+        type="button"
+        title="清除筛选"
+        aria-label="清除筛选"
+      >
+        <RotateCcw class="uiIcon" />
+        <span>清除筛选</span>
+      </button>
+    </div>
+    <div id="pairOperatorTags">
+      <span id="pairTagSummary" class="visuallyHidden" hidden></span>
+      <ul id="pairTags" class="operatorFilterTags" aria-label="已选干员筛选标签" hidden></ul>
+      <button id="pairClearTags" class="uiButton uiButtonQuiet" type="button" hidden>
+        <X class="uiIcon" />
+        清空标签
+      </button>
+    </div>
+    <div id="pairOtherFilters" hidden>
+      <select id="pairStoryType" aria-label="剧情类型"></select>
+      <select id="pairStoryEvent" aria-label="参与剧情"></select>
+      <select id="pairFrequency" aria-label="全库发言篇数">
+        <option value="">全部篇数</option>
+        <option value="single">仅一篇</option>
+        <option value="multiple">多篇发言</option>
+        <option value="frequent">十篇及以上</option>
+      </select>
+      <label title="只显示已收录在角色人名表中的发言标签">
+        <input id="pairNamedOnly" type="checkbox" />
+        只看收录人名
+      </label>
+    </div>
+    <div class="chooserStatus">
+      <span id="pairChoiceCount" role="status"></span>
+      <label hidden>
+        <input id="pairSharedOnly" type="checkbox" />
+        <span>只看同篇发言</span>
+      </label>
+    </div>
+    <div class="chooserResults">
+      <div id="pairNoChoices" hidden>
+        <SearchX class="uiIcon" />
+        <p>没有符合条件的角色</p>
+        <button type="button" class="uiButton" id="pairClearEmpty">
+          <RotateCcw class="uiIcon" />
+          清除筛选
+        </button>
+      </div>
+      <div id="pairChoices" role="group" aria-label="可选发言人"></div>
+    </div>
+  </div>
+  <footer class="chooserFooter">
+    <nav aria-label="角色翻页" id="pairChoicePager">
+      <button class="iconButton" type="button" id="pairChoicePrev" aria-label="上一页角色">
+        <ChevronLeft class="uiIcon" />
+      </button>
+      <select id="pairChoicePage" aria-label="跳转到角色页"></select>
+      <button class="iconButton" type="button" id="pairChoiceNext" aria-label="下一页角色">
+        <ChevronRight class="uiIcon" />
+      </button>
+    </nav>
+    <span id="pairSelectionStatus" role="status"></span>
+    <button id="pairConfirm" class="uiButton primary" type="button" disabled>
+      确认并检索
+      <ArrowRight class="uiIcon" />
+    </button>
+  </footer>
+</dialog>
+<OperatorFilters prefix="pair" />
