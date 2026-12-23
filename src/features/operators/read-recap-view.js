@@ -26,11 +26,7 @@ function recapLine(chapterId, line, openLine) {
   button.dataset.lineIndex = String(line.index);
   button.setAttribute('aria-label', `${line.speaker}：${line.text}，回到原文第 ${line.index} 段`);
   const head = make('span', 'recapLineHead');
-  head.append(
-    make('span', 'recapSpeaker', line.speaker),
-    make('span', 'recapLineAction', '回到原文'),
-  );
-  head.append(createIcon('arrow-up-right'));
+  head.append(make('span', 'recapSpeaker', line.speaker), createIcon('arrow-up-right'));
   button.append(head, make('span', 'recapQuote', line.text));
   button.onclick = () => openLine(chapterId, line.index, button);
   return button;
@@ -76,6 +72,9 @@ function renderChapter(entry, { results, speaker, history, openLine, refresh }) 
   const status = make('p', 'speakerStatus');
   status.setAttribute('role', 'status');
   const body = make('div', 'recapBody');
+  body.tabIndex = 0;
+  body.setAttribute('role', 'region');
+  body.setAttribute('aria-label', `${entry.chapter.title}的台词与上下文`);
   details.append(summary, status, body);
   item.append(details);
 
@@ -104,10 +103,6 @@ function renderChapter(entry, { results, speaker, history, openLine, refresh }) 
         status.textContent = '本篇已读内容中没有可回顾的发言。';
         return;
       }
-      const count = excerpts.reduce(
-        (total, excerpt) => total + excerpt.lines.filter((line) => line.focus).length,
-        0,
-      );
       for (const excerpt of excerpts) {
         const block = make('div', 'recapExcerpt');
         for (const line of excerpt.lines)
@@ -116,7 +111,7 @@ function renderChapter(entry, { results, speaker, history, openLine, refresh }) 
           );
         body.append(block);
       }
-      status.textContent = `${count} 条发言 · ${excerpts.length} 处上下文节选`;
+      status.remove();
       loaded = true;
     } catch (error) {
       if (!results.contains(item)) return;
@@ -134,11 +129,10 @@ function renderChapter(entry, { results, speaker, history, openLine, refresh }) 
     }
   }
   details.addEventListener('toggle', load);
-  return { item, details, meta, sourceHash: entry.record.sourceHash };
+  return { item, meta, sourceHash: entry.record.sourceHash };
 }
 
 export function renderReadRecap(results, { catalog, speaker, history, openLine }) {
-  results.classList.add('recapResults');
   const empty = make('div', 'recapEmpty');
   empty.append(
     make('strong', '', '暂无已读内容'),
@@ -150,12 +144,6 @@ export function renderReadRecap(results, { catalog, speaker, history, openLine }
         : '这份资料没有可用的发言标签，暂时无法整理已读回顾。',
     ),
   );
-  const summary = make('p', 'speakerStatus recapSummary');
-  const hint = make(
-    'p',
-    'hint recapHint',
-    '这里只显示当前版本中仍为已读的篇章。点角色台词会临时回到原文，返回后回到刚才的段落。',
-  );
   const list = make('ol', 'recapList');
   const chapters = new Map();
 
@@ -166,10 +154,8 @@ export function renderReadRecap(results, { catalog, speaker, history, openLine }
       ({ chapter }) => staleRevisions.get(chapter) !== chapter.sha256,
     );
     const current = new Set(entries.map(({ chapter }) => chapter));
-    let openLatest = !chapters.size;
     for (const [chapter, row] of chapters) {
       if (current.has(chapter) && row.sourceHash === chapter.sha256) continue;
-      openLatest ||= row.details.open;
       row.item.remove();
       chapters.delete(chapter);
     }
@@ -177,9 +163,7 @@ export function renderReadRecap(results, { catalog, speaker, history, openLine }
       if (!results.contains(empty)) results.replaceChildren(empty);
       return;
     }
-    if (!results.contains(list)) results.replaceChildren(summary, hint, list);
-    const count = `已读篇章 ${entries.length} 篇 · 按最近阅读时间排列`;
-    if (summary.textContent !== count) summary.textContent = count;
+    if (!results.contains(list)) results.replaceChildren(list);
     for (const [index, entry] of entries.entries()) {
       let row = chapters.get(entry.chapter);
       if (!row) {
@@ -191,8 +175,6 @@ export function renderReadRecap(results, { catalog, speaker, history, openLine }
       const at = list.children[index];
       if (at !== row.item) list.insertBefore(row.item, at ?? null);
     }
-    if (openLatest && !list.querySelector('details[open]'))
-      chapters.get(entries[0].chapter).details.open = true;
   }
   refresh();
   return refresh;

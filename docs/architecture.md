@@ -24,7 +24,7 @@ Python 工具将 `data/raw/` 中经过校验的发布包转换到 `data/generate
 ## 已读回顾
 
 - `src/features/operators/read-recap.js` 只读取 `history.get(chapterId)` 中状态为 `read`、`sourceHash` 与当前篇章 `sha256` 一致、`eventId` 也匹配的记录，并在返回任何篇章元数据前完成过滤。排序取 `updatedAt ?? statusAt` 的倒序，与个人最近阅读记录一致，不依赖目录或活动开放顺序。
-- `buildRecapExcerpts` 取发言前后各两段正文作为上下文，合并同篇中重叠或相邻的节选。`read-recap-view.js` 按需加载正文，再核对篇章 ID、源哈希和已读状态。正文版本与目录不符时，当前目录下的回顾会移除整项并重算篇数。历史刷新时复用仍有效的篇章节点，保留展开状态和焦点。
+- `buildRecapExcerpts` 取发言前后各两段正文作为上下文，合并同篇中重叠或相邻的节选。`read-recap-view.js` 按需加载正文，再核对篇章 ID、源哈希和已读状态。正文版本与目录不符时，回顾会移除整项。历史刷新时复用仍有效的篇章节点，保留展开状态和焦点。
 - 正文中的发言人和人名链接都打开「已读回顾」。独立干员页的 `#干员ID/recap` 路由通过 `site-history.js` 共用该页的阅读历史。秘录阅读器按需加载普通剧情历史，秘录本身不记录进度。
 - `openRecapEntry` 将查阅目标作为带有 `recapReturn` 标记的临时浏览器条目打开。「返回原段落」调用浏览器返回。筛选中的选中行、显示模式、搜索词、发言人和滚动位置保存在原条目的 `filteredView` 中，与正式续读锚点分开。只有篇章、地址片段和源哈希仍匹配时才恢复筛选。
 

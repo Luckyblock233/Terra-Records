@@ -167,9 +167,34 @@ async function readStoredHistory() {
   );
 }
 
+async function expandFirstChapter(target) {
+  const first = target.locator('#operatorRecap .recapChapter summary').first();
+  await first.waitFor();
+  assert.equal(await target.locator('.recapChapter[open], .recapLine').count(), 0);
+  await first.click();
+}
+
+async function checkScrollableRecap(target) {
+  await target.waitForSelector('#operatorRecap .recapChapter[open] .recapLine');
+  const body = target.locator('.recapChapter[open] .recapBody');
+  const scrolls = await body.evaluate((el) => {
+    const title = el.parentElement.querySelector('summary');
+    const top = title.getBoundingClientRect().top;
+    el.scrollTop = el.scrollHeight;
+    return (
+      /^(auto|scroll)$/.test(getComputedStyle(el).overflowY) &&
+      el.clientHeight < window.innerHeight &&
+      el.scrollTop > 0 &&
+      title.getBoundingClientRect().top === top
+    );
+  });
+  assert.ok(scrolls, 'Long excerpts should scroll inside the chapter with its title in place');
+}
+
 async function openRecapFromCurrentLine(index = 11) {
   await page.locator(`#line-${index} button.speakerName`).click();
   await page.waitForSelector('#operatorDialog[open]');
+  await expandFirstChapter(page);
   await page.waitForSelector('#operatorRecap .recapChapter[open] .recapLine');
   assert.equal(await page.locator('#operatorSectionTitle').innerText(), '已读回顾');
   assert.ok(await page.locator('#operatorRecap').isVisible());
@@ -227,14 +252,16 @@ async function checkStaleChapter(id, expectedIds) {
     await route.fulfill({ json: data });
   });
   await stale.goto(new URL(`operators/#${ids.operator}/recap`, base).href);
+  await expandFirstChapter(stale);
+  await stale.locator(`.recapChapter[data-chapter-id="${id}"]`).waitFor({ state: 'detached' });
   if (expectedIds.length) {
+    await expandFirstChapter(stale);
     await stale
-      .locator('.recapSummary')
-      .filter({ hasText: `已读篇章 ${expectedIds.length} 篇` })
+      .locator(`.recapChapter[data-chapter-id="${expectedIds[0]}"][open] .recapLine`)
+      .first()
       .waitFor();
   } else {
     await stale.locator('#operatorRecap .recapEmpty').filter({ hasText: '暂无已读内容' }).waitFor();
-    assert.equal(await stale.locator('.recapSummary').count(), 0);
   }
   assert.deepEqual(await readingIds(stale), expectedIds);
   assert.ok(!(await stale.locator('#operatorRecap').innerText()).includes(chapter(id).title));
@@ -258,7 +285,7 @@ try {
   // Clicking a speaker name opens the recap by default. Only valid read chapters appear.
   await openRecapFromCurrentLine();
   assert.deepEqual(await readingIds(), [ids.readRecent, ids.readOlder]);
-  assert.match(await readingText(), /已读篇章 2 篇/);
+  assert.equal(await page.locator('#operatorRecap > .recapList:only-child').count(), 1);
   for (const title of ['万箭所指', '雨落无声']) assert.ok((await readingText()).includes(title));
   for (const hidden of ['IS-2', titles.unread, 'IS-4', titles.reading, 'IS-5', titles.changed])
     assert.equal((await readingText()).includes(hidden), false, `recap leaked ${hidden}`);
@@ -294,6 +321,12 @@ try {
   assert.match(await page.locator('.recapChapter[open] .recapChapterMeta').innerText(), /最近阅读/);
   assert.match(await page.locator('.recapChapter[open] .recapChapterMeta').innerText(), /叙拉古人/);
   assert.equal(await page.locator('.recapChapter[open] .recapLine').count(), expectedQuotes.length);
+  assert.doesNotMatch(await readingText(), /\d+\s*条发言|\d+\s*处上下文节选|回到原文/);
+  assert.equal(
+    await page.locator('.recapChapter[open] button.recapLine[aria-label*="回到原文"]').count(),
+    expectedQuotes.length,
+  );
+  await checkScrollableRecap(page);
 
   // Regaining window focus refreshes IndexedDB without collapsing or replacing the older excerpt.
   const older = page.locator(`.recapChapter[data-chapter-id="${ids.readOlder}"]`);
@@ -356,10 +389,15 @@ try {
 
   // The standalone operator profile routes to the same recap.
   const standalone = watch(await context.newPage());
+  await standalone.setViewportSize({ width: 390, height: 844 });
   await standalone.goto(new URL(`operators/#${ids.operator}/recap`, base).href);
-  await standalone.waitForSelector('#operatorRecap .recapChapter[open] .recapLine');
+  await expandFirstChapter(standalone);
+  await checkScrollableRecap(standalone);
   assert.deepEqual(await readingIds(standalone), [ids.readRecent, ids.readOlder]);
   assert.equal(await standalone.locator('#operatorSectionTitle').innerText(), '已读回顾');
+  await standalone.setViewportSize({ width: 1366, height: 900 });
+  const standaloneBody = standalone.locator('.recapChapter[open] .recapBody');
+  const longHeight = await standaloneBody.evaluate((el) => el.clientHeight);
 
   // Unmarking a chapter as read removes its title and dialogue from the next recap.
   await page.locator('#openReaderHistory').click();
@@ -388,11 +426,23 @@ try {
   // The already-open standalone profile updates through the shared reading-history store.
   await standalone.waitForFunction(() => document.querySelectorAll('.recapChapter').length === 1);
   assert.deepEqual(await readingIds(standalone), [ids.readOlder]);
+  await expandFirstChapter(standalone);
+  await standaloneBody.locator('.recapLine').waitFor();
+  assert.ok(
+    await standaloneBody.evaluate(
+      (el, cap) => el.clientHeight < cap && el.clientHeight === el.scrollHeight,
+      longHeight,
+    ),
+    'Short excerpts should fit their content without filling the height limit',
+  );
   await standalone.goto(new URL('operators/#char_003_kalts/recap', base).href);
   await standalone.waitForFunction(() =>
     document.querySelector('#operatorRecap')?.textContent.includes('暂无已读内容'),
   );
   assert.equal(await standalone.locator('.recapChapter').count(), 0);
+  await standalone.goto(new URL(`operators/#${ids.operator}/recap`, base).href);
+  await standalone.locator('.recapChapter').waitFor();
+  assert.equal(await standalone.locator('.recapChapter[open]').count(), 0);
   await standalone.close();
   await checkStaleChapter(ids.readOlder, []);
 
@@ -416,7 +466,7 @@ try {
 
   assert.deepEqual(errors, []);
   console.log(
-    'PASS  Read recap filtering, order, context, focus, return, stale and unread removal, records and aliases',
+    'PASS  Read recap filtering, order, context, collapse, scrolling, focus, return, stale and unread removal, records and aliases',
   );
 } finally {
   await browser.close();
