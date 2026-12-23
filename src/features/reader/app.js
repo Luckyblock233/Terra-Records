@@ -63,6 +63,7 @@ let searchReturn;
 let readerReturn;
 let resumePosition = null;
 let readingHistory;
+let historyPromise;
 let temporary = false;
 let warned = false;
 let visitId;
@@ -97,6 +98,9 @@ function toast(s) {
   $('toast').style.display = 'block';
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => ($('toast').style.display = 'none'), 3000);
+}
+function openCharacter(target, trigger) {
+  operatorLibrary.show({ ...target, kind: 'recap' }, trigger);
 }
 function renderContent() {
   if (!current) return;
@@ -153,9 +157,9 @@ function renderContent() {
       keyword: highlightQuery,
       playerName,
       openSpeaker: (label) =>
-        operatorLibrary.show({ speaker: l.speaker, line: l, chapter: current }, label),
+        openCharacter({ speaker: l.speaker, line: l, chapter: current }, label),
       findMentions,
-      openMention: operatorLibrary.show,
+      openMention: openCharacter,
       openReference: recordRequest
         ? undefined
         : () => {
@@ -322,6 +326,7 @@ async function navigate(
     restored = false,
     changed = false,
     fromRecap = false,
+    filteredView,
     anchorIndex,
     anchorOffset,
     preserveLocation = false,
@@ -353,9 +358,9 @@ async function navigate(
     temporary = lookup;
     activity.reset();
     $('backToSearch').hidden = !fromSearch;
-    updateReadingContext();
     if (!recordRequest && !preserveLocation && !fromSearch && !fromRecap && !restored)
       history.replaceState(null, '');
+    updateReadingContext();
     if (!recordRequest) $('mode').value = 'read';
     selected = null;
     selectedByScroll = false;
@@ -371,7 +376,16 @@ async function navigate(
     $('find').value = '';
     renderChapterContext(c.meta);
     renderChapterNotes(c);
-    if (Number.isInteger(index) && index >= 0 && index < c.lines.length)
+    if (filteredView) {
+      // Filtered selections belong to this browser entry, separate from the prose anchor.
+      resumePosition = { chapterId: id, index, anchorIndex, anchorOffset };
+      $('mode').value = filteredView.mode;
+      $('speaker').value = filteredView.speaker;
+      $('find').value = filteredView.find;
+      selected = c.lines[filteredView.index] ?? null;
+      selectedByScroll = filteredView.fromScroll;
+      renderContent();
+    } else if (Number.isInteger(index) && index >= 0 && index < c.lines.length)
       jump(index, { preserveLocation, fromScroll });
     else {
       renderContent();
@@ -379,25 +393,27 @@ async function navigate(
       if (!recordRequest && !preserveLocation)
         history.replaceState(null, '', location.pathname + '#' + id);
     }
-    if (Number.isInteger(anchorIndex) && document.fonts?.status === 'loading') {
+    if ((filteredView || Number.isInteger(anchorIndex)) && document.fonts?.status === 'loading') {
       await document.fonts.ready;
       if (version !== request) return;
     }
-    readingProgress.restore(anchorIndex, anchorOffset);
-    if (anchorIndex !== undefined) scenePreview.refresh();
+    if (filteredView) readingMain.scrollTop = filteredView.scrollTop;
+    else readingProgress.restore(anchorIndex, anchorOffset);
+    if (filteredView || anchorIndex !== undefined) scenePreview.refresh();
     loadingChapter = false;
     const updated = changed || readingHistory?.status(id) === 'changed';
     if (updated && !temporary) toast('本篇剧情已更新，原阅读位置可能发生变化。');
     readingProgress.flush({ force: !updated && !restored && !preserveLocation });
     if (!preserveLocation && !recordRequest && !isProse()) {
-      resumePosition.index = selected?.index ?? null;
+      if (!filteredView) resumePosition.index = selected?.index ?? null;
       saveBrowserPosition();
     }
   } catch (e) {
     if (version !== request) return;
     loadingChapter = false;
     const message = '读取章节失败：' + e.message;
-    if (fromSearch && history.state?.searchResult) history.back();
+    if ((fromSearch && history.state?.searchResult) || (fromRecap && history.state?.recapReturn))
+      history.back();
     else recoverReaderAddress(message);
     toast(message);
   } finally {
@@ -555,6 +571,16 @@ function saveBrowserPosition() {
         entryHash: location.hash,
         fromScroll: selectedByScroll && selected?.index === resumePosition.index,
         sourceHash: current.meta.sha256,
+        ...(!isProse() && {
+          filteredView: {
+            mode: $('mode').value,
+            speaker: $('speaker').value,
+            find: $('find').value,
+            index: selected?.index ?? null,
+            fromScroll: selectedByScroll,
+            scrollTop: readingMain.scrollTop,
+          },
+        }),
       },
     },
     '',
@@ -643,6 +669,21 @@ function openRecapEntry(id, index) {
   pushReaderLocation(`#${id}/${index}`, { recapReturn: true });
   navigate(id, index, { temporary: true, fromRecap: true });
 }
+// Record readers can look up ordinary chapters, but never get a progress writer.
+function loadReaderHistory() {
+  historyPromise ??= openHistory(
+    catalog.snapshot,
+    catalog.chapters.map((chapter) => ({
+      ...chapter,
+      eventName: eventsById.get(chapter.eventId)?.name,
+    })),
+    new Set(recordOwners.keys()),
+  ).catch((error) => {
+    historyPromise = null;
+    throw error;
+  });
+  return historyPromise;
+}
 const operatorLibrary = initOperatorLibrary(
   () => catalog,
   (id, index, trigger) => {
@@ -656,7 +697,7 @@ const operatorLibrary = initOperatorLibrary(
     openImage,
     readRecord: recordReader?.open,
     recordLinkTarget: recordRequest ? '_blank' : undefined,
-    loadHistory: async () => readingHistory,
+    loadHistory: loadReaderHistory,
     openRecapLine: openRecapEntry,
   },
 );
@@ -807,14 +848,7 @@ async function loadReader() {
     return;
   }
   const readerChapters = catalog.chapters.filter((chapter) => !recordOwners.has(chapter.id));
-  readingHistory = await openHistory(
-    catalog.snapshot,
-    readerChapters.map((chapter) => ({
-      ...chapter,
-      eventName: eventsById.get(chapter.eventId)?.name,
-    })),
-    new Set(recordOwners.keys()),
-  );
+  readingHistory = await loadReaderHistory();
   chapterCatalog.setData(catalog);
   initHistoryDialog({
     store: readingHistory,

@@ -1,6 +1,10 @@
 import { readChapter } from '../../lib/static-data.js';
 import { createIcon, decorateControl, decorateDisclosure, make } from '../../lib/ui-controls.js';
-import { selectReadRecap, buildRecapExcerpts } from './read-recap.js';
+import { buildRecapExcerpts, currentReadRecord, selectReadRecap } from './read-recap.js';
+
+// A deployment can replace a chapter while this page still has the previous catalog.
+// Keep that revision out of subsequent recaps until the catalog is refreshed.
+const staleRevisions = new WeakMap();
 
 const readTime = new Intl.DateTimeFormat('zh-CN', {
   year: 'numeric',
@@ -20,7 +24,7 @@ function recapLine(chapterId, line, openLine) {
   const button = make('button', 'recapLine');
   button.type = 'button';
   button.dataset.lineIndex = String(line.index);
-  button.setAttribute('aria-label', `回到原文：第 ${line.index} 段，${line.speaker}`);
+  button.setAttribute('aria-label', `${line.speaker}：${line.text}，回到原文第 ${line.index} 段`);
   const head = make('span', 'recapLineHead');
   head.append(
     make('span', 'recapSpeaker', line.speaker),
@@ -41,32 +45,31 @@ function recapContext(line) {
   return row;
 }
 
-function renderChapter(entry, { results, catalog, speaker, history, openLine }) {
+function chapterMeta(entry) {
+  const when = formatReadTime(entry.readAt);
+  return [
+    entry.eventName,
+    entry.chapter.tag,
+    when && `${entry.record.updatedAt ? '最近阅读' : '标记已读'} ${when}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function renderChapter(entry, { results, speaker, history, openLine, refresh }) {
   const item = make('li', 'recapChapterItem');
   const details = make('details', 'recapChapter');
   details.dataset.chapterId = entry.chapter.id;
   const summary = make('summary', 'recapChapterTitle');
   const heading = make('span', 'recapChapterHeading');
+  const meta = make('span', 'recapChapterMeta');
   heading.append(
     make(
       'strong',
       'recapChapterName',
       [entry.chapter.code, entry.chapter.title].filter(Boolean).join(' · '),
     ),
-  );
-  const when = formatReadTime(entry.readAt);
-  heading.append(
-    make(
-      'span',
-      'recapChapterMeta',
-      [
-        entry.eventName,
-        entry.chapter.tag,
-        when && `${entry.record.updatedAt ? '最近阅读' : '标记已读'} ${when}`,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    ),
+    meta,
   );
   summary.append(heading);
   decorateDisclosure(summary);
@@ -87,15 +90,14 @@ function renderChapter(entry, { results, catalog, speaker, history, openLine }) 
     try {
       const document = await readChapter(entry.chapter.id);
       if (!results.contains(item)) return;
-      const stillRead = selectReadRecap(catalog, history, speaker).some(
-        (candidate) => candidate.chapter.id === entry.chapter.id,
-      );
-      if (!stillRead || document.meta.sha256 !== entry.record.sourceHash) {
-        loaded = true;
-        status.textContent = '这篇的原文或已读状态已变化，不再显示回顾内容。';
-        details.classList.add('recapStale');
-        return;
+      if (
+        document.meta?.id !== entry.chapter.id ||
+        document.meta.sha256 !== entry.record.sourceHash
+      ) {
+        staleRevisions.set(entry.chapter, entry.record.sourceHash);
+        return refresh();
       }
+      if (!currentReadRecord(entry.chapter, history)) return refresh();
       const excerpts = buildRecapExcerpts(document.lines, speaker);
       if (!excerpts.length) {
         loaded = true;
@@ -131,49 +133,67 @@ function renderChapter(entry, { results, catalog, speaker, history, openLine }) 
       loading = false;
     }
   }
-  details.addEventListener('toggle', () => {
-    if (details.open) load();
-  });
-  return { item, details, load };
+  details.addEventListener('toggle', load);
+  return { item, details, meta, sourceHash: entry.record.sourceHash };
 }
 
 export function renderReadRecap(results, { catalog, speaker, history, openLine }) {
   results.classList.add('recapResults');
-  const entries = selectReadRecap(catalog, history, speaker);
-  results.replaceChildren();
-  if (!entries.length) {
-    const empty = make('div', 'recapEmpty');
-    empty.append(
-      make('strong', '', '暂无已读内容'),
-      make(
-        'p',
-        'hint',
-        speaker
-          ? '读完一篇当前版本仍有效的剧情后，这里会显示该角色的发言与上下文。'
-          : '这份资料没有可用的发言标签，暂时无法整理已读回顾。',
-      ),
-    );
-    results.append(empty);
-    return entries;
-  }
-  const summary = make(
-    'p',
-    'speakerStatus recapSummary',
-    `已读篇章 ${entries.length} 篇 · 按最近阅读时间排列`,
+  const empty = make('div', 'recapEmpty');
+  empty.append(
+    make('strong', '', '暂无已读内容'),
+    make(
+      'p',
+      'hint',
+      speaker
+        ? '读完一篇当前版本仍有效的剧情后，这里会显示该角色的发言与上下文。'
+        : '这份资料没有可用的发言标签，暂时无法整理已读回顾。',
+    ),
   );
+  const summary = make('p', 'speakerStatus recapSummary');
   const hint = make(
     'p',
     'hint recapHint',
     '这里只显示当前版本中仍为已读的篇章。点角色台词会临时回到原文，返回后回到刚才的段落。',
   );
   const list = make('ol', 'recapList');
-  const chapters = entries.map((entry) =>
-    renderChapter(entry, { results, catalog, speaker, history, openLine }),
-  );
-  for (const chapter of chapters) list.append(chapter.item);
-  results.append(summary, hint, list);
-  // Open the most recently read chapter so the recap is immediately useful.
-  chapters[0].details.open = true;
-  void chapters[0].load();
-  return entries;
+  const chapters = new Map();
+
+  // Focus and cross-tab notifications can arrive without any relevant change.
+  // Reuse the details nodes, including their current focus, excerpts and pending loads.
+  function refresh() {
+    const entries = selectReadRecap(catalog, history, speaker).filter(
+      ({ chapter }) => staleRevisions.get(chapter) !== chapter.sha256,
+    );
+    const current = new Set(entries.map(({ chapter }) => chapter));
+    let openLatest = !chapters.size;
+    for (const [chapter, row] of chapters) {
+      if (current.has(chapter) && row.sourceHash === chapter.sha256) continue;
+      openLatest ||= row.details.open;
+      row.item.remove();
+      chapters.delete(chapter);
+    }
+    if (!entries.length) {
+      if (!results.contains(empty)) results.replaceChildren(empty);
+      return;
+    }
+    if (!results.contains(list)) results.replaceChildren(summary, hint, list);
+    const count = `已读篇章 ${entries.length} 篇 · 按最近阅读时间排列`;
+    if (summary.textContent !== count) summary.textContent = count;
+    for (const [index, entry] of entries.entries()) {
+      let row = chapters.get(entry.chapter);
+      if (!row) {
+        row = renderChapter(entry, { results, speaker, history, openLine, refresh });
+        chapters.set(entry.chapter, row);
+      }
+      const meta = chapterMeta(entry);
+      if (row.meta.textContent !== meta) row.meta.textContent = meta;
+      const at = list.children[index];
+      if (at !== row.item) list.insertBefore(row.item, at ?? null);
+    }
+    if (openLatest && !list.querySelector('details[open]'))
+      chapters.get(entries[0].chapter).details.open = true;
+  }
+  refresh();
+  return refresh;
 }

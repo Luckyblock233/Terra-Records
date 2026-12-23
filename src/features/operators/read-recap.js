@@ -2,8 +2,14 @@ import { isReadingText, storyLineText } from '../reader/story-prose.js';
 
 export const RECAP_CONTEXT_RADIUS = 2;
 
-function readAt(record) {
-  return record.updatedAt ?? record.statusAt ?? '';
+export function currentReadRecord(chapter, history) {
+  const record = history?.get?.(chapter.id);
+  if (
+    record?.status === 'read' &&
+    record.sourceHash === chapter.sha256 &&
+    record.eventId === chapter.eventId
+  )
+    return record;
 }
 
 // Filter before returning any chapter metadata to the view. A recap must never leak
@@ -14,19 +20,13 @@ export function selectReadRecap(catalog, history, speaker) {
   const entries = [];
   for (const chapter of catalog.chapters ?? []) {
     if (!chapter.speakers?.includes(speaker)) continue;
-    const record = history?.get?.(chapter.id);
-    if (
-      !record ||
-      record.status !== 'read' ||
-      record.sourceHash !== chapter.sha256 ||
-      record.eventId !== chapter.eventId
-    )
-      continue;
+    const record = currentReadRecord(chapter, history);
+    if (!record) continue;
     entries.push({
       chapter,
       record,
       eventName: eventNames.get(chapter.eventId) ?? '',
-      readAt: readAt(record),
+      readAt: record.updatedAt ?? record.statusAt ?? '',
     });
   }
   return entries.sort(

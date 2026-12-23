@@ -30,6 +30,10 @@ const titles = {
 };
 const event = catalog.events.find(({ id }) => id === 'act21side');
 const chapter = (id) => catalog.chapters.find((entry) => entry.id === id);
+const chapterData = async (id) =>
+  JSON.parse(
+    await readFile(new URL(`../../public/data/chapters/${id}.json`, import.meta.url), 'utf8'),
+  );
 
 function record(id, { status, updatedAt, index = null, percent, sourceHash }) {
   const entry = chapter(id);
@@ -58,7 +62,7 @@ const records = [
     index: 31,
     percent: 100,
   }),
-  record(ids.unread, { status: 'unread', updatedAt: null }),
+  record(ids.unread, { status: 'unread', updatedAt: null, percent: 0 }),
   record(ids.readRecent, {
     status: 'read',
     updatedAt: '2026-12-21T12:00:00.000Z',
@@ -142,14 +146,16 @@ async function readStoredHistory() {
         request.onerror = () => reject(request.error);
         request.onsuccess = () => {
           const db = request.result;
-          const get = db.transaction('chapters', 'readonly').objectStore('chapters').getAll();
+          // Queue behind any in-flight focus refresh, including its readonly transaction.
+          const get = db.transaction('chapters', 'readwrite').objectStore('chapters').getAll();
           get.onsuccess = () => {
             db.close();
             resolve(
-              get.result.map(({ chapterId, status, updatedAt, anchorIndex, percent }) => ({
+              get.result.map(({ chapterId, status, updatedAt, index, anchorIndex, percent }) => ({
                 chapterId,
                 status,
                 updatedAt,
+                index,
                 anchorIndex,
                 percent,
               })),
@@ -161,8 +167,8 @@ async function readStoredHistory() {
   );
 }
 
-async function openRecapFromCurrentLine() {
-  await page.locator('#line-11 button.speakerName').click();
+async function openRecapFromCurrentLine(index = 11) {
+  await page.locator(`#line-${index} button.speakerName`).click();
   await page.waitForSelector('#operatorDialog[open]');
   await page.waitForSelector('#operatorRecap .recapChapter[open] .recapLine');
   assert.equal(await page.locator('#operatorSectionTitle').innerText(), '已读回顾');
@@ -199,11 +205,41 @@ async function closeOperatorDialog() {
   await page.waitForSelector('#operatorDialog', { state: 'hidden' });
 }
 
-const readingIds = async () =>
-  page
+const readingIds = async (target = page) =>
+  target
     .locator('.recapChapter')
     .evaluateAll((entries) => entries.map((entry) => entry.dataset.chapterId));
 const readingText = () => page.locator('#operatorRecap').innerText();
+const readerState = () =>
+  page.evaluate(() => ({
+    url: location.href,
+    selected: document.querySelector('#content .selected')?.id,
+    scroll: document.querySelector('#readerView main').scrollTop,
+    speaker: document.querySelector('#speaker').value,
+  }));
+
+async function checkStaleChapter(id, expectedIds) {
+  const stale = watch(await context.newPage());
+  // The catalog and saved hash agree, but a newer chapter file has already been deployed.
+  await stale.route(`**/data/chapters/${id}.json`, async (route) => {
+    const data = await chapterData(id);
+    data.meta.sha256 = 'f'.repeat(64);
+    await route.fulfill({ json: data });
+  });
+  await stale.goto(new URL(`operators/#${ids.operator}/recap`, base).href);
+  if (expectedIds.length) {
+    await stale
+      .locator('.recapSummary')
+      .filter({ hasText: `已读篇章 ${expectedIds.length} 篇` })
+      .waitFor();
+  } else {
+    await stale.locator('#operatorRecap .recapEmpty').filter({ hasText: '暂无已读内容' }).waitFor();
+    assert.equal(await stale.locator('.recapSummary').count(), 0);
+  }
+  assert.deepEqual(await readingIds(stale), expectedIds);
+  assert.ok(!(await stale.locator('#operatorRecap').innerText()).includes(chapter(id).title));
+  await stale.close();
+}
 
 try {
   await seedHistory();
@@ -215,11 +251,7 @@ try {
   );
   await page.waitForSelector('#line-11.selected');
   await page.waitForTimeout(500);
-  const original = await page.evaluate(() => ({
-    url: location.href,
-    selected: document.querySelector('#content .selected')?.id,
-    scroll: document.querySelector('#readerView main').scrollTop,
-  }));
+  const original = await readerState();
   assert.equal(original.selected, 'line-11');
   const historyBefore = await readStoredHistory();
 
@@ -242,14 +274,7 @@ try {
     ids.readRecent,
   );
 
-  const recentDocument = expandChapter(
-    JSON.parse(
-      await readFile(
-        new URL(`../../public/data/chapters/${ids.readRecent}.json`, import.meta.url),
-        'utf8',
-      ),
-    ),
-  );
+  const recentDocument = expandChapter(await chapterData(ids.readRecent));
   const expectedExcerpts = buildRecapExcerpts(recentDocument.lines, '能天使');
   const expectedQuotes = expectedExcerpts.flatMap(({ lines }) =>
     lines.filter(({ focus }) => focus).map(({ text }) => text),
@@ -269,6 +294,15 @@ try {
   assert.match(await page.locator('.recapChapter[open] .recapChapterMeta').innerText(), /最近阅读/);
   assert.match(await page.locator('.recapChapter[open] .recapChapterMeta').innerText(), /叙拉古人/);
   assert.equal(await page.locator('.recapChapter[open] .recapLine').count(), expectedQuotes.length);
+
+  // Regaining window focus refreshes IndexedDB without collapsing or replacing the older excerpt.
+  const older = page.locator(`.recapChapter[data-chapter-id="${ids.readOlder}"]`);
+  await older.locator('summary').click();
+  await older.locator('.recapLine').focus();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  assert.deepEqual(await readStoredHistory(), historyBefore);
+  assert.equal(await older.locator('.recapLine:focus').count(), 1);
+  assert.equal(await page.locator('.recapChapter[open]').count(), 2);
 
   // Closing the recap returns to the current paragraph and its existing progress.
   await closeOperatorDialog();
@@ -296,25 +330,35 @@ try {
   await page.waitForSelector('#title:text-is("苦夜惊雷")');
   await page.waitForSelector('#line-11.selected');
   await page.waitForTimeout(400);
-  assert.equal(page.url(), original.url);
-  assert.equal(
-    await page.locator('#readerView main').evaluate((main) => main.scrollTop),
-    original.scroll,
-  );
+  assert.deepEqual(await readerState(), original);
   assert.equal(await page.locator('#backToRecap').isHidden(), true);
   assert.equal(await page.locator('#adoptReadingPosition').isHidden(), true);
   assert.deepEqual(await readStoredHistory(), historyBefore);
 
-  // The standalone operator profile routes to the same recap and rejects unknown sections.
+  // A filtered selection may differ from the saved resume position.
+  await page.selectOption('#speaker', { label: '能天使' });
+  const line = page.locator('#line-50');
+  await line.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await line.click({ position: { x: 4, y: 4 } });
+  const filtered = await readerState();
+  assert.equal(filtered.selected, 'line-50');
+  assert.equal(filtered.speaker, '能天使');
+  await openRecapFromCurrentLine(50);
+  await firstRecapLine.click();
+  await page.locator('#backToRecap').click();
+  await page.waitForSelector('#title:text-is("苦夜惊雷")');
+  await page.waitForSelector('#line-50.selected');
+  assert.deepEqual(await readerState(), filtered);
+  assert.deepEqual(await readStoredHistory(), historyBefore);
+  await page.click('#clearFilters');
+
+  await checkStaleChapter(ids.readRecent, [ids.readOlder]);
+
+  // The standalone operator profile routes to the same recap.
   const standalone = watch(await context.newPage());
   await standalone.goto(new URL(`operators/#${ids.operator}/recap`, base).href);
   await standalone.waitForSelector('#operatorRecap .recapChapter[open] .recapLine');
-  assert.deepEqual(
-    await standalone
-      .locator('.recapChapter')
-      .evaluateAll((entries) => entries.map((entry) => entry.dataset.chapterId)),
-    [ids.readRecent, ids.readOlder],
-  );
+  assert.deepEqual(await readingIds(standalone), [ids.readRecent, ids.readOlder]);
   assert.equal(await standalone.locator('#operatorSectionTitle').innerText(), '已读回顾');
 
   // Unmarking a chapter as read removes its title and dialogue from the next recap.
@@ -343,22 +387,36 @@ try {
 
   // The already-open standalone profile updates through the shared reading-history store.
   await standalone.waitForFunction(() => document.querySelectorAll('.recapChapter').length === 1);
-  assert.deepEqual(
-    await standalone
-      .locator('.recapChapter')
-      .evaluateAll((entries) => entries.map((entry) => entry.dataset.chapterId)),
-    [ids.readOlder],
-  );
+  assert.deepEqual(await readingIds(standalone), [ids.readOlder]);
   await standalone.goto(new URL('operators/#char_003_kalts/recap', base).href);
   await standalone.waitForFunction(() =>
     document.querySelector('#operatorRecap')?.textContent.includes('暂无已读内容'),
   );
   assert.equal(await standalone.locator('.recapChapter').count(), 0);
   await standalone.close();
+  await checkStaleChapter(ids.readOlder, []);
+
+  // An operator record can look up ordinary stories without entering history itself.
+  const remaining = await readStoredHistory();
+  await page.goto(new URL('reader/record/#chapter=8ada6355914be8e710a88f8c&line=39', base).href);
+  await page.waitForSelector('#line-39.selected');
+  await openRecapFromCurrentLine(39);
+  assert.deepEqual(await readingIds(), [ids.readOlder]);
+  assert.deepEqual(await readStoredHistory(), remaining);
+
+  // In 15-17 the same sentence names Kal'tsit in both languages.
+  await page.goto(new URL('reader/#849cfea493e7257d6895e88f/48', base).href);
+  await page.waitForSelector('#line-48.selected');
+  for (const name of ["Kal'tsit", '凯尔希']) {
+    await page.locator('#line-48 .characterMention').filter({ hasText: name }).click();
+    await page.waitForSelector('#operatorDialog[open] #operatorSections [aria-current]');
+    assert.equal(await page.locator('#operatorSectionTitle').innerText(), '已读回顾', name);
+    await closeOperatorDialog();
+  }
 
   assert.deepEqual(errors, []);
   console.log(
-    'PASS  Read recap filtering, personal order, context, temporary return, unread removal and empty state',
+    'PASS  Read recap filtering, order, context, focus, return, stale and unread removal, records and aliases',
   );
 } finally {
   await browser.close();

@@ -155,8 +155,6 @@ export function initOperatorLibrary(
   let directoryReturn;
   let subject;
   let version = 0;
-  let recapHistory;
-  let stopRecapSubscription;
   let referenceTimer;
 
   function setOperatorTitle(name, appellation = '') {
@@ -275,17 +273,20 @@ export function initOperatorLibrary(
   };
   bindOperatorLink(back, () => openRecord(null));
 
+  function clearSubject() {
+    subject?.stopRecap?.();
+    subject = null;
+    recap.replaceChildren();
+    preview.clear();
+  }
+
   function close(restoreFocus = true) {
     if (!dialog?.open) return;
     filters.close(false);
     const previous = origin;
     origin = null;
-    subject = null;
     version++;
-    stopRecapSubscription?.();
-    stopRecapSubscription = undefined;
-    recapHistory = undefined;
-    preview.clear();
+    clearSubject();
     dialog.close();
     if (!restoreFocus) return;
     previous?.onClose?.();
@@ -403,33 +404,19 @@ export function initOperatorLibrary(
     return list;
   }
 
-  function renderRecap(history) {
-    if (!subject || subject.kind !== 'recap') return;
-    renderReadRecap(recap, {
-      catalog,
-      speaker: subject.speaker,
-      history,
-      openLine: openRecapLine,
-    });
-  }
-
-  function subscribeRecap(history) {
-    if (recapHistory === history) return;
-    stopRecapSubscription?.();
-    recapHistory = history;
-    stopRecapSubscription = history.subscribe(() => {
-      if (subject?.kind === 'recap' && (standalone || dialog?.open)) renderRecap(history);
-    });
-  }
-
   async function showRecap(ticket) {
     const loading = make('p', 'speakerStatus', '正在读取已读记录…');
     recap.replaceChildren(loading);
     try {
-      const history = await loadHistory?.();
+      const history = await loadHistory();
       if (ticket !== version || !subject) return;
-      if (history) subscribeRecap(history);
-      renderRecap(history);
+      const refresh = renderReadRecap(recap, {
+        catalog,
+        speaker: subject.speaker,
+        history,
+        openLine: openRecapLine,
+      });
+      subject.stopRecap = history.subscribe(refresh);
     } catch (error) {
       if (ticket !== version || !subject) return;
       const message = make('p', 'speakerStatus', `已读记录读取失败：${error.message}`);
@@ -457,9 +444,8 @@ export function initOperatorLibrary(
       if (link.dataset.section === kind) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
-    sections
-      .querySelector('button[data-section="speech"]')
-      ?.setAttribute('aria-pressed', String(showSpeech));
+    for (const button of sections.querySelectorAll('button[data-section]'))
+      button.setAttribute('aria-pressed', String(button.dataset.section === kind));
     status.textContent = '';
     body.hidden = showSpeech || showRecapSection;
     speech.hidden = !showSpeech;
@@ -467,8 +453,7 @@ export function initOperatorLibrary(
     if (showSpeech) {
       if (!speech.hasChildNodes()) renderSpeakerResults(speech, catalog, subject.speaker, openLine);
     } else if (showRecapSection) {
-      recap.replaceChildren();
-      void showRecap(ticket);
+      if (!subject.stopRecap) void showRecap(ticket);
     } else if (kind === 'records') {
       body.replaceChildren(renderRecords(subject.operator));
     } else {
@@ -499,8 +484,7 @@ export function initOperatorLibrary(
       };
     }
     if (onClose && origin) origin.onClose = onClose;
-    subject = null;
-    preview.clear();
+    clearSubject();
     setOperatorTitle(speaker || '干员资料');
     identityKind.hidden = isDirectory;
     identityKind.textContent = speaker ? '发言标签' : '干员记录';
@@ -516,7 +500,6 @@ export function initOperatorLibrary(
     sections.replaceChildren();
     sections.hidden = true;
     body.replaceChildren();
-    recap.replaceChildren();
     recap.hidden = true;
     speech.replaceChildren();
     speech.hidden = true;
@@ -587,10 +570,7 @@ export function initOperatorLibrary(
     sections.hidden = !links.length;
     const referenceKind = operatorSectionForReference(reference);
     const requestedKind = referenceKind ?? (kind === 'speech' && !label ? null : kind);
-    const defaultKind =
-      speaker && links.some((link) => link.dataset.section === 'recap')
-        ? 'recap'
-        : (links[0]?.dataset.section ?? (label ? 'speech' : 'archive'));
+    const defaultKind = links[0]?.dataset.section ?? (label ? 'speech' : 'archive');
     showSection(requestedKind ?? defaultKind, referenceKind ? reference : null);
     if (entry) {
       const opening = subject;

@@ -793,6 +793,7 @@ try {
   await pageAt('reader/#2bb7ec7bc69958d273c09237/88');
   await page.waitForSelector('html:not([data-startup]) #line-88 button.speakerName');
   await page.locator('#line-88 button.speakerName').first().click();
+  await page.locator('#operatorSections [data-section="archive"]').click();
   await page.waitForSelector('#operatorDialog[open] .operatorEntry[data-reference-kind="archive"]');
   await page
     .locator(
@@ -819,6 +820,7 @@ try {
   // The record reader has no collection dialog, including in the nested operator view.
   await pageAt('reader/record/#chapter=8ada6355914be8e710a88f8c&line=39');
   await page.locator('#line-39 button.speakerName').click();
+  await page.locator('#operatorSections [data-section="archive"]').click();
   await page.waitForSelector('#operatorDialog[open] .operatorEntry');
   assert.equal(await page.locator('[data-open-references], .referenceCaptureButton').count(), 0);
   assert.deepEqual(errors, []);
