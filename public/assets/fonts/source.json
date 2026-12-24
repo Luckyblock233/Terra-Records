@@ -1,4 +1,11 @@
 {
+  "TerraSansCN.woff2": {
+    "name": "思源黑体",
+    "version": "2.005",
+    "source": "https://github.com/adobe-fonts/source-han-sans/blob/release/Variable/TTF/Subset/SourceHanSansCN-VF.ttf",
+    "license": "OFL-SourceHanSans.txt",
+    "sha256": "abd869c0c7c9808a0ead524417b66cbedbdd4ec2a17ac09b049b75d575489b84"
+  },
   "NotoSerifSC.woff2": {
     "name": "Noto Serif SC",
     "version": "2.003",

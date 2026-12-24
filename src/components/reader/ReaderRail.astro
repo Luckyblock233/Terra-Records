@@ -198,16 +198,14 @@ const CurrentEntry = record ? 'div' : 'button';
           <span>专注模式</span>
         </button>
       </div>
-      <div class="readingControls">
-        <label for="playerName">玩家姓名</label>
-        <input id="playerName" type="text" maxlength="16" autocomplete="off" spellcheck="false" />
-      </div>
     </section>
     <section class="railSection" aria-labelledby="readerTypeTitle">
       <h2 id="readerTypeTitle" class="railSectionLabel">
-        文字排版
+        姓名与排版
       </h2>
       <div class="readingControls" role="group" aria-label="阅读设置">
+        <label for="playerName">玩家姓名</label>
+        <input id="playerName" type="text" maxlength="16" autocomplete="off" spellcheck="false" />
         <label for="readingFont">字体</label>
         <select id="readingFont" aria-label="正文字体">
           <option value="noto" selected>
@@ -433,7 +431,6 @@ const CurrentEntry = record ? 'div' : 'button';
   }
   .railDisplayControls {
     display: flex;
-    margin-block-end: var(--row-gap);
     border: 1px solid var(--border);
     border-radius: var(--control-radius);
     background: var(--field);
@@ -564,7 +561,7 @@ const CurrentEntry = record ? 'div' : 'button';
       inset-inline-end: max(8px, env(safe-area-inset-right));
       width: min(410px, calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
       max-height: min(
-        84dvh,
+        60dvh,
         calc(100dvh - var(--reader-bottom-inset) - env(safe-area-inset-top) - 16px)
       );
       scroll-padding-block-start: 64px;

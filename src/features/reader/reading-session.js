@@ -461,7 +461,7 @@ export function initReadingSession({
   const siteMobileHome = document.getElementById('readerSiteMobileHome');
   const siteToggle = document.getElementById('readerSiteToggle');
   const siteNav = document.getElementById('readerSiteNav');
-  const firstSiteLink = document.getElementById('readerSiteSearch');
+  const firstSiteLink = siteNav.querySelector('a');
   const movableControls = [
     catalog ?? document.getElementById('recordReaderBack'),
     document.getElementById('readerPaging'),
@@ -548,7 +548,7 @@ export function initReadingSession({
     if (!siteHome.contains(event.relatedTarget)) closeSiteNav();
   });
   siteNav.addEventListener('click', (event) => {
-    if (!event.target.closest('a, [data-open-history]')) return;
+    if (!event.target.closest('a')) return;
     if (narrow.matches) setRailCollapsed(true);
     else closeSiteNav();
   });

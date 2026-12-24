@@ -21,13 +21,14 @@
   --popover-shadow: 0 12px 36px #00000024, 0 2px 8px #00000012;
   --switch-off: #65705c;
   --system-sans: 'Source Han Sans SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-  --ui-font: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --ui-font: 'Terra Sans CN', 'Source Han Sans CN', 'PingFang SC', var(--system-sans);
+  --reading-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
   --display-font: var(--ui-font);
   --mono-font: var(--ui-font);
   --text-sm: 0.875rem;
   --text-body: 1rem;
   --text-heading: 1.5rem;
-  --reading-font: var(--ui-font);
+  --reading-font: var(--reading-serif);
   --reading-size: 18px;
   --surface: #22251d;
   --field: #131510;
@@ -66,13 +67,13 @@
   --notice-text: #665322;
 }
 :root[data-font='smiley'] {
-  --reading-font: 'Smiley Sans Oblique', var(--ui-font);
+  --reading-font: 'Smiley Sans Oblique', var(--reading-serif);
 }
 :root[data-font='huiwen'] {
-  --reading-font: 'Huiwen Mincho', var(--ui-font);
+  --reading-font: 'Huiwen Mincho', var(--reading-serif);
 }
 :root[data-font='xiangcui'] {
-  --reading-font: 'Xiangcui Dazijiti W40', var(--ui-font);
+  --reading-font: 'Xiangcui Dazijiti W40', var(--reading-serif);
 }
 :root[data-font='sans'] {
   --reading-font: var(--system-sans);
