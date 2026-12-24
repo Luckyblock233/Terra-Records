@@ -128,7 +128,7 @@ for (const html of [pages.reader, pages.record]) {
     [...html.matchAll(/<h2\b[^>]*\bclass="railSectionLabel"[^>]*>\s*([^<]+?)\s*<\/h2>/g)].map(
       ([, heading]) => heading,
     ),
-    ['当前阅读', '筛选与原文', '显示', '姓名与排版'],
+    ['当前阅读', '筛选与原文', '显示', '阅读偏好'],
   );
   assert.match(html, /<button\b[^>]*id="readerSiteToggle"[^>]*aria-controls="readerSiteNav"/);
   const readerSiteNav =
@@ -228,7 +228,8 @@ for (const id of ['storySceneToggle', 'readerThemeToggle', 'readerRailFocus']) {
   assert.match(displayControls, new RegExp(`id="${id}"`));
 }
 const readingControls =
-  readerRail.match(/<div\b[^>]*\baria-label="阅读设置"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
+  readerRail.match(/<div\b[^>]*\baria-labelledby="readerTypeTitle"[^>]*>([\s\S]*?)<\/div>/)?.[1] ??
+  '';
 assert.doesNotMatch(readerRail, /<h2\b[^>]*>\s*(?:显示与阅读|阅读显示|阅读设置)\s*<\/h2>/);
 for (const id of ['readingFont', 'lineSpacing', 'compactToggle']) {
   assert.match(readingControls, new RegExp(`id="${id}"`));
