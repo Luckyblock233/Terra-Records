@@ -131,6 +131,32 @@ const CurrentEntry = record ? 'div' : 'button';
         {!record && <ChevronRight class="uiIcon" />}
       </CurrentEntry>
     </section>
+    <section class="railSection" aria-labelledby="readerDisplayTitle">
+      <h2 id="readerDisplayTitle" class="railSectionLabel">
+        显示
+      </h2>
+      <div class="railDisplayControls" role="group" aria-labelledby="readerDisplayTitle">
+        <button
+          id="storySceneToggle"
+          type="button"
+          role="switch"
+          aria-checked="false"
+          aria-controls="storyScene"
+        >
+          <Images class="uiIcon" />
+          <span>图文模式</span>
+        </button>
+        <button id="readerThemeToggle" type="button">
+          <Sun class="uiIcon themeSun" />
+          <Moon class="uiIcon themeMoon" />
+          <span>切换主题</span>
+        </button>
+        <button id="readerRailFocus" type="button">
+          <FocusIcon />
+          <span>专注模式</span>
+        </button>
+      </div>
+    </section>
     <section id="readerFilters" class="railSection" aria-labelledby="readerFiltersTitle">
       <div class="railSectionHeading">
         <h2 id="readerFiltersTitle" class="railSectionLabel">
@@ -171,32 +197,6 @@ const CurrentEntry = record ? 'div' : 'button';
         <select id="speaker" aria-label="说话人筛选">
           <option value="">全部说话人</option>
         </select>
-      </div>
-    </section>
-    <section class="railSection" aria-labelledby="readerDisplayTitle">
-      <h2 id="readerDisplayTitle" class="railSectionLabel">
-        显示
-      </h2>
-      <div class="railDisplayControls" role="group" aria-labelledby="readerDisplayTitle">
-        <button
-          id="storySceneToggle"
-          type="button"
-          role="switch"
-          aria-checked="false"
-          aria-controls="storyScene"
-        >
-          <Images class="uiIcon" />
-          <span>图文模式</span>
-        </button>
-        <button id="readerThemeToggle" type="button">
-          <Sun class="uiIcon themeSun" />
-          <Moon class="uiIcon themeMoon" />
-          <span>切换主题</span>
-        </button>
-        <button id="readerRailFocus" type="button">
-          <FocusIcon />
-          <span>专注模式</span>
-        </button>
       </div>
     </section>
     <section class="railSection" aria-labelledby="readerTypeTitle">

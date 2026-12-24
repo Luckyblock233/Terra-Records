@@ -128,7 +128,7 @@ for (const html of [pages.reader, pages.record]) {
     [...html.matchAll(/<h2\b[^>]*\bclass="railSectionLabel"[^>]*>\s*([^<]+?)\s*<\/h2>/g)].map(
       ([, heading]) => heading,
     ),
-    ['当前阅读', '筛选与原文', '显示', '阅读偏好'],
+    ['当前阅读', '显示', '筛选与原文', '阅读偏好'],
   );
   assert.match(html, /<button\b[^>]*id="readerSiteToggle"[^>]*aria-controls="readerSiteNav"/);
   const readerSiteNav =
