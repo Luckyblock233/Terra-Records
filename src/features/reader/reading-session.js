@@ -524,7 +524,6 @@ export function initReadingSession({
     setRailCollapsed(true);
     railToggle.focus({ preventScroll: true });
   }
-  document.getElementById('readerRailClose').onclick = closeMobileTools;
   railToggle.onclick = () => {
     const collapsed = !railTools.hidden;
     if (narrow.matches) {
@@ -574,6 +573,21 @@ export function initReadingSession({
     }
     anchor = null;
   });
+  // A tap that closes the tools should not also select a line or open a character.
+  let dismissingFromText = false;
+  main.addEventListener('pointerdown', () => {
+    dismissingFromText = narrow.matches && !railTools.hidden;
+  });
+  main.addEventListener(
+    'click',
+    (event) => {
+      if (!dismissingFromText || !event.detail) return;
+      dismissingFromText = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    { capture: true },
+  );
   function dismissOutsideRail(event) {
     if (document.querySelector('dialog[open]')) return;
     if (!(event.target instanceof Element)) return;

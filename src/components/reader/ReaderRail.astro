@@ -14,7 +14,6 @@ import {
   Moon,
   Search,
   RotateCcw,
-  X,
 } from '@lucide/astro';
 import { sitePath } from '../../lib/routes.js';
 import { homeLabel, siteName } from '../../lib/site.js';
@@ -83,18 +82,6 @@ const CurrentEntry = record ? 'div' : 'button';
     <ReaderSiteNav record={record} />
   </div>
   <div id="readerRailTools" class="railTools" hidden>
-    <div class="railMobileHeading">
-      <h2>阅读工具</h2>
-      <button
-        id="readerRailClose"
-        class="iconButton"
-        type="button"
-        aria-label="关闭阅读工具"
-        aria-controls="readerRailTools"
-      >
-        <X class="uiIcon" />
-      </button>
-    </div>
     <div id="readerSiteMobileHome"></div>
     <section class="railSection" id="railContext" aria-labelledby="railCurrentTitle" hidden>
       <div class="railSectionHeading">
@@ -295,20 +282,17 @@ const CurrentEntry = record ? 'div' : 'button';
   .railBrand:hover {
     color: var(--accent);
   }
-  .railMasthead #readerRailToggle,
-  #readerRailClose {
+  .railMasthead #readerRailToggle {
     border: 0;
     color: var(--muted);
     background: transparent;
     margin-inline-end: -8px;
   }
-  .railMasthead #readerRailToggle:hover,
-  #readerRailClose:hover {
+  .railMasthead #readerRailToggle:hover {
     color: var(--text);
     background: var(--hover);
   }
-  .railMasthead .railToggleLabel,
-  .railMobileHeading {
+  .railMasthead .railToggleLabel {
     display: none;
   }
   #readerCatalogHome :is(#catalogToggle, #recordReaderBack) {
@@ -564,25 +548,18 @@ const CurrentEntry = record ? 'div' : 'button';
         60dvh,
         calc(100dvh - var(--reader-bottom-inset) - env(safe-area-inset-top) - 16px)
       );
-      scroll-padding-block-start: 64px;
+      scroll-padding-block-start: 84px;
       border: 1px solid var(--border);
       border-radius: var(--popover-radius);
       background: var(--surface);
       box-shadow: var(--popover-shadow);
     }
-    .railMobileHeading {
-      display: flex;
+    #readerSiteMobileHome {
       position: sticky;
       inset-block-start: 0;
       z-index: 1;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 52px;
+      padding-block: 8px;
       background: var(--surface);
-    }
-    .railMobileHeading h2 {
-      margin: 0;
-      font: 750 var(--text-body) / 1.4 var(--display-font);
     }
     .readingControls > :is(select, input) {
       font-size: var(--text-body);

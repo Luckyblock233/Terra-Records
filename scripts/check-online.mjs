@@ -123,7 +123,8 @@ for (const [scene, pattern] of [
 assert.doesNotMatch(pages.home, /id="(?:readerView|searchView)"/);
 assert.doesNotMatch(pages.reader, /id="homeView"/);
 for (const html of [pages.reader, pages.record]) {
-  assert.match(html, /id="readerRailClose"[^>]*aria-controls="readerRailTools"/);
+  assert.match(html, /id="readerRailToggle"[^>]*aria-controls="readerRailTools"/);
+  assert.doesNotMatch(html, /id="readerRailClose"|<h2\b[^>]*>\s*阅读工具\s*<\/h2>/);
   assert.deepEqual(
     [...html.matchAll(/<h2\b[^>]*\bclass="railSectionLabel"[^>]*>\s*([^<]+?)\s*<\/h2>/g)].map(
       ([, heading]) => heading,

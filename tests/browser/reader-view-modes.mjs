@@ -328,9 +328,22 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
       const tools = await page.locator('#readerRailTools').boundingBox();
       const bar = await page.locator('#mobileReaderBar').boundingBox();
       assert.ok(tools.height <= height * 0.6 + 1 && tools.y + tools.height < bar.y);
+      const links = await page.locator('#readerSiteNav a').evaluateAll((items) =>
+        items.map((link) => {
+          const { y, width } = link.getBoundingClientRect();
+          return { y, width };
+        }),
+      );
+      assert.equal(links.length, 4);
+      for (const link of links) {
+        assert.equal(link.y, links[0].y);
+        assert.ok(Math.abs(link.width - links[0].width) < 1);
+      }
       await page.locator('#compactToggle').scrollIntoViewIfNeeded();
       assert.ok(await page.locator('#readerRailTools').evaluate((panel) => panel.scrollTop > 0));
-      await activate('#readerRailClose');
+      await activate('#readerRailToggle');
+      assert.ok(await page.isHidden('#readerRailTools'));
+      assert.equal(await page.getAttribute('#readerRailToggle', 'aria-expanded'), 'false');
       await activate('#readerRailToggle');
       await page.waitForSelector('#readerSiteIndex:focus');
     }
@@ -352,7 +365,14 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
     );
     if (mobile) await activate('#readerRailToggle');
     assert.deepEqual(await displayLayout(), before);
-    if (mobile) await activate('#readerRailClose');
+    if (mobile) {
+      if (illustrated) await activate('#readerRailToggle');
+      else {
+        await page.tap('#readerView main', { position: { x: 40, y: 12 } });
+        await checkPosition(page);
+      }
+      assert.ok(await page.isHidden('#readerRailTools'));
+    }
   }
   await activate('#storySceneHide');
   assert.equal(await page.getAttribute(scene, 'aria-checked'), 'false');
