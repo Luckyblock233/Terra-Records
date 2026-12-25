@@ -217,6 +217,10 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
         .first()
         .evaluate((node) => getComputedStyle(node).fontFamily);
     assert.match(await family('#readerRail'), /^"Terra Sans CN"/);
+    assert.match(await family('#readerTypeTitle'), /^"Noto Serif SC"/);
+    assert.match(await family('#readingFont'), /^"Terra Sans CN"/);
+    assert.match(await family('#catalogToggle'), /^"Terra Sans CN"/);
+    assert.match(await family('#title'), /^"Noto Serif SC"/);
     assert.match(await family('#content .line.dialogue p'), /^"Noto Serif SC"/);
     assert.match(await family('#content .speakerName'), /^"Noto Serif SC"/);
   }

@@ -37,7 +37,7 @@
 .archiveDirectory .catalogHeader h2,
 .archiveDirectory .catalogStageHeading h3 {
   margin: 0;
-  font: 750 var(--text-heading) / 1.35 var(--display-font);
+  font: 700 var(--text-heading) / 1.35 var(--display-font);
   letter-spacing: 0.025em;
   overflow-wrap: anywhere;
 }

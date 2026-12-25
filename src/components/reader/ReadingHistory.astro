@@ -190,7 +190,7 @@ const catalog = Astro.props.reader ? null : (await readStoryCatalog()).catalog;
   }
   .historyHeading h3 {
     margin: 0;
-    font: 750 1.125rem / 1.45 var(--display-font);
+    font: 650 1.125rem / 1.45 var(--display-font);
   }
   .historyHeading time {
     margin-inline-start: auto;
@@ -200,6 +200,7 @@ const catalog = Astro.props.reader ? null : (await readStoryCatalog()).catalog;
   .historyProgress,
   footer {
     color: var(--muted);
+    font-weight: 450;
   }
   .historyEntry[data-status='read'] .historyState {
     color: var(--accent);

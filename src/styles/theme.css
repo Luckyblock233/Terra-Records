@@ -23,7 +23,7 @@
   --system-sans: 'Source Han Sans SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   --ui-font: 'Terra Sans CN', 'Source Han Sans CN', 'PingFang SC', var(--system-sans);
   --reading-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
-  --display-font: var(--ui-font);
+  --display-font: var(--reading-serif);
   --mono-font: var(--ui-font);
   --text-sm: 0.875rem;
   --text-body: 1rem;

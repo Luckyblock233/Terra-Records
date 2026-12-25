@@ -273,7 +273,7 @@ const Surface = standalone ? 'main' : 'dialog';
     align-items: flex-start;
     gap: 2px;
     margin: 4px 0 5px;
-    font: 900 clamp(27px, 4vw, 46px) / 1.12 var(--display-font);
+    font: 700 clamp(27px, 4vw, 46px) / 1.12 var(--display-font);
   }
   #operatorTitleName {
     min-width: 0;
@@ -283,6 +283,7 @@ const Surface = standalone ? 'main' : 'dialog';
     min-width: 0;
     max-width: 100%;
     color: var(--muted);
+    font-family: var(--ui-font);
     font-size: clamp(0.8rem, 0.44em, 1.25rem);
     font-weight: 650;
     line-height: 1.35;
@@ -439,10 +440,15 @@ const Surface = standalone ? 'main' : 'dialog';
     color: inherit;
     font-size: var(--text-body);
   }
+  #operatorList :global(.operatorRowHeading strong) {
+    font-family: var(--display-font);
+    font-weight: 600;
+  }
   #operatorList :global(.operatorRowHeading :is(time, small)) {
     margin-inline-start: auto;
     color: var(--muted);
     font-size: var(--text-sm);
+    font-weight: 450;
   }
   #operatorList :global(.operatorRowInfo > span) {
     margin-inline-end: 9px;
