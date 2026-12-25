@@ -1,10 +1,11 @@
 ---
 import { sitePath } from '../../lib/routes.js';
-import { Compass, Search, Users, Heart, RotateCcwClock } from '@lucide/astro';
+import { Compass, House, Search, Users, Heart } from '@lucide/astro';
 
 const { record = false } = Astro.props;
 
 const links = [
+  { id: 'readerSiteIndex', label: '首页', href: sitePath(), icon: House },
   { id: 'readerSiteSearch', label: '全文检索', href: sitePath('reader/#search'), icon: Search },
   { id: 'readerSiteOperators', label: '干员资料', href: sitePath('operators/'), icon: Users },
   { id: 'readerSiteThanks', label: '致谢', href: sitePath('acknowledgements/'), icon: Heart },
@@ -31,18 +32,6 @@ const links = [
         <span>{label}</span>
       </a>
     ))}
-    {!record && (
-      <button
-        type="button"
-        data-open-history
-        aria-haspopup="dialog"
-        aria-controls="readingHistory"
-        disabled
-      >
-        <RotateCcwClock class="uiIcon" />
-        <span>阅读历史</span>
-      </button>
-    )}
   </nav>
 </div>
 
@@ -73,7 +62,7 @@ const links = [
     display: grid;
     gap: 2px;
   }
-  .readerSiteNav :is(a, button) {
+  .readerSiteNav a {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -86,11 +75,11 @@ const links = [
     text-decoration: none;
     font-size: var(--text-sm);
   }
-  .readerSiteNav :is(a, button):is(:hover, :focus-visible) {
+  .readerSiteNav a:is(:hover, :focus-visible) {
     background: var(--active);
     color: var(--accent);
   }
-  .readerSiteNav :is(a, button):focus-visible {
+  .readerSiteNav a:focus-visible {
     outline-offset: -2px;
   }
   @media (width > 850px) {
@@ -117,24 +106,13 @@ const links = [
       grid-auto-flow: column;
       grid-auto-columns: minmax(0, 1fr);
       gap: 4px;
-      padding-block-end: 10px;
     }
-    .readerSiteNav :is(a, button) {
+    .readerSiteNav a {
       justify-content: center;
-      gap: 6px;
-      padding-inline: 4px;
-    }
-    .readerSiteNav:has([data-open-history]) :is(a, button) {
       flex-direction: column;
       gap: 4px;
       padding-inline: 0;
       font-size: clamp(0.75rem, 4vw, var(--text-sm));
-    }
-  }
-  @media (max-width: 360px) {
-    .readerSiteNav a {
-      flex-direction: column;
-      gap: 4px;
     }
   }
 </style>

@@ -461,7 +461,7 @@ export function initReadingSession({
   const siteMobileHome = document.getElementById('readerSiteMobileHome');
   const siteToggle = document.getElementById('readerSiteToggle');
   const siteNav = document.getElementById('readerSiteNav');
-  const firstSiteLink = document.getElementById('readerSiteSearch');
+  const firstSiteLink = siteNav.querySelector('a');
   const movableControls = [
     catalog ?? document.getElementById('recordReaderBack'),
     document.getElementById('readerPaging'),
@@ -524,7 +524,6 @@ export function initReadingSession({
     setRailCollapsed(true);
     railToggle.focus({ preventScroll: true });
   }
-  document.getElementById('readerRailClose').onclick = closeMobileTools;
   railToggle.onclick = () => {
     const collapsed = !railTools.hidden;
     if (narrow.matches) {
@@ -548,7 +547,7 @@ export function initReadingSession({
     if (!siteHome.contains(event.relatedTarget)) closeSiteNav();
   });
   siteNav.addEventListener('click', (event) => {
-    if (!event.target.closest('a, [data-open-history]')) return;
+    if (!event.target.closest('a')) return;
     if (narrow.matches) setRailCollapsed(true);
     else closeSiteNav();
   });
@@ -574,6 +573,21 @@ export function initReadingSession({
     }
     anchor = null;
   });
+  // A tap that closes the tools should not also select a line or open a character.
+  let dismissingFromText = false;
+  main.addEventListener('pointerdown', () => {
+    dismissingFromText = narrow.matches && !railTools.hidden;
+  });
+  main.addEventListener(
+    'click',
+    (event) => {
+      if (!dismissingFromText || !event.detail) return;
+      dismissingFromText = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    { capture: true },
+  );
   function dismissOutsideRail(event) {
     if (document.querySelector('dialog[open]')) return;
     if (!(event.target instanceof Element)) return;

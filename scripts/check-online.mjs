@@ -123,21 +123,26 @@ for (const [scene, pattern] of [
 assert.doesNotMatch(pages.home, /id="(?:readerView|searchView)"/);
 assert.doesNotMatch(pages.reader, /id="homeView"/);
 for (const html of [pages.reader, pages.record]) {
-  assert.match(html, /id="readerRailClose"[^>]*aria-controls="readerRailTools"/);
+  assert.match(html, /id="readerRailToggle"[^>]*aria-controls="readerRailTools"/);
+  assert.doesNotMatch(html, /id="readerRailClose"|<h2\b[^>]*>\s*阅读工具\s*<\/h2>/);
   assert.deepEqual(
     [...html.matchAll(/<h2\b[^>]*\bclass="railSectionLabel"[^>]*>\s*([^<]+?)\s*<\/h2>/g)].map(
       ([, heading]) => heading,
     ),
-    ['当前阅读', '筛选与原文', '显示', '文字排版'],
+    ['当前阅读', '显示', '筛选与原文', '阅读偏好'],
   );
   assert.match(html, /<button\b[^>]*id="readerSiteToggle"[^>]*aria-controls="readerSiteNav"/);
   const readerSiteNav =
     html.match(/<nav\b[^>]*id="readerSiteNav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? '';
+  assert.doesNotMatch(readerSiteNav, /data-open-history|阅读历史/);
   const links = [...readerSiteNav.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
   assert.deepEqual(
     links.map(([, href]) => href),
-    ['reader/#search', 'operators/', 'acknowledgements/'].map((path) => '/Terra-Records/' + path),
+    ['', 'reader/#search', 'operators/', 'acknowledgements/'].map(
+      (path) => '/Terra-Records/' + path,
+    ),
   );
+  assert.equal(links[0][2].replace(/<[^>]*>/g, '').trim(), '首页');
   for (const [, , content] of links) {
     assert.match(content, /<svg\b[^>]*aria-hidden="true"/);
   }
@@ -160,15 +165,16 @@ for (const html of [pages.reader, pages.record]) {
   );
   assert.match(clearFilters?.[0] ?? '', /aria-label="清除筛选与查找"/);
   assert.equal(clearFilters[1].replace(/<[^>]*>/g, '').trim(), '');
-  const display =
+  const settings =
     html.match(
-      /<section\b[^>]*aria-labelledby="readerDisplayTitle"[^>]*>([\s\S]*?)<\/section>/,
+      /<section\b[^>]*aria-labelledby="readerTypeTitle"[^>]*>([\s\S]*?)<\/section>/,
     )?.[1] ?? '';
-  assert.match(display, /<label\b[^>]*for="playerName"[^>]*>\s*玩家姓名\s*<\/label>/);
-  const playerName = display.match(/<input\b[^>]*id="playerName"[^>]*>/)?.[0] ?? '';
-  assert.match(playerName, /\bmaxlength="16"/);
-  assert.doesNotMatch(playerName, /\b(?:placeholder|title|aria-describedby)=/);
-  assert.doesNotMatch(display, /id="playerNameHint"/);
+  assert.match(settings, /<label\b[^>]*for="playerName"[^>]*>\s*玩家姓名\s*<\/label>/);
+  const firstControl = settings.match(/<(?:input|select|button)\b[^>]*>/)?.[0] ?? '';
+  assert.match(firstControl, /^<input\b[^>]*id="playerName"/);
+  assert.match(firstControl, /\bmaxlength="16"/);
+  assert.doesNotMatch(firstControl, /\b(?:placeholder|title|aria-describedby)=/);
+  assert.doesNotMatch(settings, /id="playerNameHint"/);
 }
 assert.doesNotMatch(pages.reader, /id="(?:readingSettings|readingSettingsToggle)"/);
 assert.match(pages.reader, /<dialog\b[^>]*\bid="operatorDialog"/);
@@ -223,7 +229,8 @@ for (const id of ['storySceneToggle', 'readerThemeToggle', 'readerRailFocus']) {
   assert.match(displayControls, new RegExp(`id="${id}"`));
 }
 const readingControls =
-  readerRail.match(/<div\b[^>]*\baria-label="阅读设置"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
+  readerRail.match(/<div\b[^>]*\baria-labelledby="readerTypeTitle"[^>]*>([\s\S]*?)<\/div>/)?.[1] ??
+  '';
 assert.doesNotMatch(readerRail, /<h2\b[^>]*>\s*(?:显示与阅读|阅读显示|阅读设置)\s*<\/h2>/);
 for (const id of ['readingFont', 'lineSpacing', 'compactToggle']) {
   assert.match(readingControls, new RegExp(`id="${id}"`));

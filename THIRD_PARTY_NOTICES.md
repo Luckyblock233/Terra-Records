@@ -19,6 +19,7 @@
 
 ## 字体与图标
 
+- [思源黑体](https://github.com/adobe-fonts/source-han-sans)（Source Han Sans CN） · Adobe · [SIL OFL 1.1](https://github.com/adobe-fonts/source-han-sans/blob/release/LICENSE.txt) · 本站界面使用其简体中文子集，命名为 Terra Sans CN。
 - [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)（Noto 宋体） · Google、Adobe 和 Noto CJK 项目贡献者 · [SIL OFL 1.1](https://github.com/google/fonts/blob/main/ofl/notoserifsc/OFL.txt)
 - [得意黑](https://github.com/atelier-anchor/smiley-sans/releases/tag/v2.0.1)（Smiley Sans） · [atelierAnchor](https://github.com/atelier-anchor/smiley-sans/blob/v2.0.1/README.md#关于) · [SIL OFL 1.1](https://github.com/atelier-anchor/smiley-sans/blob/main/LICENSE)
 - 汇文明朝 · 特里王制作，[bosswnx](https://github.com/bosswnx/huiwenmincho-improved) 修正标点 · [CC0 1.0](https://github.com/bosswnx/huiwenmincho-improved/blob/main/LICENSE)

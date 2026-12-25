@@ -209,6 +209,21 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
   }
   await page.goto('reader/' + hash);
   await page.waitForSelector('html:not([data-startup]) #line-88.selected');
+  if (width === 1280) {
+    await settle(page);
+    const family = (selector) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((node) => getComputedStyle(node).fontFamily);
+    assert.match(await family('#readerRail'), /^"Terra Sans CN"/);
+    assert.match(await family('#readerTypeTitle'), /^"Noto Serif SC"/);
+    assert.match(await family('#readingFont'), /^"Terra Sans CN"/);
+    assert.match(await family('#catalogToggle'), /^"Terra Sans CN"/);
+    assert.match(await family('#title'), /^"Noto Serif SC"/);
+    assert.match(await family('#content .line.dialogue p'), /^"Noto Serif SC"/);
+    assert.match(await family('#content .speakerName'), /^"Noto Serif SC"/);
+  }
   assert.equal(await page.textContent('#breadcrumbCode'), 'IS-2');
   assert.equal(await page.textContent('#breadcrumbPhase'), '行动前');
   const activate = (selector) => (mobile ? page.tap(selector) : page.click(selector));
@@ -222,7 +237,7 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
       .evaluate((section) => [
         section.offsetHeight,
         section.querySelector('.railDisplayControls').offsetTop,
-        section.querySelector('#playerName').offsetTop,
+        section.querySelector('#readerThemeToggle').offsetTop,
       ]);
   assert.equal((await page.textContent(focus)).trim(), '');
   assert.equal(await page.getAttribute(focus, 'aria-label'), '专注阅读');
@@ -312,7 +327,30 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
     assert.ok(await page.isVisible('#adoptReadingPosition'));
     assert.ok(await page.isVisible(mobile ? '#mobileReaderBar' : '#readerRailTools'));
 
-    if (mobile) await activate('#readerRailToggle');
+    if (mobile) {
+      await activate('#readerRailToggle');
+      const tools = await page.locator('#readerRailTools').boundingBox();
+      const bar = await page.locator('#mobileReaderBar').boundingBox();
+      assert.ok(tools.height <= height * 0.6 + 1 && tools.y + tools.height < bar.y);
+      const links = await page.locator('#readerSiteNav a').evaluateAll((items) =>
+        items.map((link) => {
+          const { y, width } = link.getBoundingClientRect();
+          return { y, width };
+        }),
+      );
+      assert.equal(links.length, 4);
+      for (const link of links) {
+        assert.equal(link.y, links[0].y);
+        assert.ok(Math.abs(link.width - links[0].width) < 1);
+      }
+      await page.locator('#compactToggle').scrollIntoViewIfNeeded();
+      assert.ok(await page.locator('#readerRailTools').evaluate((panel) => panel.scrollTop > 0));
+      await activate('#readerRailToggle');
+      assert.ok(await page.isHidden('#readerRailTools'));
+      assert.equal(await page.getAttribute('#readerRailToggle', 'aria-expanded'), 'false');
+      await activate('#readerRailToggle');
+      await page.waitForSelector('#readerSiteIndex:focus');
+    }
     const before = await displayLayout();
     assert.equal(await page.locator('.railDisplayControls > button').count(), 3);
     await activate('.railDisplayControls #readerRailFocus');
@@ -331,7 +369,14 @@ async function checkModes(width, height, mobile, imageWidth = 1600) {
     );
     if (mobile) await activate('#readerRailToggle');
     assert.deepEqual(await displayLayout(), before);
-    if (mobile) await activate('#readerRailClose');
+    if (mobile) {
+      if (illustrated) await activate('#readerRailToggle');
+      else {
+        await page.tap('#readerView main', { position: { x: 40, y: 12 } });
+        await checkPosition(page);
+      }
+      assert.ok(await page.isHidden('#readerRailTools'));
+    }
   }
   await activate('#storySceneHide');
   assert.equal(await page.getAttribute(scene, 'aria-checked'), 'false');

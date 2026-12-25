@@ -42,15 +42,10 @@ async function checkChapter(page, chapter) {
   assert.equal(await page.textContent('#title'), chapter.title);
 }
 
-async function openHistory(page, viaMenu = false) {
-  if (await page.isVisible('#readerView')) {
-    if (viaMenu) {
-      await page.click(
-        (await page.isVisible('#readerSiteToggle')) ? '#readerSiteToggle' : '#readerRailToggle',
-      );
-      await page.click('#readerSiteNav [data-open-history]');
-    } else await page.click('#openReaderHistory');
-  } else await page.click('#openHeaderHistory');
+async function openHistory(page) {
+  await page.click(
+    (await page.isVisible('#readerView')) ? '#openReaderHistory' : '#openHeaderHistory',
+  );
   await page.waitForSelector('#readingHistory[open]');
   for (const id of ['readingHistory', 'historyScroll']) {
     assert.ok(await page.locator('#' + id).evaluate((el) => el.scrollWidth <= el.clientWidth), id);
@@ -99,7 +94,7 @@ async function checkCompletion(page, chapter) {
     const main = document.querySelector('#readerView main');
     return main.scrollTop > 0 && main.scrollTop + main.clientHeight >= main.scrollHeight - 1;
   });
-  await openHistory(page, true);
+  await openHistory(page);
   await page
     .locator(entry(chapter) + ' .historyProgress')
     .filter({ hasText: /已读 1 \// })
@@ -163,6 +158,7 @@ async function checkOperators(page) {
 
 async function checkSearch(page) {
   await page.click('#readerSiteToggle');
+  await page.waitForSelector('#readerSiteIndex:focus');
   await page.click('#readerSiteSearch');
   await page.fill('#globalQuery', '切尔诺伯格');
   await page.press('#globalQuery', 'Enter');
@@ -203,7 +199,7 @@ async function checkClear(page, chapter) {
   );
 }
 
-async function checkInlineCatalog(page, chapter, viaMenu = false) {
+async function checkInlineCatalog(page, chapter) {
   const url = page.url();
   const position = () =>
     page.evaluate(() => ({
@@ -212,7 +208,7 @@ async function checkInlineCatalog(page, chapter, viaMenu = false) {
       selection: document.querySelector('#content .selected')?.id,
     }));
   const initial = await position();
-  await openHistory(page, viaMenu);
+  await openHistory(page);
   await page.fill('#historySearch', chapter.code);
   const catalog = entry(chapter) + ' [data-action=catalog]';
   await page.click(catalog);
@@ -249,7 +245,10 @@ async function checkMobile(chapter) {
   await mobile.goto('reader/#' + chapter.id);
   await checkChapter(mobile, chapter);
   const selected = await selectParagraph(mobile, 8);
-  await mobile.goto('./');
+  await mobile.tap('#readerRailToggle');
+  await mobile.waitForSelector('#readerSiteIndex:focus');
+  await mobile.tap('#readerSiteIndex');
+  await mobile.waitForURL(base.href);
   await openHistory(mobile);
   await mobile.selectOption('#historyStatus', 'reading');
   await mobile.waitForSelector(entry(chapter) + '[data-status=reading]');
@@ -257,7 +256,7 @@ async function checkMobile(chapter) {
   await mobile.tap(entry(chapter) + ' [data-action=resume]');
   await checkChapter(mobile, chapter);
   await mobile.waitForSelector('#line-' + selected + '.selected');
-  await checkInlineCatalog(mobile, chapter, true);
+  await checkInlineCatalog(mobile, chapter);
   const url = mobile.url();
   await openHistory(mobile);
   await mobile.tap(entry(chapter) + ' [data-action=catalog]');

@@ -233,7 +233,8 @@ export function initHistoryDialog({
 
   let loading;
   store?.subscribe(render);
-  for (const button of document.querySelectorAll('[data-open-history]')) {
+  const historyButtons = document.querySelectorAll('[data-open-history]');
+  for (const button of historyButtons) {
     button.disabled = false;
     button.onclick = () => {
       beforeOpen?.();
@@ -272,9 +273,7 @@ export function initHistoryDialog({
   dialog.addEventListener('close', () => {
     collapseCatalog();
     if (document.querySelector('dialog[open]')) return;
-    const control = [opener, $('readerSiteToggle'), $('readerRailToggle')].find(
-      (item) => item?.getClientRects().length,
-    );
+    const control = [opener, ...historyButtons].find((item) => item?.getClientRects().length);
     control?.focus({ preventScroll: true });
   });
   window.addEventListener('reader:viewchange', () => {

@@ -14,7 +14,6 @@ import {
   Moon,
   Search,
   RotateCcw,
-  X,
 } from '@lucide/astro';
 import { sitePath } from '../../lib/routes.js';
 import { homeLabel, siteName } from '../../lib/site.js';
@@ -83,18 +82,6 @@ const CurrentEntry = record ? 'div' : 'button';
     <ReaderSiteNav record={record} />
   </div>
   <div id="readerRailTools" class="railTools" hidden>
-    <div class="railMobileHeading">
-      <h2>阅读工具</h2>
-      <button
-        id="readerRailClose"
-        class="iconButton"
-        type="button"
-        aria-label="关闭阅读工具"
-        aria-controls="readerRailTools"
-      >
-        <X class="uiIcon" />
-      </button>
-    </div>
     <div id="readerSiteMobileHome"></div>
     <section class="railSection" id="railContext" aria-labelledby="railCurrentTitle" hidden>
       <div class="railSectionHeading">
@@ -130,6 +117,32 @@ const CurrentEntry = record ? 'div' : 'button';
         </span>
         {!record && <ChevronRight class="uiIcon" />}
       </CurrentEntry>
+    </section>
+    <section class="railSection" aria-labelledby="readerDisplayTitle">
+      <h2 id="readerDisplayTitle" class="railSectionLabel">
+        显示
+      </h2>
+      <div class="railDisplayControls" role="group" aria-labelledby="readerDisplayTitle">
+        <button
+          id="storySceneToggle"
+          type="button"
+          role="switch"
+          aria-checked="false"
+          aria-controls="storyScene"
+        >
+          <Images class="uiIcon" />
+          <span>图文模式</span>
+        </button>
+        <button id="readerThemeToggle" type="button">
+          <Sun class="uiIcon themeSun" />
+          <Moon class="uiIcon themeMoon" />
+          <span>切换主题</span>
+        </button>
+        <button id="readerRailFocus" type="button">
+          <FocusIcon />
+          <span>专注模式</span>
+        </button>
+      </div>
     </section>
     <section id="readerFilters" class="railSection" aria-labelledby="readerFiltersTitle">
       <div class="railSectionHeading">
@@ -173,41 +186,13 @@ const CurrentEntry = record ? 'div' : 'button';
         </select>
       </div>
     </section>
-    <section class="railSection" aria-labelledby="readerDisplayTitle">
-      <h2 id="readerDisplayTitle" class="railSectionLabel">
-        显示
-      </h2>
-      <div class="railDisplayControls" role="group" aria-labelledby="readerDisplayTitle">
-        <button
-          id="storySceneToggle"
-          type="button"
-          role="switch"
-          aria-checked="false"
-          aria-controls="storyScene"
-        >
-          <Images class="uiIcon" />
-          <span>图文模式</span>
-        </button>
-        <button id="readerThemeToggle" type="button">
-          <Sun class="uiIcon themeSun" />
-          <Moon class="uiIcon themeMoon" />
-          <span>切换主题</span>
-        </button>
-        <button id="readerRailFocus" type="button">
-          <FocusIcon />
-          <span>专注模式</span>
-        </button>
-      </div>
-      <div class="readingControls">
-        <label for="playerName">玩家姓名</label>
-        <input id="playerName" type="text" maxlength="16" autocomplete="off" spellcheck="false" />
-      </div>
-    </section>
     <section class="railSection" aria-labelledby="readerTypeTitle">
       <h2 id="readerTypeTitle" class="railSectionLabel">
-        文字排版
+        阅读偏好
       </h2>
-      <div class="readingControls" role="group" aria-label="阅读设置">
+      <div class="readingControls" role="group" aria-labelledby="readerTypeTitle">
+        <label for="playerName">玩家姓名</label>
+        <input id="playerName" type="text" maxlength="16" autocomplete="off" spellcheck="false" />
         <label for="readingFont">字体</label>
         <select id="readingFont" aria-label="正文字体">
           <option value="noto" selected>
@@ -291,26 +276,23 @@ const CurrentEntry = record ? 'div' : 'button';
     min-height: 44px;
     color: var(--text);
     text-decoration: none;
-    font: 900 1.125rem / 1.4 var(--display-font);
+    font: 800 1.125rem / 1.4 var(--display-font);
     letter-spacing: 0.035em;
   }
   .railBrand:hover {
     color: var(--accent);
   }
-  .railMasthead #readerRailToggle,
-  #readerRailClose {
+  .railMasthead #readerRailToggle {
     border: 0;
     color: var(--muted);
     background: transparent;
     margin-inline-end: -8px;
   }
-  .railMasthead #readerRailToggle:hover,
-  #readerRailClose:hover {
+  .railMasthead #readerRailToggle:hover {
     color: var(--text);
     background: var(--hover);
   }
-  .railMasthead .railToggleLabel,
-  .railMobileHeading {
+  .railMasthead .railToggleLabel {
     display: none;
   }
   #readerCatalogHome :is(#catalogToggle, #recordReaderBack) {
@@ -347,7 +329,7 @@ const CurrentEntry = record ? 'div' : 'button';
   .railSectionLabel {
     margin: 0;
     color: var(--text);
-    font: 750 var(--text-sm) / 1.5 var(--display-font);
+    font: 700 var(--text-body) / 1.5 var(--display-font);
     letter-spacing: 0.045em;
   }
   .railSection > .railSectionLabel,
@@ -357,6 +339,7 @@ const CurrentEntry = record ? 'div' : 'button';
   #railChapterPosition {
     color: var(--muted);
     font-size: var(--text-sm);
+    font-weight: 450;
     white-space: nowrap;
   }
   #railChapterProgress {
@@ -403,13 +386,13 @@ const CurrentEntry = record ? 'div' : 'button';
   }
   #railCurrentTitle {
     display: block;
-    font: 750 var(--text-body) / 1.4 var(--display-font);
+    font: 650 var(--text-body) / 1.4 var(--display-font);
   }
   #railGroupName {
     display: block;
     margin-block-start: 3px;
     color: var(--muted);
-    font: 500 0.8125rem / 1.5 var(--ui-font);
+    font: 450 0.8125rem / 1.5 var(--ui-font);
   }
   #readerFilters .railSectionHeading {
     gap: 4px;
@@ -433,7 +416,6 @@ const CurrentEntry = record ? 'div' : 'button';
   }
   .railDisplayControls {
     display: flex;
-    margin-block-end: var(--row-gap);
     border: 1px solid var(--border);
     border-radius: var(--control-radius);
     background: var(--field);
@@ -453,7 +435,7 @@ const CurrentEntry = record ? 'div' : 'button';
     border-radius: 0;
     background: transparent;
     color: var(--text);
-    font: 550 var(--text-sm) / 1.25 var(--ui-font);
+    font: 500 var(--text-sm) / 1.25 var(--ui-font);
   }
   .railDisplayControls > button:not([hidden]) ~ button {
     border-inline-start: 1px solid var(--border);
@@ -564,28 +546,21 @@ const CurrentEntry = record ? 'div' : 'button';
       inset-inline-end: max(8px, env(safe-area-inset-right));
       width: min(410px, calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
       max-height: min(
-        84dvh,
+        60dvh,
         calc(100dvh - var(--reader-bottom-inset) - env(safe-area-inset-top) - 16px)
       );
-      scroll-padding-block-start: 64px;
+      scroll-padding-block-start: 84px;
       border: 1px solid var(--border);
       border-radius: var(--popover-radius);
       background: var(--surface);
       box-shadow: var(--popover-shadow);
     }
-    .railMobileHeading {
-      display: flex;
+    #readerSiteMobileHome {
       position: sticky;
       inset-block-start: 0;
       z-index: 1;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 52px;
+      padding-block: 8px;
       background: var(--surface);
-    }
-    .railMobileHeading h2 {
-      margin: 0;
-      font: 750 var(--text-body) / 1.4 var(--display-font);
     }
     .readingControls > :is(select, input) {
       font-size: var(--text-body);

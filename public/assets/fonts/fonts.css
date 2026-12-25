@@ -1,3 +1,11 @@
+/* Web subset of Adobe Source Han Sans CN, renamed for the reserved font name. */
+@font-face {
+  font-family: 'Terra Sans CN';
+  src: url('./TerraSansCN.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 250 900;
+  font-style: normal;
+}
 @font-face {
   font-family: 'Noto Serif SC';
   src: url('./NotoSerifSC.woff2') format('woff2');

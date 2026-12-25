@@ -32,14 +32,16 @@ function surface(width, height) {
   return canvas;
 }
 
-function renderLettering(text, fallbackFamily, radius, color, maxWidth, flow, track) {
+function renderLettering(text, type, radius, color, maxWidth, flow, track) {
   const canvas = surface(1, 1);
   const context = canvas.getContext('2d');
   // Give the four Chinese glyphs more room as they converge at the lens.
   const spacing = track ? 0.28 : 0.025;
   const stretch = track ? 1.12 : 1;
+  const weight = track ? type.fontWeight : 700;
+  const family = track ? type.fontFamily : `${letteringFamily}, ${type.fontFamily}`;
   const setFont = (size) => {
-    context.font = `700 ${size}px ${letteringFamily}, ${fallbackFamily}`;
+    context.font = `${weight} ${size}px ${family}`;
     if ('letterSpacing' in context) context.letterSpacing = `${size * spacing}px`;
   };
   const probeSize = 100;
@@ -763,7 +765,7 @@ export function initWordmarkMotion(masthead) {
     const flow = createWordmarkFlow(canvas.width, radius);
     const maxWidth = canvas.width * 0.88 * artScale;
     const render = (text, track) =>
-      renderLettering(text, type.fontFamily, radius, color, maxWidth, flow, track);
+      renderLettering(text, type, radius, color, maxWidth, flow, track);
     const track = render(english.toUpperCase());
     const { canvas: atlas, period, letterSize } = track;
     const outline = crystalClip(canvas.width, canvas.height, radius);

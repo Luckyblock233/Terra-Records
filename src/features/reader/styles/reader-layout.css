@@ -12,6 +12,8 @@
   overflow: hidden;
 }
 #readerView main {
+  --display-font: var(--reading-serif);
+  font-family: var(--reading-serif);
   grid-area: 2 / 2;
   min-width: 0;
   min-height: 0;
